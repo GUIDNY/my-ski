@@ -5,6 +5,7 @@ import type { Order, Apartment } from "@/types";
 import { authFetch } from "@/lib/auth-fetch";
 import { AIRLINES, cleanFlight, airlineByFlightNo, BLOCK_MIN } from "@/lib/flight-checkin";
 import { PAY_METHODS } from "@/lib/morning";
+import { waBookingLink } from "@/lib/wa-booking";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   awaiting:  { label: "🔥 ליד חם — הגיע לתשלום, לא שילם", cls: "bg-orange-100 text-orange-700" },
@@ -854,6 +855,10 @@ export default function OrdersAdmin() {
                   )}
                   <button onClick={() => openExpenses(o)} className="border border-red-200 text-red-700 hover:bg-red-50 font-medium text-sm px-3 py-2 rounded-xl transition">💸 הוצאות</button>
                   <EmailCustomer to={o.customer_email || ""} name={o.customer_name || ""} phone={o.customer_phone || ""} />
+                  {waBookingLink(o) && (
+                    <a href={waBookingLink(o)} target="_blank" rel="noreferrer" title="פותח וואטסאפ עם פרטי ההזמנה מוכנים — השליחה ידנית"
+                      className="border border-green-200 text-green-700 hover:bg-green-50 font-medium text-sm px-3 py-2 rounded-xl transition">💬 שלח בוואטסאפ</a>
+                  )}
                   <button onClick={() => startEdit(o)} className="border border-gray-200 text-blue-600 hover:bg-blue-50 font-medium text-sm px-3 py-2 rounded-xl transition">עריכה</button>
                   <button onClick={() => remove(o)} className="text-red-500 hover:text-red-700 text-sm px-2">🗑</button>
                 </div>
