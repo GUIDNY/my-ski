@@ -26,7 +26,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       {open && <div className="lg:hidden fixed inset-0 bg-black/50 z-40" onClick={() => setOpen(false)} />}
 
       {/* Sidebar */}
-      <aside className={`w-60 bg-gray-950 min-h-screen flex flex-col fixed right-0 top-0 z-50 border-l border-gray-800
+      <aside className={`w-60 bg-gray-950 h-dvh flex flex-col fixed right-0 top-0 z-50 border-l border-gray-800
         transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"} lg:translate-x-0`}>
         <div className="px-6 py-6 border-b border-gray-800/70 flex items-start justify-between">
           <div>

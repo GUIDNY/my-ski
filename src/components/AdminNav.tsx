@@ -1,5 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { IconBed, IconSkis, IconCalendar, IconBus, IconHome } from "@/components/Icons";
 
 const IconGrid = ({ size = 18 }: { size?: number }) => (
@@ -31,41 +32,73 @@ const IconChat = ({ size = 18 }: { size?: number }) => (
   </svg>
 );
 
-const links = [
+type L = { href: string; label: string; icon: React.ReactNode };
+
+// what Idan uses every day: always on top
+const main: L[] = [
+  { href: "/admin/orders", label: "הזמנות ותשלומים", icon: <IconCalendar size={18} /> },
   { href: "/admin", label: "דשבורד", icon: <IconGrid size={18} /> },
+  { href: "/admin/seasonal-properties", label: "דירות עונתיות", icon: <IconKey size={18} /> },
+  { href: "/admin/chats", label: "לידים והודעות", icon: <IconChat size={18} /> },
+];
+
+// everything else, under "עוד" (closed by default, remembers its state)
+const more: L[] = [
+  { href: "/seller/calendar", label: "לוח הזמנות", icon: <IconCalendar size={18} /> },
   { href: "/admin/apartments", label: "דירות", icon: <IconBed size={18} /> },
-  { href: "/admin/season-rentals", label: "דירות סיזיונרים", icon: <IconSkis size={18} /> },
-  { href: "/admin/seasonal-properties", label: "ניהול דירות עונתיות", icon: <IconKey size={18} /> },
   { href: "/admin/agency-properties", label: "ניהול דירות סוכנות", icon: <IconBriefcase size={18} /> },
+  { href: "/admin/season-rentals", label: "דירות סיזיונרים", icon: <IconSkis size={18} /> },
   { href: "/admin/hostel", label: "הוסטל מאיירהופן", icon: <IconHome size={18} /> },
-  { href: "/admin/chats", label: "לידים וצ׳אטים", icon: <IconChat size={18} /> },
   { href: "/admin/proposals", label: "הצעות מחיר (PDF)", icon: <IconDoc size={18} /> },
   { href: "/admin/quote-builder", label: "בונה הצעות (קבוצות)", icon: <IconDoc size={18} /> },
-  { href: "/admin/orders", label: "הזמנות ותשלומים", icon: <IconCalendar size={18} /> },
-  { href: "/seller/calendar", label: "לוח הזמנות", icon: <IconCalendar size={18} /> },
   { href: "/seller", label: "אנשי מכירות", icon: <IconBriefcase size={18} /> },
   { href: "/seller/assign", label: "חלוקת לידים", icon: <IconChat size={18} /> },
   { href: "/admin/coupons", label: "קופונים", icon: <IconDoc size={18} /> },
   { href: "/admin/transfers", label: "הסעות", icon: <IconBus size={18} /> },
 ];
 
+const isActive = (href: string, pathname: string) =>
+  href === "/admin" ? pathname === "/admin" : href === "/seller" ? pathname === "/seller" : pathname.startsWith(href);
+
+const KEY = "admin-nav-more";
+
 export default function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+  const pathname = usePathname() || "";
+  const inMore = more.some(l => isActive(l.href, pathname));
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let saved = false;
+    try { saved = localStorage.getItem(KEY) === "1"; } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the saved state after hydration
+    if (saved || inMore) setOpen(true);
+  }, [inMore]);
+  const toggle = () => setOpen(v => { const n = !v; try { localStorage.setItem(KEY, n ? "1" : "0"); } catch {} return n; });
+
+  const item = (link: L, small = false) => {
+    const active = isActive(link.href, pathname);
+    return (
+      <a key={link.href} href={link.href} onClick={onNavigate}
+        className={`flex items-center gap-3 px-3.5 ${small ? "py-2" : "py-3"} rounded-xl text-sm font-semibold transition-all
+          ${active
+            ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
+            : small ? "text-gray-400 hover:text-white hover:bg-white/5" : "text-gray-200 hover:text-white hover:bg-white/5"}`}>
+        <span className={active ? "text-white" : "text-gray-500"}>{link.icon}</span>
+        {link.label}
+      </a>
+    );
+  };
+
   return (
-    <nav className="flex-1 py-4 px-3 space-y-1">
-      {links.map((link) => {
-        const active = link.href === "/admin" ? pathname === "/admin" : pathname.startsWith(link.href);
-        return (
-          <a key={link.href} href={link.href} onClick={onNavigate}
-            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all
-              ${active
-                ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
-                : "text-gray-400 hover:text-white hover:bg-white/5"}`}>
-            <span className={active ? "text-white" : "text-gray-500"}>{link.icon}</span>
-            {link.label}
-          </a>
-        );
-      })}
+    <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
+      {main.map(l => item(l))}
+      <div className="pt-3 mt-3 border-t border-white/10">
+        <button type="button" onClick={toggle} aria-expanded={open}
+          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-all">
+          <span>עוד כלים ({more.length})</span>
+          <span className={`transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
+        </button>
+        {open && <div className="space-y-0.5 mt-1">{more.map(l => item(l, true))}</div>}
+      </div>
     </nav>
   );
 }
