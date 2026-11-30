@@ -9,6 +9,19 @@ export const runtime = "nodejs";
 export const maxDuration = 120;
 
 const CACHE_HOURS = 6;
+// a direct flight seen in the last day is shown (its price may have moved a little)
+// when the new check fails, instead of "we could not check"
+const LAST_SEEN_HOURS = 24;
+// Google answered with its "unusual traffic" page: we take the hint and stop asking for a
+// while (per server instance) instead of adding more requests
+const PAUSE_MS = 10 * 60_000;
+let pausedUntil = 0;
+class GoogleRefused extends Error {}
+const checkRefused = (page: Page) => {
+  if (!/google\.[a-z.]+\/sorry\//.test(page.url())) return;
+  pausedUntil = Date.now() + PAUSE_MS;
+  throw new GoogleRefused("Google refused the check (unusual traffic)");
+};
 // What the customer sees = the real scraped price + our handling margin
 // (lib/flight-margin). The cache keeps the RAW price; the margin is added on
 // every answer, so every surface shows the same number, exactly once.
@@ -117,6 +130,7 @@ async function waitForResults(page: Page): Promise<string> {
   let reloads = 0;
   let sawRow = false;
   for (let i = 0; i < 20; i++) {
+    checkRefused(page);
     const bodyText = await page.evaluate(() => document.body.innerText);
     if (/Oops, something went wrong/i.test(bodyText)) {
       if (reloads >= 2) return bodyText;
@@ -233,6 +247,18 @@ export async function GET(req: NextRequest) {
     });
   }
 
+  const failText = "לא הצלחנו לבדוק מחיר טיסה כרגע";
+  const answerLastSeen = () => {
+    if (!cached || !cached.nonstop || cached.price_eur === null) return null;
+    if (Date.now() - new Date(cached.checked_at).getTime() > LAST_SEEN_HOURS * 3600_000) return null;
+    return NextResponse.json({
+      price: sell(cached.price_eur), nonstop: true, url: cached.url ?? null,
+      airline: cached.airline ?? null, departTime: cached.depart_time ?? null, arriveTime: cached.arrive_time ?? null,
+      checkedAt: cached.checked_at, cached: true, stale: true,
+    });
+  };
+  if (Date.now() < pausedUntil) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText, paused: true });
+
   try {
     const { price, nonstop, sure, url, airline, departTime, arriveTime } = await scrapePrice(checkin, checkout, origin, dest);
     const checkedAt = new Date().toISOString();
@@ -247,7 +273,7 @@ export async function GET(req: NextRequest) {
       const { error: fullErr } = await db.from("flight_price_cache")
         .upsert({ ...row, url, airline, depart_time: departTime, arrive_time: arriveTime }, { onConflict: "origin,dest,checkin,checkout" });
       if (fullErr) {
-        // expected until the table gets the columns url, airline, depart_time, arrive_time
+        // the table needs the columns url, airline, depart_time, arrive_time (added 30.11.2026)
         console.warn("flight-price cache: writing the base columns only:", fullErr.message);
         const { error: baseErr } = await db.from("flight_price_cache").upsert(row, { onConflict: "origin,dest,checkin,checkout" });
         if (baseErr) console.error("flight-price cache write failed:", baseErr.message);
@@ -256,21 +282,17 @@ export async function GET(req: NextRequest) {
       console.error("flight-price cache write failed", cacheErr);
     }
     // Google answered nothing readable (its "Oops" page): say the check failed, not "no direct flight"
-    if (price === null) return NextResponse.json({ price: null, error: "לא הצלחנו לבדוק מחיר טיסה כרגע" }, { status: 200 });
+    // the same when only a flight with a stop was read and the direct search never loaded
+    if (price === null || (!nonstop && !sure)) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText });
     // a direct flight found: the CDN keeps this answer for 6 hours (per dates and airport),
     // so the next visitor gets it at once; a "no direct flight" isn't kept (the search can miss one)
     return NextResponse.json({ price: sell(price), nonstop, url, airline, departTime, arriveTime, checkedAt, cached: false },
       nonstop ? { headers: { "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600" } } : undefined);
   } catch (e) {
     console.error("flight-price scrape failed", e);
-    // Serve stale cache rather than nothing, if we have any at all.
-    if (cached) {
-      return NextResponse.json({
-        price: sell(cached.price_eur), nonstop: cached.nonstop, url: cached.url,
-        airline: cached.airline ?? null, departTime: cached.depart_time ?? null, arriveTime: cached.arrive_time ?? null,
-        checkedAt: cached.checked_at, cached: true, stale: true,
-      });
-    }
-    return NextResponse.json({ price: null, error: "לא הצלחנו לבדוק מחיר טיסה כרגע" }, { status: 200 });
+    // the last direct flight seen rather than nothing
+    const last = answerLastSeen();
+    if (last) return last;
+    return NextResponse.json({ price: null, error: failText, ...(e instanceof GoogleRefused ? { paused: true } : {}) });
   }
 }

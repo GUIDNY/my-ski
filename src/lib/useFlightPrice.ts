@@ -40,7 +40,7 @@ export function useFlightPrice(origin: string, dest: string, checkin: string, ch
       .then(r => r.json())
       .then(d => {
         if (cancelled) return;
-        if (typeof d.price !== "number" && d.error && retry()) return;
+        if (typeof d.price !== "number" && d.error && !d.paused && retry()) return;
         setResult({ key, state: {
           price: typeof d.price === "number" ? d.price : null,
           nonstop: !!d.nonstop,

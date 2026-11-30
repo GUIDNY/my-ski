@@ -6,6 +6,10 @@ CREATE TABLE IF NOT EXISTS flight_price_cache (
   checkout   date NOT NULL,
   price_eur  numeric,
   nonstop    boolean NOT NULL DEFAULT false,
+  url         text,
+  airline     text,
+  depart_time text,
+  arrive_time text,
   checked_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (origin, dest, checkin, checkout)
 );
