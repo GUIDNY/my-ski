@@ -27,8 +27,8 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 export function useFlightPrice(origin: string, dest: string, checkin: string, checkout: string): FlightPriceState {
   const key = checkin && checkout ? `${origin}|${dest}|${checkin}|${checkout}` : "";
   const [result, setResult] = useState<{ key: string; state: FlightPriceState }>({ key: "", state: EMPTY });
-  // a failed check (Google refused the server) is asked once more before giving up, so one
-  // airport that wasn't checked doesn't leave only the other one's (maybe pricier) flight
+  // only a request that didn't reach our server is sent again. When the server says the
+  // check failed, asking again at once only adds load on Google.
   const [attempt, setAttempt] = useState<{ key: string; n: number }>({ key: "", n: 0 });
   const tries = attempt.key === key ? attempt.n : 0;
 
@@ -40,7 +40,6 @@ export function useFlightPrice(origin: string, dest: string, checkin: string, ch
       .then(r => r.json())
       .then(d => {
         if (cancelled) return;
-        if (typeof d.price !== "number" && d.error && !d.paused && retry()) return;
         setResult({ key, state: {
           price: typeof d.price === "number" ? d.price : null,
           nonstop: !!d.nonstop,

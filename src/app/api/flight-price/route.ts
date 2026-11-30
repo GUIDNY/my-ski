@@ -125,15 +125,19 @@ type ScrapeResult = { price: number | null; nonstop: boolean; sure?: boolean; ur
 // (22.11.2026: caught live, TLV-LYS and TLV-GVA 16–23.3.2027 — Google's "Oops, something went
 // wrong" page ALSO carries the line "No results returned", so it was read as "no direct flight" and
 // cached, while a real Chrome showed 2 nonstops to Lyon from €343. "Oops" is now checked first:
-// reload up to twice, and a page that still says Oops is never read as "no results".)
-async function waitForResults(page: Page): Promise<string> {
+// reload, and a page that still says Oops is never read as "no results".)
+// (30.11.2026: the same link showed the flight in a regular Chrome while the server got no
+// results. One failed visit could load Google 24 times: 6 loads per airport, asked again by
+// the site. Now 1 reload here, none in the second search, and a failure is not asked again
+// for a few minutes: 6 loads per visit at most.)
+async function waitForResults(page: Page, maxReloads: number): Promise<string> {
   let reloads = 0;
   let sawRow = false;
   for (let i = 0; i < 20; i++) {
     checkRefused(page);
     const bodyText = await page.evaluate(() => document.body.innerText);
     if (/Oops, something went wrong/i.test(bodyText)) {
-      if (reloads >= 2) return bodyText;
+      if (reloads >= maxReloads) return bodyText;
       reloads++;
       await page.reload({ waitUntil: "domcontentloaded", timeout: 45000 });
       await new Promise(r => setTimeout(r, 1500));
@@ -179,7 +183,7 @@ async function scrapePrice(outDate: string, retDate: string, origin: string, des
     const nonstopUrl = buildGoogleFlightsUrl(outDate, retDate, origin, dest, true);
     await page.goto(nonstopUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
     await passConsent(page, nonstopUrl);
-    let bodyText = await waitForResults(page);
+    let bodyText = await waitForResults(page, 1);
 
     // "No results returned" is a fact only on a page that loaded (not on Google's "Oops" page)
     const noNonstop = /No results returned/i.test(bodyText) && !/Oops, something went wrong/i.test(bodyText);
@@ -193,8 +197,8 @@ async function scrapePrice(outDate: string, retDate: string, origin: string, des
     const anyUrl = buildGoogleFlightsUrl(outDate, retDate, origin, dest, false);
     await page.goto(anyUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
     await passConsent(page, anyUrl);
-    bodyText = await waitForResults(page);
-    if (!/\nround trip\n/.test(bodyText)) console.warn("flight-price: no results read", page.url().slice(0, 80), bodyText.slice(0, 200).replace(/\n/g, " | "));
+    bodyText = await waitForResults(page, 0);
+    if (!/\nround trip\n/.test(bodyText)) console.warn("flight-price: no results read", /Oops, something went wrong/i.test(bodyText) ? "(Google error page)" : /Loading results|Fetching results/i.test(bodyText) ? "(still loading)" : "(other)", page.url().slice(0, 80), bodyText.slice(0, 200).replace(/\n/g, " | "));
     const lines = bodyText.split("\n").map(l => l.trim());
     // the nonstop search didn't load: a direct flight may still be in these results, read from
     // its row (the line right after "round trip" starts with "Nonstop" in the compact layout)
@@ -215,6 +219,21 @@ async function scrapePrice(outDate: string, retDate: string, origin: string, des
     await browser?.close();
   }
 }
+
+// visitors who ask for the same flight at the same moment share one check
+const running = new Map<string, Promise<ScrapeResult>>();
+function checkOnce(checkin: string, checkout: string, origin: string, dest: string) {
+  const key = [origin, dest, checkin, checkout].join("|");
+  let job = running.get(key);
+  if (!job) {
+    job = scrapePrice(checkin, checkout, origin, dest).finally(() => running.delete(key));
+    running.set(key, job);
+  }
+  return job;
+}
+
+// a failed check is kept at the CDN for a few minutes, so reloading the page doesn't ask Google again
+const FAILED_CACHE = { headers: { "Cache-Control": "public, s-maxage=300" } };
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
@@ -255,12 +274,12 @@ export async function GET(req: NextRequest) {
       price: sell(cached.price_eur), nonstop: true, url: cached.url ?? null,
       airline: cached.airline ?? null, departTime: cached.depart_time ?? null, arriveTime: cached.arrive_time ?? null,
       checkedAt: cached.checked_at, cached: true, stale: true,
-    });
+    }, FAILED_CACHE);
   };
-  if (Date.now() < pausedUntil) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText, paused: true });
+  if (Date.now() < pausedUntil) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText, paused: true }, FAILED_CACHE);
 
   try {
-    const { price, nonstop, sure, url, airline, departTime, arriveTime } = await scrapePrice(checkin, checkout, origin, dest);
+    const { price, nonstop, sure, url, airline, departTime, arriveTime } = await checkOnce(checkin, checkout, origin, dest);
     const checkedAt = new Date().toISOString();
     // Caching is best-effort — a schema mismatch (e.g. a new column not
     // existing yet) must never take down the live price response below.
@@ -283,7 +302,7 @@ export async function GET(req: NextRequest) {
     }
     // Google answered nothing readable (its "Oops" page): say the check failed, not "no direct flight"
     // the same when only a flight with a stop was read and the direct search never loaded
-    if (price === null || (!nonstop && !sure)) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText });
+    if (price === null || (!nonstop && !sure)) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText }, FAILED_CACHE);
     // a direct flight found: the CDN keeps this answer for 6 hours (per dates and airport),
     // so the next visitor gets it at once; a "no direct flight" isn't kept (the search can miss one)
     return NextResponse.json({ price: sell(price), nonstop, url, airline, departTime, arriveTime, checkedAt, cached: false },
@@ -293,6 +312,6 @@ export async function GET(req: NextRequest) {
     // the last direct flight seen rather than nothing
     const last = answerLastSeen();
     if (last) return last;
-    return NextResponse.json({ price: null, error: failText, ...(e instanceof GoogleRefused ? { paused: true } : {}) });
+    return NextResponse.json({ price: null, error: failText, ...(e instanceof GoogleRefused ? { paused: true } : {}) }, FAILED_CACHE);
   }
 }
