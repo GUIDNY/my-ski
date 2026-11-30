@@ -25,6 +25,8 @@ import SaveTripButton from "@/components/SaveTripButton";
 import { wrap, card, h1, h2, btn, field, fieldLabel, chip, badgeDark, Check, CheckList, Crumbs, PerPerson, EmptyState } from "@/components/ui";
 import { aptDisplayName, aptShortName, aptParts } from "@/lib/apartment-display";
 import { oaiLead } from "@/lib/oai-pixel";
+import { splitLocation } from "@/lib/apartment-location";
+import LocationSection from "./LocationSection";
 
 const HE_MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const HE_DAYS = ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
@@ -53,6 +55,7 @@ const FALLBACK_IMAGES = ["/apt1.jpg", "/apt2.jpg", "/apt3.jpg"];
 // the parts of the page, in order (section tabs)
 const TABS = [
   { id: "stay", label: "הדירה" },
+  { id: "location", label: "מיקום" },
   { id: "pass", label: "סקי פס" },
   { id: "transfer", label: "הסעה" },
   { id: "gear", label: "ציוד" },
@@ -689,6 +692,8 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
       : { label: "דירות", href: "/apartments" },
     { label: shortName },
   ];
+  // the location lines move from the description to their own section
+  const desc = splitLocation(apt.description);
   const mapEmbed = apt.map_url?.match(/src="(https:\/\/www\.google\.com\/maps\/embed\?[^"]+)"/)?.[1] ?? null;
   const mapLink = apt.map_url && !apt.map_url.includes("<") && /^https?:\/\//.test(apt.map_url) ? apt.map_url : null;
   const passPrice = (area: PassArea) => {
@@ -768,10 +773,10 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
           <div className="flex flex-col gap-12 md:gap-14">
 
           <Section id="stay" title="הדירה">
-            {apt.description && (
+            {desc.rest && (
               <div>
-                <p className={`text-[16px] md:text-[17px] leading-[1.75] text-body whitespace-pre-line ${showFullDesc ? "" : "line-clamp-4"}`}>{apt.description}</p>
-                {apt.description.length > 180 && (
+                <p className={`text-[16px] md:text-[17px] leading-[1.75] text-body whitespace-pre-line ${showFullDesc ? "" : "line-clamp-4"}`}>{desc.rest}</p>
+                {desc.rest.length > 180 && (
                   <button type="button" onClick={() => setShowFullDesc(v => !v)} className={`${btn.link} mt-2 min-h-[40px]`}>
                     {showFullDesc ? "פחות" : "לקרוא הכל"}
                   </button>
@@ -798,22 +803,9 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
                 </ul>
               </div>
             )}
-            <div className="flex flex-col gap-2.5">
-              <h3 className="font-bold text-[17px] text-ink">איפה זה</h3>
-              {mapEmbed && (
-                <iframe src={mapEmbed} title={`המיקום של ${shortName} במפה`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
-                  className="w-full h-[260px] md:h-[320px] rounded-[18px] border border-line bg-soft" />
-              )}
-              <div className="rounded-[18px] bg-soft border border-line p-4 md:p-5 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[15px] md:text-[16px] leading-relaxed text-body max-w-[560px]">
-                  ואל טורנס, הכפר הגבוה באירופה (2,300 מ&apos;), עם יציאה ישירה ל-600 ק&quot;מ מסלולים של שלושת העמקים.
-                </p>
-                {mapLink && (
-                  <a href={mapLink} target="_blank" rel="noopener noreferrer" className={`${btn.outline} min-h-[44px] px-4 text-[15px]`}>לפתוח ב-Google Maps</a>
-                )}
-              </div>
-            </div>
           </Section>
+
+          <LocationSection apt={apt} lines={desc.lines} mapEmbed={mapEmbed} mapLink={mapLink} title={shortName} />
 
           <Section id="pass" title={hasDates && skiDays > 0 ? `סקי פס ל-${skiDays} ימי גלישה` : "סקי פס"}
             sub="כל ההר מחכה לכם. בוחרים אחד, או מדלגים. את הסקי פס אוספים בעצמכם מהמכונה בכפר.">

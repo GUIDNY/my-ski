@@ -26,7 +26,7 @@ const BY_PREFIX: Record<string, [string | null, Q]> = {
   CC: ["Les Cimes de Caron", "Arolles"], CHAM: ["Chalet Chamois", "Balcons"], CRI: ["Cristallo", "Slalom"],
   CUZ: ["Les Temples du Soleil", "Soleil"], MA: ["Les Temples du Soleil", "Soleil"], MAC: ["Les Temples du Soleil", "Soleil"],
   NAZ: ["Les Temples du Soleil", "Soleil"], PI: ["Les Temples du Soleil", "Soleil"], TIK: ["Les Temples du Soleil", "Soleil"],
-  DAPH: ["Les Daphnés", "Péclet"], DIA: ["Le Diamant", "Caron"], DOM: ["Dôme de Polset", "Slalom"], DP: ["Dôme de Polset", "Slalom"],
+  DAPH: ["Les Daphnés", "Péclet"], DIA: ["Le Diamant", "Caron"], DOM: ["Dôme de Polset", "Péclet"], DP: ["Dôme de Polset", "Péclet"],
   ESK: ["L'Eskival", "Caron"], ET: ["Les Eterlous", "Caron"], ETE: ["Les Eterlous", "Caron"],
   GDP: ["Galerie de Péclet", "Péclet"], PEC: ["Galerie de Péclet", "Péclet"], GLA: ["Les Glaciers", "Péclet"], GLAC: ["Les Glaciers", "Péclet"],
   HCA: ["Les Hauts de Chavière", "Slalom"], HCB: ["Les Hauts de Chavière", "Slalom"], HCHA: ["Les Hauts de Chavière", "Slalom"], HCHB: ["Les Hauts de Chavière", "Slalom"],
@@ -46,7 +46,7 @@ const BY_PREFIX: Record<string, [string | null, Q]> = {
 
 /** our own apartments, by the first word of their name */
 const OWN: [RegExp, string, Q | null][] = [
-  [/^נבס/, "Les Névés", "Péclet"], [/^(דומה|דום|ddp)/i, "Dôme de Polset", "Slalom"], [/^סרק/, "Le Sérac", "Slalom"],
+  [/^נבס/, "Les Névés", "Péclet"], [/^(דומה|דום|ddp)/i, "Dôme de Polset", "Péclet"], [/^סרק/, "Le Sérac", "Slalom"],
   [/^גלסי/, "Les Glaciers", "Péclet"], [/^(אלימפי|אולימפי)/, "Les Olympiades", null],
 ];
 

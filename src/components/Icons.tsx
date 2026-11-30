@@ -9,6 +9,10 @@ const ic = (d: string, opts?: { fill?: boolean }) =>
   );
 
 export const IconMountain  = ic("m8 3 4 8 5-5 5 15H2L8 3z");
+export const IconPin = ic("M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z");
+export const IconSignpost = ic("M12 2v2.5M12 11v11M9 22h6M5 4.5h12l3 3.25L17 11H5z");
+export const IconExternal = ic("M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5");
+export const IconStore = ic("M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M9 20v-5h6v5");
 export const IconSnowflake = ({ size = 20, className = "" }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
