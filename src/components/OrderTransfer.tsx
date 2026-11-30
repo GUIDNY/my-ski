@@ -22,8 +22,9 @@ const eur = (cents: number) => `€${(cents / 100).toLocaleString("en-US", { max
 const airportHe = (a: string) => (a === "GVA" ? "ז׳נבה" : a === "LYS" ? "ליון" : "");
 const dayHe = (d: string) => d.split("-").reverse().slice(0, 2).map(Number).join(".");
 
-const input = "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
-const empty = " border-amber-400 bg-amber-50";
+/** a field's classes; a missing one is marked in amber */
+const box = (filled: unknown = true) =>
+  `w-full min-w-0 rounded-xl border px-3 py-2.5 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${filled ? "border-gray-200 bg-white" : "border-amber-400 bg-amber-50"}`;
 
 export function transferButton(t?: OrderTransferRow) {
   if (!t) return { label: "🚐 להכין הסעה", cls: "border-blue-200 text-blue-700 hover:bg-blue-50" };
@@ -42,13 +43,13 @@ function Leg({ title, timeLabel, leg, locked, onChange }: { title: string; timeL
       <p className="text-sm font-black text-gray-900 mb-2">{title}</p>
       <div className="grid grid-cols-2 gap-2.5">
         <Field label="שדה תעופה">
-          <select disabled={locked} value={leg.airport} onChange={e => onChange({ ...leg, airport: e.target.value as TransferLeg["airport"] })} className={input + (leg.airport ? "" : empty)}>
+          <select disabled={locked} value={leg.airport} onChange={e => onChange({ ...leg, airport: e.target.value as TransferLeg["airport"] })} className={box(leg.airport)}>
             <option value="">לבחור</option><option value="GVA">ז׳נבה</option><option value="LYS">ליון</option>
           </select>
         </Field>
-        <Field label="מספר טיסה (לא חובה)"><input disabled={locked} dir="ltr" value={leg.no} onChange={e => onChange({ ...leg, no: e.target.value })} className={input} /></Field>
-        <Field label="תאריך"><input disabled={locked} type="date" value={leg.date} onChange={e => onChange({ ...leg, date: e.target.value })} className={input + (leg.date ? "" : empty)} /></Field>
-        <Field label={timeLabel}><input disabled={locked} type="time" value={leg.time} onChange={e => onChange({ ...leg, time: e.target.value })} className={input + (leg.time ? "" : empty)} /></Field>
+        <Field label="מספר טיסה (לא חובה)"><input disabled={locked} dir="ltr" value={leg.no} onChange={e => onChange({ ...leg, no: e.target.value })} className={box()} /></Field>
+        <Field label="תאריך"><input disabled={locked} type="date" value={leg.date} onChange={e => onChange({ ...leg, date: e.target.value })} className={box(leg.date)} /></Field>
+        <Field label={timeLabel}><input disabled={locked} type="time" value={leg.time} onChange={e => onChange({ ...leg, time: e.target.value })} className={box(leg.time)} /></Field>
       </div>
     </div>
   );
@@ -217,16 +218,16 @@ export default function OrderTransfer({ order, onClose, onSaved }: {
             {hasRet(d) && <Leg title="חזור: ואל טורנס ← שדה התעופה" timeLabel="שעת המראה (שעון צרפת)" leg={d.ret} locked={locked} onChange={ret => trip({ ret })} />}
 
             <div className="grid grid-cols-3 gap-2.5">
-              <Field label="נוסעים"><input disabled={locked} type="number" min={1} max={49} value={d.pax} onChange={e => trip({ pax: Math.max(1, Number(e.target.value) || 1) })} className={input} /></Field>
-              <Field label="מזוודות"><input disabled={locked} type="number" min={0} max={60} value={d.luggage} onChange={e => trip({ luggage: Math.max(0, Number(e.target.value) || 0) })} className={input} /></Field>
-              <Field label="תיקי סקי"><input disabled={locked} type="number" min={0} max={60} value={d.ski} onChange={e => trip({ ski: Math.max(0, Number(e.target.value) || 0) })} className={input} /></Field>
+              <Field label="נוסעים"><input disabled={locked} type="number" min={1} max={49} value={d.pax} onChange={e => trip({ pax: Math.max(1, Number(e.target.value) || 1) })} className={box()} /></Field>
+              <Field label="מזוודות"><input disabled={locked} type="number" min={0} max={60} value={d.luggage} onChange={e => trip({ luggage: Math.max(0, Number(e.target.value) || 0) })} className={box()} /></Field>
+              <Field label="תיקי סקי"><input disabled={locked} type="number" min={0} max={60} value={d.ski} onChange={e => trip({ ski: Math.max(0, Number(e.target.value) || 0) })} className={box()} /></Field>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-              <Field label="שם הנוסע/ת (עדיף באנגלית, בשביל הנהג)"><input disabled={locked} dir="auto" value={d.name} onChange={e => person({ name: e.target.value })} className={input + (d.name ? "" : empty)} /></Field>
-              <Field label="טלפון, עם קידומת (‎+972…)"><input disabled={locked} dir="ltr" type="tel" value={d.phone} onChange={e => person({ phone: e.target.value })} className={input + (d.phone ? "" : empty)} /></Field>
-              <Field label="מייל (Winteride תשתמש בו לעדכונים)"><input disabled={locked} dir="ltr" type="email" value={d.email} onChange={e => person({ email: e.target.value })} className={input + (d.email ? "" : empty)} /></Field>
-              {hasOut(d) && <Field label="כתובת הורדה בוואל טורנס"><input disabled={locked} dir="auto" value={d.address} onChange={e => person({ address: e.target.value })} className={input + (d.address ? "" : empty)} /></Field>}
+              <Field label="שם הנוסע/ת (עדיף באנגלית, בשביל הנהג)"><input disabled={locked} dir="auto" value={d.name} onChange={e => person({ name: e.target.value })} className={box(d.name)} /></Field>
+              <Field label="טלפון, עם קידומת (‎+972…)"><input disabled={locked} dir="ltr" type="tel" value={d.phone} onChange={e => person({ phone: e.target.value })} className={box(d.phone)} /></Field>
+              <Field label="מייל (Winteride תשתמש בו לעדכונים)"><input disabled={locked} dir="ltr" type="email" value={d.email} onChange={e => person({ email: e.target.value })} className={box(d.email)} /></Field>
+              {hasOut(d) && <Field label="כתובת הורדה בוואל טורנס"><input disabled={locked} dir="auto" value={d.address} onChange={e => person({ address: e.target.value })} className={box(d.address)} /></Field>}
             </div>
             {!hasOut(d) && <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">ב״רק חזור״ אי אפשר לשלוח מכאן את כתובת האיסוף. אחרי ההזמנה צריך להוסיף אותה ב-Winteride.</p>}
 
