@@ -18,6 +18,7 @@ import TransferChooser from "@/components/TransferChooser";
 import { codeOf, type TransferOption } from "@/lib/transfer-options";
 import FlightDetailsModal, { EMPTY_FLIGHT, flightToString, flightFilled, type Flight } from "@/components/FlightDetailsModal";
 import FlightAddOn from "@/components/FlightAddOn";
+import ManualFlight from "@/components/ManualFlight";
 import { useDirectFlight, useReturnLeg, time24 } from "@/lib/useFlightPrice";
 import { TRANSFER_PRICE, BAGGAGE_PRICE, TROLLEY_PRICE, LIFT_DATES, PASS_AREA_LABEL, liftsOpenForStay, packagePassArea, passTier, shortDate, type PassArea } from "@/lib/deal-pricing";
 import { encodeExtras } from "@/lib/quote-extras";
@@ -481,7 +482,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
   const skiOn = skiPass && passOpen(skiArea) && !!skiTier;
 
   /* ── Flight: only a real direct round trip, at its live price ── */
-  const direct = useDirectFlight(checkin, checkout);
+  const direct = useDirectFlight(checkin, checkout, params.get("mf") ?? "");
   const directFlight = direct.status === "found" ? direct.flight : null;
   const flightOn = bookFlight && !!directFlight;
   const bagOn = baggage && flightOn;
@@ -497,6 +498,13 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
     setBaggage(true);
     setBaggageQty(guests || 1);
   }, [preFlight, directFlight, guests]);
+  // a flight an admin typed in: its id sits in the link, so it stays after a refresh
+  const manualChanged = (mf: string) => {
+    const p = new URLSearchParams(window.location.search);
+    if (mf) { p.set("mf", mf); p.set("flight", "1"); } else { p.delete("mf"); p.delete("flight"); }
+    window.history.replaceState(null, "", `${window.location.pathname}?${p}`);
+    if (mf) { setBookFlight(true); setBookFlightQty(guests || 1); setBaggage(true); setBaggageQty(guests || 1); } else setBookFlight(false);
+  };
   // A direct flight is offered, never added by itself: the package price
   // people saw on the search and weekly cards is apartment, pass and transfer,
   // and "add the flight on the apartment page" means they choose it here.
@@ -561,7 +569,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
     pass: skiOn ? { area: skiArea, qty: skiQty } : undefined,
     transfer: transfer ? { qty: transferQty, ...(trPick && codeOf(trPick) ? { kind: codeOf(trPick) } : {}), airport: flightOn && directFlight ? directFlight.airport : undefined } : undefined,
     equipment: equipment ? { qty: equipQty } : undefined,
-    flight: flightOn ? { qty: bookFlightQty } : undefined,
+    flight: flightOn ? { qty: bookFlightQty, manual: directFlight?.manual?.id } : undefined,
     bag: bagOn ? { qty: baggageQty } : undefined,
     trolley: trolleyOn ? { qty: trolleyQty } : undefined,
   });
@@ -644,6 +652,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
   const applyDates = (ci: string, co: string, g: number) => {
     const p = new URLSearchParams(params.toString());
     p.set("checkin", ci); p.set("checkout", co); p.set("guests", String(g));
+    if (ci !== checkin || co !== checkout) p.delete("mf"); // a typed flight is only for its own dates
     setEditDates(false);
     router.replace(`/apartments/${segment}?${p.toString()}`, { scroll: false });
   };
@@ -866,6 +875,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
                 on: trolleyOn, unit: TROLLEY_PRICE, qty: trolleyQty, setQty: setTrolleyQty, total: trolleyTotal,
                 toggle: () => { const v = !trolley; setTrolley(v); if (v) setTrolleyQty(Math.min(trolleyQty || bookFlightQty, bookFlightQty) || 1); },
               }} />
+            <ManualFlight key={`${checkin}|${checkout}`} checkin={checkin} checkout={checkout} current={!!directFlight?.manual} onChange={manualChanged} />
           </Section>
 
           <Section id="policy" title="ביטול ושירות">

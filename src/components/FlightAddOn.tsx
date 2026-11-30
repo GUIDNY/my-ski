@@ -1,7 +1,7 @@
 "use client";
 import { IconPlane, IconCheck, IconBriefcase } from "@/components/Icons";
 import type { DirectFlightState } from "@/lib/useFlightPrice";
-import { time24, type ReturnLeg } from "@/lib/flight-format";
+import { dayLabel as shortDay, time24, type ReturnLeg } from "@/lib/flight-format";
 
 const WEEKDAYS = ["יום א׳", "יום ב׳", "יום ג׳", "יום ד׳", "יום ה׳", "יום ו׳", "שבת"];
 const dayLabel = (iso: string) => { const d = new Date(iso + "T12:00:00"); return `${WEEKDAYS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}`; };
@@ -111,14 +111,14 @@ export default function FlightAddOn({ state, ret, checkin, checkout, checked, on
         <span className={`mt-px shrink-0 ${checked ? "text-accent" : "text-muted"}`} aria-hidden="true"><IconPlane size={20} /></span>
         <span className="flex-1 min-w-0 flex flex-col gap-1.5">
           <span className="font-bold text-[16px] md:text-[17px] text-ink">טיסה ישירה הלוך וחזור, תל אביב ⇄ {f.city}</span>
-          <span className="text-[14px] text-muted">{airlineText ? `${airlineText} · ` : ""}הכי זולה שמצאנו בטיסות הישירות</span>
+          <span className="text-[14px] text-muted">{[airlineText, f.manual ? "" : "הכי זולה שמצאנו בטיסות הישירות"].filter(Boolean).join(" · ")}</span>
           <span className="mt-1 flex flex-col gap-1">
             <Leg label="הלוך" date={checkin} depart={f.departTime} arrive={f.arriveTime} />
             <Leg label="חזור" date={checkout} depart={ret.leg?.departTime ?? null} arrive={ret.leg?.arriveTime ?? null} pending={ret.loading} />
             {(f.departTime || ret.leg?.departTime) && <span className="text-[13px] text-muted">השעות לפי השעון המקומי בכל שדה.</span>}
           </span>
           <span className="mt-1 font-bold text-[15px] md:text-[16px] text-ink">{eur(f.price)} לאדם, הלוך וחזור</span>
-          <span className="text-[13px] leading-snug text-muted">המחיר כמו ב-Google Flights עכשיו, והוא יכול להשתנות עד שסוגרים את הטיסה.</span>
+          <span className="text-[13px] leading-snug text-muted">{f.manual ? `בדקנו את המחיר ב${shortDay(f.manual.checkedAt.slice(0, 10))}, והוא יכול להשתנות עד שסוגרים את הטיסה.` : "המחיר כמו ב-Google Flights עכשיו, והוא יכול להשתנות עד שסוגרים את הטיסה."}</span>
         </span>
       </button>
       {f.url && (

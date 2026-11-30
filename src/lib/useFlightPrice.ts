@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AIRPORT_CITY, type DirectFlight, type ReturnLeg } from "@/lib/flight-format";
+import { MANUAL_ID } from "@/lib/manual-flight";
 export { AIRPORT_CITY, time24, type DirectFlight, type ReturnLeg, type FlightAirport } from "@/lib/flight-format";
 
 export type FlightPriceState = {
@@ -65,15 +66,40 @@ export type DirectFlightState = {
   flight: DirectFlight | null;
 };
 
+/** The flight an admin typed in, by the id in the link. "missing": no such flight for these dates. */
+function useManualFlight(id: string, checkin: string, checkout: string): { status: "off" | "loading" | "found" | "missing" | "error"; flight: DirectFlight | null } {
+  const key = MANUAL_ID.test(id) && checkin && checkout ? `${id}|${checkin}|${checkout}` : "";
+  const [result, setResult] = useState<{ key: string; status: "found" | "missing" | "error"; flight: DirectFlight | null }>({ key: "", status: "missing", flight: null });
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    fetch(`/api/manual-flight?id=${id}&checkin=${checkin}&checkout=${checkout}`)
+      .then(async r => {
+        const d = r.ok ? await r.json() : null;
+        if (cancelled) return;
+        if (d?.flight) setResult({ key, status: "found", flight: d.flight });
+        else setResult({ key, status: r.status === 404 ? "missing" : "error", flight: null });
+      })
+      .catch(() => { if (!cancelled) setResult({ key, status: "error", flight: null }); });
+    return () => { cancelled = true; };
+  }, [key, id, checkin, checkout]);
+  if (!key) return { status: "off", flight: null };
+  return result.key === key ? result : { status: "loading", flight: null };
+}
+
 /**
  * A flight is only ever offered when it is direct both ways, at its real
  * price. Waits for both airports before choosing, so the offer doesn't jump
- * from Geneva to Lyon after someone already picked it.
+ * from Geneva to Lyon after someone already picked it. A flight an admin
+ * typed in (manualId, from the link) comes instead of asking Google.
  */
-export function useDirectFlight(checkin: string, checkout: string): DirectFlightState {
-  const gva = useFlightPrice("TLV", "GVA", checkin, checkout);
-  const lys = useFlightPrice("TLV", "LYS", checkin, checkout);
+export function useDirectFlight(checkin: string, checkout: string, manualId = ""): DirectFlightState {
+  const manual = useManualFlight(manualId, checkin, checkout);
+  const ask = manual.status === "off" || manual.status === "missing";
+  const gva = useFlightPrice("TLV", "GVA", ask ? checkin : "", ask ? checkout : "");
+  const lys = useFlightPrice("TLV", "LYS", ask ? checkin : "", ask ? checkout : "");
   if (!checkin || !checkout) return { status: "idle", flight: null };
+  if (manual.status === "found" || manual.status === "loading" || manual.status === "error") return { status: manual.status, flight: manual.flight };
   if (gva.loading || lys.loading) return { status: "loading", flight: null };
 
   const options = ([["GVA", gva], ["LYS", lys]] as const)
@@ -93,7 +119,8 @@ export function useDirectFlight(checkin: string, checkout: string): DirectFlight
  */
 export function useReturnLeg(flight: DirectFlight | null, checkin: string, checkout: string, enabled: boolean): { leg: ReturnLeg | null; loading: boolean } {
   const airport = flight?.airport ?? "";
-  const key = enabled && airport && checkin && checkout ? `${airport}|${checkin}|${checkout}` : "";
+  const typed = flight?.manual?.ret ?? null;
+  const key = enabled && !typed && airport && checkin && checkout ? `${airport}|${checkin}|${checkout}` : "";
   const [result, setResult] = useState<{ key: string; leg: ReturnLeg | null }>({ key: "", leg: null });
 
   useEffect(() => {
@@ -110,6 +137,7 @@ export function useReturnLeg(flight: DirectFlight | null, checkin: string, check
     return () => { cancelled = true; };
   }, [key, airport, checkin, checkout]);
 
+  if (typed) return { leg: typed, loading: false };
   if (!key) return { leg: null, loading: false };
   return result.key === key ? { leg: result.leg, loading: false } : { leg: null, loading: true };
 }

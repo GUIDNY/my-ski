@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ProposalView from "@/app/p/[id]/ProposalView";
+import QuoteManualFlight from "@/components/QuoteManualFlight";
 import AdminProfitBadge from "@/components/AdminProfitBadge";
 import { createServerClient } from "@/lib/supabase-server";
 import { buildSiteProposal } from "@/lib/site-proposal";
@@ -58,6 +59,8 @@ export default async function ShortQuotePage({ params, searchParams }: Props) {
   return (
     <>
       <ProposalView id={id} data={r.data} number={id} clientName={null} pdfHref={pdfHref} />
+      {/* admin-only: a flight typed in by hand, saved on this quote */}
+      <QuoteManualFlight quoteId={id} checkin={choices.checkin} checkout={choices.checkout} current={!!q.manual_flight} />
       {/* admin-only: the profit behind this quote (nothing renders for customers) */}
       <AdminProfitBadge quoteId={id} body={{ apartment_id: String(q.apartment_id || ""), apartment: String(q.apartment_name || ""), nights: r.profitHints.nights, aptTotal: r.profitHints.aptTotal, flightQty: r.profitHints.flightQty }} />
     </>

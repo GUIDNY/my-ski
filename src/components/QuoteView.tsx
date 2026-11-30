@@ -403,7 +403,7 @@ export default function QuoteView({ q }: { q: QuoteData }) {
   }, []);
 
   /* the flight: only a real direct round trip, at its live price */
-  const direct = useDirectFlight(checkin, checkout);
+  const direct = useDirectFlight(checkin, checkout, ex?.flight?.manual ?? "");
   const directFlight = direct.status === "found" ? direct.flight : null;
   const flightEff = flightOn && !!directFlight;
   const bagEff = bagOn && flightEff;
@@ -422,7 +422,7 @@ export default function QuoteView({ q }: { q: QuoteData }) {
     pass: passEff ? { area: passArea, qty: passQty } : undefined,
     transfer: transferOn ? { qty: transferQty, ...(trPick && codeOf(trPick) ? { kind: codeOf(trPick) } : {}), airport: flightEff && directFlight ? directFlight.airport : undefined } : undefined,
     equipment: equipmentOn && skiDays > 0 ? { qty: equipQty } : undefined,
-    flight: flightEff ? { qty: flightQty } : undefined,
+    flight: flightEff ? { qty: flightQty, manual: directFlight?.manual?.id } : undefined,
     bag: bagEff ? { qty: bagQty } : undefined,
     trolley: trolleyEff ? { qty: trolleyQty } : undefined,
   };

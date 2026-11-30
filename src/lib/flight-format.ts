@@ -13,6 +13,8 @@ export type DirectFlight = {
   url: string | null;
   departTime: string | null;
   arriveTime: string | null;
+  /** typed in by an admin (lib/manual-flight), not read from Google Flights */
+  manual?: { id: string; checkedAt: string; ret: ReturnLeg };
 };
 
 export type ReturnLeg = { departTime: string | null; arriveTime: string | null; airline: string | null };

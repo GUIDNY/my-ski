@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
 import { createServerClient } from "@/lib/supabase-server";
 import { buildSiteProposal } from "@/lib/site-proposal";
-import { encodeExtras } from "@/lib/quote-extras";
+import { quoteChoices } from "@/lib/quotes";
 import { stripForReplacement } from "@/lib/replacement";
 
 // Admin-only: a price-free "חופשת החזר" version of a SITE quote (/q/<id>), saved as a /p proposal.
@@ -18,11 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const b = await req.json().catch(() => ({}));
   // the flight (and exact extras) live only in the /q link's ?x= — the badge passes it along
   const xFromLink = typeof b.x === "string" && /^[a-z0-9-]{1,60}$/i.test(b.x) ? b.x : null;
-  const x = xFromLink ?? encodeExtras({
-    ...(q.ski_pass ? { pass: { area: "val_thorens" as const, qty: guests } } : {}),
-    ...(q.transfer ? { transfer: { qty: guests } } : {}),
-    ...(q.equipment ? { equipment: { qty: guests } } : {}),
-  });
+  const x = quoteChoices(q, id, xFromLink).x;
   const choices: Record<string, string> = {
     apartment_id: String(q.apartment_id || ""), checkin: String(q.checkin || ""), checkout: String(q.checkout || ""),
     guests: String(guests), cancel: String(q.cancel || "regular"), service: String(q.service || "human"), x, q: id,

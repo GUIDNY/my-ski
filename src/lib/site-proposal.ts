@@ -12,6 +12,7 @@ import { byCode, transferOptions } from "@/lib/transfer-options";
 import { quoteLines } from "@/lib/quote-lines";
 import { AIRPORT_CITY, dayLabel, time24, type DirectFlight, type FlightAirport } from "@/lib/flight-format";
 import { flightSell } from "@/lib/flight-margin";
+import { manualFlight, type ManualFlightRow } from "@/lib/manual-flight";
 import type { Apartment, ProposalBlock, ProposalData, ProposalSection, SkiPass } from "@/types";
 
 const SITE = "https://skisharebook.com";
@@ -43,7 +44,7 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
   const service = one("service") === "ai" ? "ai" : "human";
   const extras = decodeExtras(one("x")) ?? {};
   const quoteId = /^[a-z0-9]{4,12}$/i.test(one("q")) ? one("q") : "";
-  const retDepart = one("rd").slice(0, 16) || null, retArrive = one("ra").slice(0, 16) || null;
+  let retDepart = one("rd").slice(0, 16) || null, retArrive = one("ra").slice(0, 16) || null;
   // the outbound times and airline the quote showed, for when the flight cache doesn't keep them
   const outDepart = one("od").slice(0, 16) || null, outArrive = one("oa").slice(0, 16) || null;
   const airlineShown = one("al").slice(0, 60) || null;
@@ -66,15 +67,25 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
   }
 
   // the cheapest direct flight the site found for these dates (the cache /api/flight-price fills)
-  const direct: DirectFlight | null = ((flights ?? []) as { dest: FlightAirport; price_eur: number | null; nonstop: boolean; airline?: string | null; url?: string | null; depart_time?: string | null; arrive_time?: string | null }[])
+  let direct: DirectFlight | null = ((flights ?? []) as { dest: FlightAirport; price_eur: number | null; nonstop: boolean; airline?: string | null; url?: string | null; depart_time?: string | null; arrive_time?: string | null }[])
     .filter(f => f.nonstop && typeof f.price_eur === "number")
     .map(f => ({ airport: f.dest, city: AIRPORT_CITY[f.dest], price: Number(flightSell(f.price_eur)), airline: f.airline ?? airlineShown, url: f.url ?? null, departTime: f.depart_time ?? outDepart, arriveTime: f.arrive_time ?? outArrive }))
     .sort((x, y) => x.price - y.price)[0] ?? null;
+  // a flight an admin typed in: its saved price and times, only for its own dates
+  if (extras.flight?.manual) {
+    const { data: typed } = await db.from("manual_flights").select("*").eq("id", extras.flight.manual).eq("checkin", checkin).eq("checkout", checkout).maybeSingle();
+    if (typed) {
+      direct = manualFlight(typed as ManualFlightRow);
+      retDepart = direct.manual?.ret.departTime ?? null;
+      retArrive = direct.manual?.ret.arriveTime ?? null;
+    }
+  }
+  const flightAirport = direct?.manual ? direct.airport : undefined;
 
   // the transfer the quote picked, priced live again (the shuttle needs flight numbers, which the link doesn't carry)
   let transferPick: { name: string; total: number; perPerson: number; legs: string } | null = null;
   if (extras.transfer) {
-    const t = await transferOptions({ airport: extras.transfer.airport ?? direct?.airport, outDate: checkin, retDate: checkout, pax: extras.transfer.qty }).catch(() => null);
+    const t = await transferOptions({ airport: flightAirport ?? extras.transfer.airport ?? direct?.airport, outDate: checkin, retDate: checkout, pax: extras.transfer.qty }).catch(() => null);
     const o = t?.ok ? (byCode(t, extras.transfer.kind === "sh" ? undefined : extras.transfer.kind) ?? t.options.find(x => x.key === t.best)) : undefined;
     if (o) transferPick = { name: o.name, total: o.total, perPerson: o.perPerson, legs: "הלוך וחזור" };
   }
@@ -96,11 +107,12 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
 
   const nameSlug = a.name.trim().replace(/\s+/g, "-").replace(/[/?#&]/g, "");
   const code = Object.keys(extras).length ? new URLSearchParams({ x: one("x") }).toString() : "";
+  const typedLink = direct?.manual ? `&flight=1&mf=${direct.manual.id}` : "";
   const payUrl = b
-    ? `${SITE}/combo?a=${a.id}&b=${b.id}&checkin=${checkin}&checkout=${checkout}&guests=${guests}`
+    ? `${SITE}/combo?a=${a.id}&b=${b.id}&checkin=${checkin}&checkout=${checkout}&guests=${guests}${typedLink}`
     : quoteId
     ? `${SITE}/q/${encodeURIComponent(nameSlug)}/${quoteId}${code ? `?${code}` : ""}`
-    : `${SITE}${aptPath(a)}?checkin=${checkin}&checkout=${checkout}&guests=${guests}`;
+    : `${SITE}${aptPath(a)}?checkin=${checkin}&checkout=${checkout}&guests=${guests}${typedLink}`;
   const today = new Date();
   const issued = `${today.getDate()}.${today.getMonth() + 1}.${today.getFullYear()}`;
 
@@ -136,7 +148,7 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
         ["מחיר לאדם", `${eur(calc.perPerson)} (${guests} ${guests === 1 ? "אדם" : "אנשים"})`],
         ["בתשלום בכרטיס", "נוספת עמלת סליקה של 1.9%"],
       ] },
-      { type: "note", text: `המחירים נכונים ל-${issued}. מחיר הדירה לפי לוח המחירים לתאריכים האלה${flightLine ? ", ומחיר הטיסה כמו ב-Google Flights באותו יום, והוא יכול להשתנות עד שסוגרים את הטיסה" : ""}.` },
+      { type: "note", text: `המחירים נכונים ל-${issued}. מחיר הדירה לפי לוח המחירים לתאריכים האלה${!flightLine ? "" : direct?.manual ? `, ומחיר הטיסה נבדק ב${dayLabel(direct.manual.checkedAt.slice(0, 10))} ויכול להשתנות עד שסוגרים את הטיסה` : ", ומחיר הטיסה כמו ב-Google Flights באותו יום, והוא יכול להשתנות עד שסוגרים את הטיסה"}.` },
     ],
   });
 

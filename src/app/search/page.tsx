@@ -13,6 +13,7 @@ import { wrap, card, btn, badgeLight, badgeDark, Check, EmptyState, Skeleton } f
 import { getEffectivePrice, calcTotalForRange, matchingWeek } from "@/lib/pricing";
 import type { PricingRule } from "@/lib/pricing";
 import { packageExtras, PASS_AREA_LABEL, BAGGAGE_PRICE } from "@/lib/deal-pricing";
+import ManualFlight from "@/components/ManualFlight";
 import { useDirectFlight, type DirectFlightState } from "@/lib/useFlightPrice";
 import { cardImage } from "@/lib/thumbs";
 
@@ -107,8 +108,8 @@ function FlightToggle({ on, setOn, flight, hasDates }: { on: boolean; setOn: (v:
         <details className="group px-1">
           <summary className="cursor-pointer list-none text-[14px] font-bold text-accent hover:text-accent-hover w-fit">איך זה עובד? <span className="inline-block transition-transform group-open:rotate-180" aria-hidden="true">▾</span></summary>
           <ul className="mt-2 flex flex-col gap-1.5 text-[14px] leading-relaxed text-body">
-            <li className="flex items-start gap-2"><span className="mt-1 shrink-0"><Check size={14} /></span>רק טיסה ישירה, בלי עצירות, לז&apos;נבה או לליון. הזולה ביותר לתאריכים שלכם.</li>
-            <li className="flex items-start gap-2"><span className="mt-1 shrink-0"><Check size={14} /></span>המחיר הוא המחיר החי ב-Google Flights, והוא יכול להשתנות עד שסוגרים את הכרטיסים.</li>
+            <li className="flex items-start gap-2"><span className="mt-1 shrink-0"><Check size={14} /></span>רק טיסה ישירה, בלי עצירות, לז&apos;נבה או לליון.{f?.manual ? "" : " הזולה ביותר לתאריכים שלכם."}</li>
+            <li className="flex items-start gap-2"><span className="mt-1 shrink-0"><Check size={14} /></span>{f?.manual ? `בדקנו את המחיר ב${dayLabel(f.manual.checkedAt.slice(0, 10))}` : "המחיר הוא המחיר החי ב-Google Flights"}, והוא יכול להשתנות עד שסוגרים את הכרטיסים.</li>
             <li className="flex items-start gap-2"><span className="mt-1 shrink-0"><Check size={14} /></span>את הטיסה מפעילה חברת התעופה ואנחנו מתווכים: בעיכוב, ביטול או כבודה עוזרים לכם מולה. <Link href="/terms" className="font-bold text-accent">התקנון</Link></li>
             <li className="flex items-start gap-2"><span className="mt-1 shrink-0"><Check size={14} /></span>בעמוד הדירה הטיסה כבר מסומנת, ונכנסת לאותו תשלום. אפשר להוריד אותה שם.</li>
           </ul>
@@ -172,7 +173,7 @@ function AptCard({ apt, nights, checkin, checkout, guests, deal, rules, badge, e
     return min === Infinity ? apt.price_per_night : min;
   })();
   const fl = deal === "full" && withFlight && flight.status === "found" && flight.flight ? flight.flight : null;
-  const query = new URLSearchParams({ checkin, checkout, guests: String(guests), ...(deal ? { deal } : {}), ...(fl ? { flight: "1" } : {}) }).toString();
+  const query = new URLSearchParams({ checkin, checkout, guests: String(guests), ...(deal ? { deal } : {}), ...(fl ? { flight: "1" } : {}), ...(flight.flight?.manual ? { mf: flight.flight.manual.id } : {}) }).toString();
   const hasDates = !!(checkin && checkout && nights > 0);
   const full = deal === "full";
   const included = full ? dealItems(hasDates ? extras : null, flight, !!fl) : (apt.amenities ?? []).slice(0, 3).map(text => ({ text } as { text: string; muted?: boolean; plane?: boolean }));
@@ -269,11 +270,13 @@ function AptCard({ apt, nights, checkin, checkout, guests, deal, rules, badge, e
 }
 
 /* ── Combo card (two apartments together) ─────────────────── */
-function ComboCard({ a, b, total, cap, checkin, checkout, guests, nights }: {
+function ComboCard({ a, b, total, cap, checkin, checkout, guests, nights, flightQuery }: {
   a: Apartment; b: Apartment; total: number; cap: number;
   checkin: string; checkout: string; guests: number; nights: number;
+  /** a flight an admin typed in, carried to the two-apartment page */
+  flightQuery: Record<string, string>;
 }) {
-  const query = new URLSearchParams({ a: a.id, b: b.id, checkin, checkout, guests: String(guests) }).toString();
+  const query = new URLSearchParams({ a: a.id, b: b.id, checkin, checkout, guests: String(guests), ...flightQuery }).toString();
   return (
     <Link href={`/combo?${query}`} className={`${card} group overflow-hidden flex flex-col sm:flex-row hover:border-line-strong transition-colors`}>
       <div className="relative sm:w-[300px] lg:w-[320px] shrink-0 h-[190px] sm:h-auto sm:min-h-[210px] flex bg-soft-2">
@@ -334,6 +337,7 @@ function SearchPage() {
   const checkout = params.get("checkout") ?? "";
   const guests   = parseInt(params.get("guests") ?? "2") || 2;
   const deal     = params.get("deal") ?? "";
+  const mf       = params.get("mf") ?? "";
 
   const [apartments, setApartments] = useState<Apartment[]>([]);
   const [rulesMap,   setRulesMap]   = useState<RulesMap>({});
@@ -380,7 +384,14 @@ function SearchPage() {
     fetch("/api/ski-passes").then(r => r.json()).then(d => setPasses(Array.isArray(d) ? d : [])).catch(() => setPasses([]));
   }, [full]);
   const extras = full && passes && checkin && checkout && nights > 0 ? packageExtras(passes, checkin, checkout, nights) : null;
-  const flight = useDirectFlight(full ? checkin : "", full ? checkout : "");
+  const flight = useDirectFlight(full ? checkin : "", full ? checkout : "", mf);
+  // a flight an admin typed in: its id sits in the link and goes on to the apartment
+  const manualChanged = (id: string) => {
+    const p = new URLSearchParams(window.location.search);
+    if (id) { p.set("mf", id); p.set("flight", "1"); } else { p.delete("mf"); p.delete("flight"); }
+    window.history.replaceState(null, "", `${window.location.pathname}?${p}`);
+    setWithFlight(!!id);
+  };
 
   /* Which apartments are booked/unavailable for the selected dates */
   const rangeKey = checkin && checkout ? `${checkin}|${checkout}` : "";
@@ -458,6 +469,7 @@ function SearchPage() {
     if (co) q.set("checkout", co);
     q.set("guests", String(g));
     if (d === "full") q.set("deal", "full");
+    if (mf && ci === checkin && co === checkout) { q.set("mf", mf); if (withFlight) q.set("flight", "1"); }
     return `/search?${q.toString()}`;
   };
 
@@ -616,6 +628,7 @@ function SearchPage() {
           </div>
 
           {full && <FlightToggle on={withFlight} setOn={setWithFlight} flight={flight} hasDates={hasDates} />}
+          {full && <ManualFlight key={`${checkin}|${checkout}`} checkin={checkin} checkout={checkout} current={!!flight.flight?.manual} onChange={manualChanged} />}
 
           {/* phone: filter chips + sort */}
           {!loading && combos.length === 0 && fits.length > 0 && (
@@ -653,7 +666,7 @@ function SearchPage() {
           ) : combos.length > 0 ? (
             <div className="flex flex-col gap-4">
               {combos.map(c => (
-                <ComboCard key={c.a.id + c.b.id} a={c.a} b={c.b} total={c.total} cap={c.cap}
+                <ComboCard key={c.a.id + c.b.id} flightQuery={flight.flight?.manual ? { mf: flight.flight.manual.id, ...(withFlight ? { flight: "1" } : {}) } : {}} a={c.a} b={c.b} total={c.total} cap={c.cap}
                   checkin={checkin} checkout={checkout} guests={guests} nights={nights} />
               ))}
             </div>

@@ -11,6 +11,7 @@ import SaveTripButton from "@/components/SaveTripButton";
 import TransferChooser from "@/components/TransferChooser";
 import type { TransferOption } from "@/lib/transfer-options";
 import FlightAddOn from "@/components/FlightAddOn";
+import ManualFlight from "@/components/ManualFlight";
 import { useDirectFlight, useReturnLeg, time24 } from "@/lib/useFlightPrice";
 import { BAGGAGE_PRICE, TROLLEY_PRICE, LIFT_DATES, PASS_AREA_LABEL, liftsOpenForStay, packagePassArea, passTier, shortDate, type PassArea } from "@/lib/deal-pricing";
 import FlightDetailsModal, { EMPTY_FLIGHT, flightToString, flightFilled, type Flight } from "@/components/FlightDetailsModal";
@@ -142,7 +143,7 @@ function ComboInner() {
   const [baggageQty, setBaggageQty] = useState(guests || 1);
   const [trolley, setTrolley] = useState(false);
   const [trolleyQty, setTrolleyQty] = useState(guests || 1);
-  const direct = useDirectFlight(checkin, checkout);
+  const direct = useDirectFlight(checkin, checkout, params.get("mf") ?? "");
   const directFlight = direct.status === "found" ? direct.flight : null;
   const flightOn = bookFlight && !!directFlight;
   const bagOn = baggage && flightOn;
@@ -155,6 +156,13 @@ function ComboInner() {
     preFlightDone.current = true;
     setBookFlight(true); setBookFlightQty(guests || 1); setBaggage(true); setBaggageQty(guests || 1);
   }, [preFlight, directFlight, guests]);
+  // a flight an admin typed in: its id sits in the link, so it stays after a refresh
+  const manualChanged = (mf: string) => {
+    const p = new URLSearchParams(window.location.search);
+    if (mf) { p.set("mf", mf); p.set("flight", "1"); } else { p.delete("mf"); p.delete("flight"); }
+    window.history.replaceState(null, "", `${window.location.pathname}?${p}`);
+    if (mf) { setBookFlight(true); setBookFlightQty(guests || 1); setBaggage(true); setBaggageQty(guests || 1); } else setBookFlight(false);
+  };
   const [transfer, setTransfer] = useState(false);
   const [equipment, setEquipment] = useState(false);
   const [equipQty, setEquipQty] = useState(guests || 1);
@@ -241,7 +249,7 @@ function ComboInner() {
     ...(skiOn ? { pass: { area: skiArea, qty: skiQty } } : {}),
     ...(transfer ? { transfer: { qty: guests || 1, ...(trPick ? { kind: codeOf(trPick) || undefined } : {}) } } : {}),
     ...(equipment ? { equipment: { qty: equipQty } } : {}),
-    ...(flightOn ? { flight: { qty: bookFlightQty } } : {}),
+    ...(flightOn ? { flight: { qty: bookFlightQty, manual: directFlight?.manual?.id } } : {}),
     ...(bagOn ? { bag: { qty: baggageQty } } : {}),
     ...(trolleyOn ? { trolley: { qty: trolleyQty } } : {}),
   });
@@ -370,6 +378,7 @@ function ComboInner() {
                   toggle: () => { const v = !baggage; setBaggage(v); if (v) setBaggageQty(Math.min(baggageQty || guests, guests) || 1); } }}
                 trolley={{ on: trolleyOn, unit: TROLLEY_PRICE, qty: trolleyQty, setQty: setTrolleyQty, total: trolleyTotal,
                   toggle: () => { const v = !trolley; setTrolley(v); if (v) setTrolleyQty(Math.min(trolleyQty || bookFlightQty, bookFlightQty) || 1); } }} />
+              <ManualFlight key={`${checkin}|${checkout}`} checkin={checkin} checkout={checkout} current={!!directFlight?.manual} onChange={manualChanged} />
             </div>
           </FormSection>
 
