@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanDraft, draftFromOrder, missingForBooking, missingForQuote, parisIso, partBooking, partQuote, requestParts, rideOptions, surelyNotBooked, winterideBooking, winterideTrip } from "./order-transfer.ts";
+import { awaitsWinteride, cleanDraft, draftFromOrder, droppedByWinteride, freshStatus, missingForBooking, missingForQuote, parisIso, partBooking, partQuote, requestParts, rideOptions, surelyNotBooked, winterideBooking, winterideTrip } from "./order-transfer.ts";
 
 const order = { customer_name: "דנה לוי, יואב כהן", customer_email: null, checkin: "2026-12-10", checkout: "2026-12-17", guests: 2 };
 const flight = {
@@ -128,4 +128,17 @@ test("a request that can't be booked as the customer asked is refused", () => {
   for (const x of [{ outbound_flight: null as unknown as string }, { direction: "x" }, { resort_slug: "meribel" }, { vehicle_class: "private", vehicle_class_id: "fixed" },
     { vehicle_class: "mixed:out", vehicle_class_id: null }, { outbound_time: null as unknown as string }, { customer_email: "" }]) assert.ok("error" in plan(x), JSON.stringify(x));
   assert.equal(parts({ direction: "outbound", return_flight: null as unknown as string })[0].draft.trip, "out");
+});
+
+test("a booking on request isn't shown as confirmed, and its status is refreshed", () => {
+  const row = (winteride_status: string | null, status = "confirmed") => ({ status, winteride_status, winteride_ref: "WR-1, WR-2" });
+  for (const s of ["on_request", "confirmed, on_request", "on_request, confirmed"]) assert.ok(awaitsWinteride(row(s)), s);
+  for (const s of ["confirmed", "checked by hand", null]) assert.ok(!awaitsWinteride(row(s)), String(s));
+  assert.ok(!awaitsWinteride(row("on_request", "cancelled")));
+  assert.ok(droppedByWinteride(row("cancelled")) && droppedByWinteride(row("confirmed, declined")) && !droppedByWinteride(row("confirmed")));
+  const list = [{ ref: "WR-1", status: "confirmed" }, { ref: "WR-2", status: "on_request" }];
+  assert.equal(freshStatus(row("on_request, on_request"), list), "confirmed, on_request");
+  assert.equal(freshStatus(row("confirmed, on_request"), list), null);
+  assert.equal(freshStatus(row("on_request"), list.slice(0, 1)), null);
+  assert.equal(freshStatus(row("on_request"), []), null);
 });

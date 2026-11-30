@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
+import { awaitsWinteride, droppedByWinteride } from "@/lib/order-transfer";
 
 type Transfer = {
   id: string;
@@ -49,7 +50,9 @@ function supplementNames(t: Transfer): string[] {
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending:   { label: "ממתין לאישור", cls: "bg-amber-100 text-amber-700" },
-  confirmed: { label: "אושר והוזמן ב-Winteride ✓", cls: "bg-emerald-100 text-emerald-700" },
+  waiting:   { label: "הוזמן, מחכה לאישור Winteride", cls: "bg-amber-100 text-amber-700" },
+  dropped:   { label: "⚠️ בוטל או נדחה ב-Winteride", cls: "bg-red-100 text-red-600" },
+  confirmed: { label: "הוזמן ב-Winteride ✓", cls: "bg-emerald-100 text-emerald-700" },
   draft:     { label: "טיוטה מדף ההזמנות", cls: "bg-blue-100 text-blue-700" },
   booking:   { label: "בתהליך הזמנה", cls: "bg-amber-100 text-amber-700" },
   check:     { label: "לבדוק ב-Winteride", cls: "bg-red-100 text-red-600" },
@@ -151,7 +154,7 @@ export default function TransfersAdmin() {
       ) : (
         <div className="space-y-3">
           {transfers.map(t => {
-            const st = STATUS[t.status ?? "pending"] ?? STATUS.pending;
+            const st = droppedByWinteride(t) ? STATUS.dropped : awaitsWinteride(t) ? STATUS.waiting : STATUS[t.status ?? "pending"] ?? STATUS.pending;
             return (
               <div key={t.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
                 <div className="flex flex-col md:flex-row md:items-center gap-4">

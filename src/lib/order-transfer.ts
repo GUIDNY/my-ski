@@ -215,3 +215,17 @@ const extras = (p: RequestPart) => (p.supplements.length ? { supplements: p.supp
 export const partQuote = (p: RequestPart) => ({ ...winterideTrip(p.draft), ...extras(p) });
 export const partBooking = (p: RequestPart, priceCents: number, clientRef: string) =>
   ({ ...winterideBooking({ ...p.draft, priceCents }, clientRef), ...extras(p) });
+
+/** Winteride took the booking but its office hasn't confirmed it yet ("on_request"; several bookings are joined with commas) */
+export const awaitsWinteride = (t: { status: string | null; winteride_status: string | null }) =>
+  t.status === "confirmed" && /(^|,\s*)(on_request|pending|requested)(\s*,|$)/.test(t.winteride_status ?? "");
+/** …or it was turned down or cancelled there */
+export const droppedByWinteride = (t: { status: string | null; winteride_status: string | null }) =>
+  t.status === "confirmed" && /(cancel|declin|reject|refus|expired)/i.test(t.winteride_status ?? "");
+
+/** the row's statuses as Winteride has them now; null when a booking isn't in the list or nothing changed */
+export function freshStatus(t: { winteride_ref: string | null; winteride_status: string | null }, list: { ref?: string; status?: string }[]): string | null {
+  const now = String(t.winteride_ref ?? "").split(", ").map(ref => list.find(b => b.ref === ref)?.status ?? "");
+  const joined = now.join(", ");
+  return now.every(Boolean) && joined !== t.winteride_status ? joined : null;
+}

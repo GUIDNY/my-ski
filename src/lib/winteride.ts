@@ -82,6 +82,14 @@ export type WinterideBooking = {
   allocation?: unknown;
 };
 
+/** The partner account's bookings (read-only). */
+export async function listBookings(): Promise<{ ref?: string; status?: string }[]> {
+  const j = await winterideFetch<unknown>("/bookings", { signal: AbortSignal.timeout(6_000) });
+  const list = Array.isArray(j) ? j : (j as { bookings?: unknown; data?: unknown; items?: unknown });
+  const rows = Array.isArray(list) ? list : list.bookings ?? list.data ?? list.items;
+  return Array.isArray(rows) ? rows : [];
+}
+
 export function cancelBooking(ref: string) {
   return winterideFetch<{ status: string }>(`/bookings/${ref}/cancel`, { method: "POST", body: JSON.stringify({}) });
 }

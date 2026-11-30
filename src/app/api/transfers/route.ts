@@ -1,6 +1,8 @@
 import { createServerClient } from "@/lib/supabase-server";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
+import { listBookings } from "@/lib/winteride";
+import { awaitsWinteride, freshStatus } from "@/lib/order-transfer";
 
 export async function GET(req: NextRequest) {
   const denied = await requireAdmin(req);
@@ -11,6 +13,18 @@ export async function GET(req: NextRequest) {
     .select("*")
     .order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // bookings that still wait for Winteride's office: ask how they stand now (no answer = keep what we have)
+  const waiting = (data ?? []).filter(awaitsWinteride);
+  if (waiting.length) {
+    const list = await listBookings().catch(() => []);
+    for (const t of waiting) {
+      const status = freshStatus(t, list);
+      if (!status) continue;
+      const { error: e } = await db.from("transfers").update({ winteride_status: status })
+        .eq("id", t.id).eq("status", "confirmed").eq("winteride_status", t.winteride_status);
+      if (!e) t.winteride_status = status;
+    }
+  }
   return NextResponse.json(data);
 }
 

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
-import { hasOut, hasRet, missingForBooking, missingForQuote, type RideOption, type TransferDraft, type TransferLeg } from "@/lib/order-transfer";
+import { awaitsWinteride, droppedByWinteride, hasOut, hasRet, missingForBooking, missingForQuote, type RideOption, type TransferDraft, type TransferLeg } from "@/lib/order-transfer";
 
 /*
  * "🚐 הסעה" on an order: a transfer draft filled from the order, live
@@ -28,6 +28,8 @@ const box = (filled: unknown = true) =>
 
 export function transferButton(t?: OrderTransferRow) {
   if (!t) return { label: "🚐 להכין הסעה", cls: "border-blue-200 text-blue-700 hover:bg-blue-50" };
+  if (droppedByWinteride(t)) return { label: "⚠️ ההסעה בוטלה ב-Winteride", cls: "border-red-300 text-red-700 bg-red-50" };
+  if (awaitsWinteride(t)) return { label: `🚐 מחכה לאישור Winteride · ${t.winteride_ref ?? ""}`, cls: "border-amber-300 text-amber-700 bg-amber-50" };
   if (t.status === "confirmed") return { label: `🚐 הסעה הוזמנה · ${t.winteride_ref ?? ""}`, cls: "border-emerald-300 text-emerald-700 bg-emerald-50" };
   if (t.status === "draft") return { label: "🚐 טיוטת הסעה", cls: "border-amber-300 text-amber-700 bg-amber-50" };
   return { label: "⚠️ לבדוק הסעה", cls: "border-red-300 text-red-700 bg-red-50" };
@@ -189,8 +191,8 @@ export default function OrderTransfer({ order, onClose, onSaved }: {
         </div>
 
         {status === "confirmed" && (
-          <div className="rounded-2xl bg-emerald-50 text-emerald-800 px-4 py-3 text-sm mb-4">
-            <p className="font-bold">ההסעה הוזמנה · {row?.winteride_ref}</p>
+          <div className={`rounded-2xl px-4 py-3 text-sm mb-4 ${row && droppedByWinteride(row) ? "bg-red-50 text-red-800" : row && awaitsWinteride(row) ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>
+            <p className="font-bold">{row && droppedByWinteride(row) ? "ההסעה בוטלה או נדחתה ב-Winteride" : row && awaitsWinteride(row) ? "ההזמנה נקלטה ומחכה לאישור Winteride" : "ההסעה הוזמנה"} · {row?.winteride_ref}</p>
             <p>{row?.winteride_status ? `סטטוס ב-Winteride: ${row.winteride_status}. ` : ""}לביטול: עוד כלים ← הסעות.</p>
           </div>
         )}
