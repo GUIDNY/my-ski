@@ -11,10 +11,22 @@ function authHeaders(): HeadersInit {
   };
 }
 
+/** status = the HTTP status Winteride answered with, null when there was no clear answer (network, timeout, not JSON) */
+export class WinterideError extends Error {
+  constructor(message: string, public status: number | null) { super(message); this.name = "WinterideError"; }
+}
+
 async function winterideFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) } });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error?.message ?? `Winteride API error (${res.status})`);
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers ?? {}) }, signal: init?.signal ?? AbortSignal.timeout(45_000) });
+  } catch {
+    throw new WinterideError("Winteride did not answer", null);
+  }
+  const data = await res.json().catch(() => null);
+  // errors are { error: "code", message } (older ones: { error: { message } })
+  if (!res.ok) throw new WinterideError(data?.error?.message ?? data?.message ?? `Winteride API error (${res.status})`, res.status);
+  if (!data) throw new WinterideError("Winteride's answer could not be read", null);
   return data as T;
 }
 
@@ -88,4 +100,14 @@ export function createBooking(params: CreateBookingParams) {
 
 export function cancelBooking(ref: string) {
   return winterideFetch<{ status: string }>(`/bookings/${ref}/cancel`, { method: "POST", body: JSON.stringify({}) });
+}
+
+/** A price for a whole trip, one way or both (see lib/order-transfer). Read-only. */
+export function quoteTrip(trip: Record<string, unknown>) {
+  return winterideFetch<WinterideQuote>("/quotes", { method: "POST", body: JSON.stringify(trip) });
+}
+
+/** Books a whole trip. REAL and billable: only after an admin confirmed it, see createBooking. */
+export function bookTrip(booking: Record<string, unknown>) {
+  return winterideFetch<WinterideBooking>("/bookings", { method: "POST", body: JSON.stringify(booking) });
 }

@@ -17,6 +17,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const db = createServerClient();
   const body = await req.json();
+  // a public form: what only the admin screens set can't come from it
+  for (const k of ["id", "status", "order_id", "draft", "booking_started_at", "winteride_ref", "winteride_booking_id", "winteride_status"]) delete body[k];
   const { data, error } = await db.from("transfers").insert(body).select().single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json(data, { status: 201 });

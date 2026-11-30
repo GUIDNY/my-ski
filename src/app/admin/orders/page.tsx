@@ -1,6 +1,7 @@
 "use client";
 import EmailCustomer from "@/components/EmailCustomer";
-import { useEffect, useState } from "react";
+import OrderTransfer, { transferButton, type OrderTransferRow } from "@/components/OrderTransfer";
+import { useCallback, useEffect, useState } from "react";
 import type { Order, Apartment } from "@/types";
 import { authFetch } from "@/lib/auth-fetch";
 import { AIRLINES, cleanFlight, airlineByFlightNo, BLOCK_MIN } from "@/lib/flight-checkin";
@@ -167,6 +168,16 @@ export default function OrdersAdmin() {
   const [sort, setSort] = useState<"checkin" | "new">("checkin");
   const [today, setToday] = useState("");
 
+  // the Winteride transfer of each order (one live transfer per order)
+  const [transferOf, setTransferOf] = useState<Record<string, OrderTransferRow>>({});
+  const [transferOrder, setTransferOrder] = useState<Order | null>(null);
+  const loadTransfers = useCallback(async () => {
+    const j = await authFetch("/api/transfers").then(r => r.json()).catch(() => null);
+    if (!Array.isArray(j)) return;
+    const live = (j as OrderTransferRow[]).filter(t => t.order_id && ["draft", "booking", "check", "confirmed"].includes(t.status ?? ""));
+    setTransferOf(Object.fromEntries(live.map(t => [t.order_id, t])));
+  }, []);
+
   const load = async () => {
     setLoading(true);
     const r = await authFetch("/api/orders");
@@ -175,6 +186,7 @@ export default function OrdersAdmin() {
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
+  useEffect(() => { void (async () => { await loadTransfers(); })(); }, [loadTransfers]);
   useEffect(() => { authFetch("/api/apartments?all=1").then(r => r.json()).then(setApartments).catch(() => {}); }, []);
 
   // Manually add a real booking (e.g. taken by phone) — this is the only
@@ -844,6 +856,9 @@ export default function OrdersAdmin() {
                   {(!o.apartment_id || /SK-\d{4}-/.test(o.apartment_name || "")) && !(o.ops && o.ops.x_proposal) && (
                     <button onClick={() => fillFromProposal(o)} disabled={busy === o.id} className="border border-violet-200 text-violet-700 hover:bg-violet-50 font-medium text-sm px-3 py-2 rounded-xl transition">השלם מההצעה</button>
                   )}
+                  {((o.transfer && o.status === "approved") || transferOf[o.id]) && (
+                    <button onClick={() => setTransferOrder(o)} className={`border font-bold text-sm px-3 py-2 rounded-xl transition ${transferButton(transferOf[o.id]).cls}`}>{transferButton(transferOf[o.id]).label}</button>
+                  )}
                   <button onClick={() => openPayments(o)} className="border border-teal-200 text-teal-700 hover:bg-teal-50 font-medium text-sm px-3 py-2 rounded-xl transition">💳 קבלות ותשלומים</button>
                   {o.ops && typeof o.ops.x_gear === "object" && (
                     <button onClick={async () => {
@@ -939,6 +954,10 @@ export default function OrdersAdmin() {
             </section>
           ))}
         </div>
+      )}
+
+      {transferOrder && (
+        <OrderTransfer key={transferOrder.id} order={transferOrder} onClose={() => setTransferOrder(null)} onSaved={loadTransfers} />
       )}
 
       {/* קבלות ותשלומים — מי שילם, איך, וטיוטת קבלה במורנינג לכל אחד */}

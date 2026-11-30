@@ -29,6 +29,7 @@ type Transfer = {
   quote_snapshot: { outbound?: { supplements: { id: string; name: string }[] } | null; return?: { supplements: { id: string; name: string }[] } | null } | null;
   winteride_ref: string | null;
   winteride_status: string | null;
+  order_id?: string | null;
 };
 
 const SUPPLEMENT_LABELS: Record<string, string> = {
@@ -49,6 +50,9 @@ function supplementNames(t: Transfer): string[] {
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending:   { label: "ממתין לאישור", cls: "bg-amber-100 text-amber-700" },
   confirmed: { label: "אושר והוזמן ב-Winteride ✓", cls: "bg-emerald-100 text-emerald-700" },
+  draft:     { label: "טיוטה מדף ההזמנות", cls: "bg-blue-100 text-blue-700" },
+  booking:   { label: "בתהליך הזמנה", cls: "bg-amber-100 text-amber-700" },
+  check:     { label: "לבדוק ב-Winteride", cls: "bg-red-100 text-red-600" },
   rejected:  { label: "נדחה", cls: "bg-gray-100 text-gray-500" },
   cancelled: { label: "בוטל", cls: "bg-red-100 text-red-600" },
 };
@@ -157,6 +161,9 @@ export default function TransfersAdmin() {
                           דחה
                         </button>
                       </>
+                    )}
+                    {t.order_id && t.status !== "confirmed" && t.status !== "cancelled" && (
+                      <a href="/admin/orders" className="border border-blue-200 text-blue-700 hover:bg-blue-50 font-medium text-sm px-3 py-2 rounded-xl transition">לדף ההזמנות</a>
                     )}
                     {t.status === "confirmed" && t.winteride_ref && (
                       <button onClick={() => cancelBooking(t)} disabled={busy === t.id}

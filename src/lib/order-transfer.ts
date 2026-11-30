@@ -1,0 +1,160 @@
+import type { FlightInfo } from "./flight-checkin";
+
+/*
+ * The transfer of a full-deal order, booked with Winteride from the orders
+ * screen. The draft is filled from the order; the admin completes what's
+ * missing, picks a ride with its live price and only then books it.
+ * Flight times are the airport's own time (Geneva and Lyon: Europe/Paris):
+ * landing on the way in, takeoff on the way back.
+ */
+
+export type TransferLeg = { date: string; time: string; no: string; airport: "" | "GVA" | "LYS" };
+export type TransferDraft = {
+  trip: "both" | "out" | "ret";
+  out: TransferLeg;
+  ret: TransferLeg;
+  pax: number;
+  luggage: number;
+  ski: number;
+  name: string;
+  phone: string;
+  email: string;
+  address: string;
+  /** "shared" or the vehicle class id; "" = not picked yet */
+  option: string;
+  optionName: string;
+  priceCents: number;
+  onRequest: boolean;
+};
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/, TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const day = (v: unknown) => (DATE.test(String(v ?? "").slice(0, 10)) ? String(v).slice(0, 10) : "");
+const int = (v: unknown, min: number, max: number) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
+const str = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
+export const hasOut = (d: Pick<TransferDraft, "trip">) => d.trip !== "ret";
+export const hasRet = (d: Pick<TransferDraft, "trip">) => d.trip !== "out";
+
+const nextDay = (d: string) => new Date(Date.parse(d + "T12:00:00Z") + 86_400_000).toISOString().slice(0, 10);
+
+export function draftFromOrder(
+  o: { customer_name?: string | null; customer_email?: string | null; checkin: string | null; checkout: string | null; guests: number | null },
+  x: { flight: FlightInfo | null; phone: string; address: string },
+): TransferDraft {
+  const out = x.flight?.out, ret = x.flight?.ret;
+  // a flight that lands "before" it takes off lands after midnight
+  const outDate = out?.date || day(o.checkin);
+  const lands = out?.arr && out.time && out.arr < out.time && outDate ? nextDay(outDate) : outDate;
+  const ap = (v?: string) => (v === "GVA" || v === "LYS" ? v : "");
+  return {
+    trip: "both",
+    out: { date: lands, time: out?.arr ?? "", no: out?.no ?? "", airport: ap(out?.airport) },
+    ret: { date: ret?.date || day(o.checkout), time: ret?.time ?? "", no: ret?.no ?? "", airport: ap(ret?.airport) || ap(out?.airport) },
+    pax: int(o.guests, 1, 49), luggage: int(o.guests, 1, 49), ski: 0,
+    name: str(o.customer_name, 120).split(",")[0].trim(), phone: x.phone, email: str(o.customer_email, 120), address: x.address,
+    option: "", optionName: "", priceCents: 0, onRequest: false,
+  };
+}
+
+/** what the browser sent → a draft with only known fields and sane values */
+export function cleanDraft(v: unknown): TransferDraft {
+  const d = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const leg = (l: unknown): TransferLeg => {
+    const x = (l && typeof l === "object" ? l : {}) as Record<string, unknown>;
+    return {
+      date: day(x.date), time: TIME.test(String(x.time ?? "")) ? String(x.time) : "",
+      no: str(x.no, 12).toUpperCase().replace(/\s+/g, ""), airport: x.airport === "GVA" || x.airport === "LYS" ? x.airport : "",
+    };
+  };
+  return {
+    trip: d.trip === "out" || d.trip === "ret" ? d.trip : "both",
+    out: leg(d.out), ret: leg(d.ret),
+    pax: int(d.pax, 1, 49), luggage: int(d.luggage, 0, 60), ski: int(d.ski, 0, 60),
+    name: str(d.name, 120), phone: str(d.phone, 20).replace(/[\s()-]/g, ""), email: str(d.email, 120), address: str(d.address, 200),
+    option: str(d.option, 60), optionName: str(d.optionName, 60), priceCents: int(d.priceCents, 0, 10_000_000), onRequest: d.onRequest === true,
+  };
+}
+
+/** what a price needs (Hebrew, for the screen) */
+export function missingForQuote(d: TransferDraft): string[] {
+  const m: string[] = [];
+  const leg = (l: TransferLeg, name: string, time: string) => {
+    if (!l.airport) m.push(`שדה תעופה (${name})`);
+    if (!l.date) m.push(`תאריך (${name})`);
+    if (!l.time) m.push(time);
+  };
+  if (hasOut(d)) leg(d.out, "הלוך", "שעת נחיתה");
+  if (hasRet(d)) leg(d.ret, "חזור", "שעת המראה חזרה");
+  if (d.trip === "both" && d.out.date && d.ret.date && d.ret.date < d.out.date) m.push("החזרה לפני ההגעה");
+  return m;
+}
+
+/** what a booking needs: the price details, the traveller and a ride */
+export function missingForBooking(d: TransferDraft): string[] {
+  const m = missingForQuote(d);
+  if (!d.name) m.push("שם הנוסע/ת");
+  if (!/^\+[1-9]\d{8,14}$/.test(d.phone)) m.push("טלפון עם קידומת מדינה");
+  if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(d.email)) m.push("מייל");
+  if (hasOut(d) && !d.address) m.push("כתובת בוואל טורנס");
+  if (!d.option || !d.priceCents) m.push("בחירת רכב");
+  return m;
+}
+
+/** wall-clock time at the airport → ISO (UTC), through both sides of a clock change */
+export function parisIso(date: string, time: string): string {
+  const want = Date.parse(`${date}T${time}:00Z`);
+  const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const wall = (ms: number) => Date.parse(fmt.format(new Date(ms)).replace(" ", "T") + "Z");
+  let ms = want;
+  for (let i = 0; i < 2; i++) ms -= wall(ms) - want;
+  return new Date(ms).toISOString();
+}
+
+/** the trip as Winteride's flat request (the same for a price and for a booking) */
+export function winterideTrip(d: TransferDraft) {
+  const first = hasOut(d) ? d.out : d.ret;
+  const direction = hasOut(d) ? ("arrival" as const) : ("departure" as const);
+  return {
+    airport_code: first.airport, resort_slug: "val-thorens", date: first.date, direction,
+    pax: d.pax, luggage: d.luggage, ski: d.ski,
+    flight_time: parisIso(first.date, first.time), ...(first.no ? { flight_no: first.no } : {}),
+    trip_type: d.trip === "both" ? ("round_trip" as const) : ("one_way" as const),
+    ...(d.trip === "both" ? {
+      return_airport_code: d.ret.airport, return_date: d.ret.date, return_flight_time: parisIso(d.ret.date, d.ret.time),
+      ...(d.ret.no ? { return_flight_no: d.ret.no } : {}),
+      return_pax: d.pax, return_luggage: d.luggage, return_ski: d.ski,
+    } : {}),
+  };
+}
+
+/** the booking request, for the ride the admin picked */
+export function winterideBooking(d: TransferDraft, clientRef: string) {
+  const shared = d.option === "shared", both = d.trip === "both";
+  return {
+    ...winterideTrip(d),
+    ...(shared ? { service_type: "shared" as const, ...(both ? { return_service_type: "shared" as const } : {}) }
+      : { service_type: "private" as const, chosen_class: d.option, ...(both ? { return_service_type: "private" as const, return_chosen_class: d.option } : {}) }),
+    customer: { name: d.name, phone: d.phone, email: d.email },
+    // the request has only a drop-off: on a return-only trip the flat is the pickup, so it isn't sent
+    ...(hasOut(d) && d.address ? { dropoff_address: d.address } : {}),
+    client_ref: clientRef,
+  };
+}
+
+export type RideOption = { key: string; name: string; priceCents: number; maxPax: number | null; maxBags: number | null; onRequest: boolean };
+
+type QuoteLike = {
+  private?: { class: string; vehicle_class_id: string; max_pax: number; max_luggage: number; on_request: boolean; price_cents: number }[];
+  shared?: { available: boolean; price_cents?: number; on_request?: boolean } | null;
+};
+
+/** the rides that take the group, cheapest first (prices are for the whole group and trip) */
+export function rideOptions(q: QuoteLike, d: Pick<TransferDraft, "pax" | "luggage">): RideOption[] {
+  const list: RideOption[] = (q.private ?? [])
+    .filter(v => v.price_cents > 0 && v.max_pax >= d.pax && v.max_luggage >= d.luggage)
+    .map(v => ({ key: v.vehicle_class_id, name: v.class, priceCents: v.price_cents, maxPax: v.max_pax, maxBags: v.max_luggage, onRequest: !!v.on_request }));
+  if (q.shared?.available && q.shared.price_cents) list.push({ key: "shared", name: "shared", priceCents: q.shared.price_cents, maxPax: null, maxBags: null, onRequest: !!q.shared.on_request });
+  return list.sort((a, b) => a.priceCents - b.priceCents);
+}
+
+/** only a clear refusal means nothing was booked; anything else has to be checked with Winteride before trying again */
+export const surelyNotBooked = (status: number | null) => status !== null && [400, 401, 403, 404, 422, 429].includes(status);

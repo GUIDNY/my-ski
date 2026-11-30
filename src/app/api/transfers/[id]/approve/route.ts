@@ -14,6 +14,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { data: t, error } = await db.from("transfers").select("*").eq("id", id).single();
   if (error || !t) return NextResponse.json({ error: "transfer not found" }, { status: 404 });
+  // an order's transfer is booked from the orders screen, with its times, price check and double-click guard
+  if (t.order_id) return NextResponse.json({ error: "את ההסעה הזו מזמינים מדף ההזמנות" }, { status: 409 });
   if (t.winteride_ref) return NextResponse.json({ error: "already booked with Winteride" }, { status: 409 });
 
   const legs: { direction: "outbound" | "return"; out_direction: "arrival" | "departure"; date: string | null; flight_no: string | null }[] = [];
