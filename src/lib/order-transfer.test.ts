@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanDraft, draftFromOrder, missingForBooking, missingForQuote, parisIso, rideOptions, surelyNotBooked, winterideBooking, winterideTrip } from "./order-transfer.ts";
+import { cleanDraft, draftFromOrder, missingForBooking, missingForQuote, parisIso, partBooking, partQuote, requestParts, rideOptions, surelyNotBooked, winterideBooking, winterideTrip } from "./order-transfer.ts";
 
 const order = { customer_name: "דנה לוי, יואב כהן", customer_email: null, checkin: "2026-12-10", checkout: "2026-12-17", guests: 2 };
 const flight = {
@@ -86,4 +86,46 @@ test("bad input is cleaned, and only a clear refusal allows another try", () => 
   assert.ok(surelyNotBooked(409, "price_changed"));
   assert.ok(!surelyNotBooked(409, "conflict") && !surelyNotBooked(500, "price_changed"));
   for (const s of [null, 408, 409, 500, 502]) assert.ok(!surelyNotBooked(s));
+});
+
+const request = {
+  direction: "both", airport: "LYS", resort_slug: "val-thorens",
+  outbound_date: "2026-12-03", outbound_time: "23:30:00", outbound_flight: "TO3461",
+  return_date: "2026-12-10", return_time: "12:30", return_flight: "TO3460",
+  passengers: 3, luggage: 3, ski: 0, supplements: [] as unknown,
+  customer_name: "Dana", customer_email: "a@example.com", vehicle_class: "shared" as string | null, vehicle_class_id: null as string | null,
+};
+const plan = (x: Partial<typeof request>) => requestParts({ ...request, ...x }, "+972501234567", "");
+const parts = (x: Partial<typeof request>) => { const r = plan(x); assert.ok("parts" in r, JSON.stringify(r)); return r.parts; };
+
+test("a request is one round-trip booking with its times and the checked price", () => {
+  const [p, ...more] = parts({});
+  assert.equal(more.length, 0);
+  const b = partBooking(p, 47000, "ref-1") as Record<string, unknown>;
+  assert.equal(b.trip_type, "round_trip");
+  assert.equal(b.service_type, "shared");
+  assert.equal(b.return_service_type, "shared");
+  assert.equal(b.flight_time, "2026-12-03T22:30:00.000Z");
+  assert.equal(b.price_total_cents, 47000);
+  assert.ok(!("supplements" in b) && !("dropoff_address" in b));
+});
+
+test("extras are {id, qty} and go on each way", () => {
+  const p = parts({ vehicle_class: "sedan", vehicle_class_id: "car-1", supplements: ["baby", "baby", "stop"] });
+  assert.deepEqual(p.map(x => x.draft.trip), ["out", "ret"]);
+  for (const x of p) {
+    assert.deepEqual((partQuote(x) as Record<string, unknown>).supplements, [{ id: "baby", qty: 2 }, { id: "stop", qty: 1 }]);
+    assert.equal((partBooking(x, 1, "r") as Record<string, unknown>).chosen_class, "car-1");
+  }
+});
+
+test("a mixed request takes the shuttle on its leg and the car on the other", () => {
+  assert.deepEqual(parts({ vehicle_class: "mixed:out", vehicle_class_id: "car-1" }).map(x => x.draft.option), ["shared", "car-1"]);
+  assert.deepEqual(parts({ vehicle_class: "mixed:ret", vehicle_class_id: "car-1" }).map(x => x.draft.option), ["car-1", "shared"]);
+});
+
+test("a request that can't be booked as the customer asked is refused", () => {
+  for (const x of [{ outbound_flight: null as unknown as string }, { direction: "x" }, { resort_slug: "meribel" }, { vehicle_class: "private", vehicle_class_id: "fixed" },
+    { vehicle_class: "mixed:out", vehicle_class_id: null }, { outbound_time: null as unknown as string }, { customer_email: "" }]) assert.ok("error" in plan(x), JSON.stringify(x));
+  assert.equal(parts({ direction: "outbound", return_flight: null as unknown as string })[0].draft.trip, "out");
 });

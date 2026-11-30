@@ -163,3 +163,55 @@ export function rideOptions(q: QuoteLike, d: Pick<TransferDraft, "pax" | "luggag
 /** only a clear refusal means nothing was booked; anything else has to be checked with Winteride before trying again */
 export const surelyNotBooked = (status: number | null, code = "") =>
   status !== null && ([400, 401, 403, 404, 422, 429].includes(status) || (status === 409 && /^(price|quote)_/.test(code)));
+
+/* ── A customer's request from the transfers page ─────────────────── */
+
+export type TransferRequest = {
+  direction: string; airport: string | null; resort_slug?: string | null;
+  outbound_date: string | null; outbound_time: string | null; outbound_flight: string | null;
+  return_date: string | null; return_time: string | null; return_flight: string | null;
+  passengers: number; luggage: number | null; ski: number | null; supplements: unknown;
+  customer_name: string | null; customer_email: string | null;
+  vehicle_class: string | null; vehicle_class_id: string | null;
+};
+export type RequestPart = { draft: TransferDraft; supplements: { id: string; qty: number }[] };
+
+/**
+ * The bookings one request needs. Usually one for the whole trip. Each way is
+ * booked alone when the rides differ ("mixed:out" / "mixed:ret" = the shuttle
+ * on that leg), or with extras: a round trip counts a child seat only once.
+ */
+export function requestParts(t: TransferRequest, phone: string, address: string): { parts: RequestPart[] } | { error: string } {
+  const trip = t.direction === "both" ? "both" : t.direction === "outbound" ? "out" : t.direction === "return" ? "ret" : null;
+  if (!trip) return { error: "לא ברור לאיזה כיוון הבקשה" };
+  if (t.resort_slug && t.resort_slug !== "val-thorens") return { error: "היעד הוא לא ואל טורנס, צריך להזמין ידנית ב-Winteride" };
+  // without a flight the customer may have asked for another pickup or drop-off place (it's in the notes)
+  if ((trip !== "ret" && !t.outbound_flight) || (trip !== "out" && !t.return_flight)) {
+    return { error: "יש כיוון בלי טיסה. צריך לבדוק בהערות את מקום האיסוף או היעד ולהזמין ידנית ב-Winteride" };
+  }
+  const leg = (date: string | null, time: string | null, no: string | null) => ({ date, time: String(time ?? "").slice(0, 5), no, airport: t.airport });
+  const mixed = t.vehicle_class === "mixed:out" ? "out" : t.vehicle_class === "mixed:ret" ? "ret" : null;
+  const car = t.vehicle_class_id && t.vehicle_class_id !== "fixed" ? t.vehicle_class_id : "";
+  const base = cleanDraft({
+    trip, out: leg(t.outbound_date, t.outbound_time, t.outbound_flight), ret: leg(t.return_date, t.return_time, t.return_flight),
+    pax: t.passengers, luggage: t.luggage ?? 0, ski: t.ski ?? 0,
+    name: t.customer_name, phone, email: t.customer_email, address,
+  });
+  const ride = (way: "out" | "ret" | "both") => (t.vehicle_class === "shared" || (mixed && mixed === way) ? "shared" : car);
+
+  const qty = new Map<string, number>();
+  for (const id of Array.isArray(t.supplements) ? t.supplements : []) if (typeof id === "string" && id) qty.set(id, (qty.get(id) ?? 0) + 1);
+  const supplements = [...qty].map(([id, n]) => ({ id, qty: n }));
+
+  const ways = trip === "both" && (mixed || supplements.length) ? (["out", "ret"] as const) : [trip] as const;
+  const parts = ways.map(way => ({ draft: { ...base, trip: way, option: ride(way) }, supplements }));
+  if (parts.some(p => !p.draft.option)) return { error: "לא נבחר רכב שאפשר להזמין מכאן, צריך להזמין ידנית ב-Winteride" };
+  // the ride and its price come with the quote, and the address is optional here
+  const missing = missingForBooking({ ...base, trip, option: "x", priceCents: 1, address: base.address || "x" });
+  return missing.length ? { error: `חסר: ${missing.join(", ")}` } : { parts };
+}
+
+const extras = (p: RequestPart) => (p.supplements.length ? { supplements: p.supplements } : {});
+export const partQuote = (p: RequestPart) => ({ ...winterideTrip(p.draft), ...extras(p) });
+export const partBooking = (p: RequestPart, priceCents: number, clientRef: string) =>
+  ({ ...winterideBooking({ ...p.draft, priceCents }, clientRef), ...extras(p) });

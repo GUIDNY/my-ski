@@ -73,14 +73,48 @@ export default function TransfersAdmin() {
   };
   useEffect(() => { load(); }, []);
 
+  const eur = (cents: number) => `€${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  const approveCall = async (t: Transfer, body: Record<string, unknown>) => {
+    try {
+      const r = await authFetch(`/api/transfers/${t.id}/approve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      return { ok: r.ok, offline: false, j: await r.json().catch(() => ({ error: `שגיאה ${r.status}` })) };
+    } catch {
+      return { ok: false, offline: true, j: { error: "אין חיבור לאתר" } };
+    }
+  };
+
+  // today's price first, then a real booking only after the admin confirms that price
   const approve = async (t: Transfer) => {
-    if (!confirm(`לאשר ולהזמין בפועל מול Winteride עבור ${t.customer_name}?\nזו פעולה שיוצרת הזמנה אמיתית ומחייבת (€${t.total_price ?? "?"}).`)) return;
     setBusy(t.id);
-    const res = await authFetch(`/api/transfers/${t.id}/approve`, { method: "POST" });
-    const j = await res.json().catch(() => ({}));
+    const p = await approveCall(t, { action: "preview" });
+    if (!p.ok) { setBusy(null); alert(`אי אפשר להזמין: ${p.j.error}`); return; }
+    const total = Number(p.j.totalCents), asked = Number(t.total_price) || 0;
+    const ok = confirm([
+      `לאשר ולהזמין בפועל ב-Winteride עבור ${t.customer_name}?`,
+      `המחיר עכשיו: ${eur(total)}${asked ? ` · בבקשה של הלקוח: €${asked}` : ""}`,
+      asked && total > asked * 100 + 50 ? `⚠️ המחיר גבוה ב-${eur(total - asked * 100)} ממה שהלקוח ראה.` : "",
+      p.j.bookings > 1 ? "יהיו שתי הזמנות נפרדות, אחת לכל כיוון." : "",
+      p.j.onRequest ? "ההזמנה תחכה לאישור של Winteride." : "",
+      "זו הזמנה אמיתית ומחייבת, והיא עשויה להיות מחויבת במסגרת האשראי של SkiShare.",
+    ].filter(Boolean).join("\n"));
+    if (!ok) { setBusy(null); return; }
+    const r = await approveCall(t, { action: "book", totalCents: total, onRequest: p.j.onRequest === true });
     setBusy(null);
-    if (res.ok) alert(`✓ אושר. מספר הזמנה ב-Winteride: ${j.transfer?.winteride_ref ?? "—"}`);
-    else alert(`שגיאה: ${j.error || "לא הצלחנו לאשר"}`);
+    if (r.ok) alert(r.j.warning || `ההזמנה נוצרה: ${r.j.transfer?.winteride_ref ?? "—"}${r.j.transfer?.winteride_status ? `\nסטטוס ב-Winteride: ${r.j.transfer.winteride_status}` : ""}${r.j.priceDiffers ? `\n⚠️ המחיר שחזר (${eur(r.j.totalCents)}) שונה ממה שאישרת` : ""}`);
+    else alert(r.offline ? "החיבור נקטע. ייתכן שההזמנה נוצרה: לא לנסות שוב לפני שבודקים ב-Winteride" : r.j.error);
+    load();
+  };
+
+  const resolve = async (t: Transfer, action: "reopen" | "found") => {
+    let ref = "";
+    if (action === "found") {
+      ref = (prompt("מספרי ההזמנה ב-Winteride (כמה מספרים: עם פסיק ורווח ביניהם):", t.winteride_ref ?? "") || "").split(",").map(x => x.trim()).filter(Boolean).join(", ");
+      if (!ref) return;
+    } else if (!confirm("בדקת ב-Winteride (My bookings) שההסעה הזו לא קיימת?\nאם היא קיימת ותזמין שוב, תהיה הזמנה כפולה.")) return;
+    setBusy(t.id);
+    const r = await approveCall(t, { action, ref });
+    setBusy(null);
+    if (!r.ok) alert(r.j.error);
     load();
   };
 
@@ -146,7 +180,8 @@ export default function TransfersAdmin() {
                         {supplementNames(t).map(n => <span key={n} className="inline-block bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full mr-1">{n}</span>)}
                       </p>
                     )}
-                    {t.winteride_ref && <p className="text-xs text-blue-600 mt-1">Winteride ref: {t.winteride_ref}</p>}
+                    {t.winteride_ref && <p className="text-xs text-blue-600 mt-1">Winteride ref: {t.winteride_ref}{t.winteride_status ? ` · ${t.winteride_status}` : ""}</p>}
+                    {!t.winteride_ref && t.status === "check" && t.winteride_status && <p className="text-xs text-red-600 mt-1">{t.winteride_status}</p>}
                     {t.notes && <p className="text-xs text-gray-400 mt-1">הערות: {t.notes}</p>}
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
@@ -160,6 +195,16 @@ export default function TransfersAdmin() {
                           className="border border-gray-200 text-gray-600 hover:bg-gray-50 font-medium text-sm px-3 py-2 rounded-xl transition">
                           דחה
                         </button>
+                      </>
+                    )}
+                    {!t.order_id && (t.status === "check" || t.status === "booking") && (
+                      <>
+                        <button onClick={() => resolve(t, "found")} disabled={busy === t.id}
+                          className="border border-red-200 text-red-700 hover:bg-red-50 font-medium text-sm px-3 py-2 rounded-xl transition">הוזמנה, להזין מספר</button>
+                        {!t.winteride_ref && (
+                          <button onClick={() => resolve(t, "reopen")} disabled={busy === t.id}
+                            className="border border-gray-200 text-gray-600 hover:bg-gray-50 font-medium text-sm px-3 py-2 rounded-xl transition">לא הוזמנה, לפתוח שוב</button>
+                        )}
                       </>
                     )}
                     {t.order_id && t.status !== "confirmed" && t.status !== "cancelled" && (

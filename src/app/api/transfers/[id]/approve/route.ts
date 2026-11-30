@@ -1,69 +1,136 @@
-import { createServerClient } from "@/lib/supabase-server";
-import { createBooking } from "@/lib/winteride";
 import { NextRequest, NextResponse } from "next/server";
+import { createServerClient } from "@/lib/supabase-server";
 import { requireAdmin } from "@/lib/api-auth";
+import { bookTrip, quoteTrip, WinterideError } from "@/lib/winteride";
+import { partBooking, partQuote, requestParts, rideOptions, surelyNotBooked, type RequestPart } from "@/lib/order-transfer";
+import { placeOf } from "@/lib/residences";
+import { waPhone } from "@/lib/wa-booking";
 
-// The ONLY route that creates a real, billable booking on the Winteride
-// partner account. Only reachable from the admin panel — never called from
-// the public-facing transfers form.
+/*
+ * A customer's request from the transfers page (admin only).
+ *   { action: "preview" }                      today's price, nothing is booked
+ *   { action: "book", totalCents, onRequest }  books it at the price the admin
+ *                                              confirmed: real and billable
+ *   { action: "reopen" } / { action: "found", ref }  after checking with Winteride
+ * The row moves pending → booking first, so two clicks can't book twice. An
+ * unclear answer, or one way booked without the other, stops at "check".
+ */
+export const maxDuration = 180;
+
+const fail = (error: string, status: number, more: Record<string, unknown> = {}) => NextResponse.json({ error, ...more }, { status });
+
+/** today's price of every booking the request needs; throws when one can't be booked */
+async function prices(parts: RequestPart[]) {
+  const out = [];
+  for (const p of parts) {
+    const ride = rideOptions(await quoteTrip(partQuote(p)), p.draft).find(o => o.key === p.draft.option);
+    if (!ride) throw new Error("ההסעה שהלקוח בחר לא זמינה עכשיו");
+    out.push(ride);
+  }
+  return { rides: out, totalCents: out.reduce((s, r) => s + r.priceCents, 0), onRequest: out.some(r => r.onRequest) };
+}
+
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdmin(req);
   if (denied) return denied;
   const { id } = await params;
+  const body = await req.json().catch(() => ({}));
   const db = createServerClient();
 
-  const { data: t, error } = await db.from("transfers").select("*").eq("id", id).single();
-  if (error || !t) return NextResponse.json({ error: "transfer not found" }, { status: 404 });
-  // an order's transfer is booked from the orders screen, with its times, price check and double-click guard
-  if (t.order_id) return NextResponse.json({ error: "את ההסעה הזו מזמינים מדף ההזמנות" }, { status: 409 });
-  if (t.winteride_ref) return NextResponse.json({ error: "already booked with Winteride" }, { status: 409 });
+  const { data: t, error } = await db.from("transfers").select("*").eq("id", id).maybeSingle();
+  if (error) return fail(error.message, 500);
+  if (!t) return fail("הבקשה לא נמצאה", 404);
+  // an order's transfer is booked from the orders screen, with its own checks
+  if (t.order_id) return fail("את ההסעה הזו מזמינים מדף ההזמנות", 409);
 
-  const legs: { direction: "outbound" | "return"; out_direction: "arrival" | "departure"; date: string | null; flight_no: string | null }[] = [];
-  if (t.direction === "outbound" || t.direction === "both") {
-    legs.push({ direction: "outbound", out_direction: "arrival", date: t.outbound_date, flight_no: t.outbound_flight });
+  if (body.action === "reopen" || body.action === "found") {
+    const ref = String(body.ref ?? "").trim().slice(0, 120);
+    if (body.action === "found" && !ref) return fail("חסר מספר הזמנה", 400);
+    if (body.action === "reopen" && t.winteride_ref) return fail(`כבר יש הזמנה ב-Winteride: ${t.winteride_ref}. אי אפשר להזמין שוב מכאן`, 409);
+    // a booking still running can't be decided by hand yet
+    const stale = new Date(Date.now() - 210_000).toISOString();
+    const { data, error: e } = await db.from("transfers")
+      .update(body.action === "reopen" ? { status: "pending", booking_started_at: null, winteride_status: null } : { status: "confirmed", winteride_ref: ref, winteride_status: "checked by hand" })
+      .eq("id", id).or(`status.eq.check,and(status.eq.booking,booking_started_at.lt.${stale})`).select().maybeSingle();
+    if (e) return fail(e.message, 500);
+    return data ? NextResponse.json({ transfer: data }) : fail("ההזמנה עוד בתהליך, אפשר לנסות שוב בעוד 4 דקות", 409);
   }
-  if (t.direction === "return" || t.direction === "both") {
-    legs.push({ direction: "return", out_direction: "departure", date: t.return_date, flight_no: t.return_flight });
-  }
-  if (!legs.length) return NextResponse.json({ error: "no legs to book" }, { status: 400 });
 
-  // a shared shuttle seat is booked as service_type "shared" (no vehicle class)
-  const shared = t.vehicle_class === "shared";
-  // "mixed:out" / "mixed:ret": the shuttle on that leg, the chosen car (vehicle_class_id) on the other
-  const mixedLeg = typeof t.vehicle_class === "string" && t.vehicle_class.startsWith("mixed:") ? t.vehicle_class.slice(6) : null;
-  const vehicleClass = t.vehicle_class_id ?? t.vehicle_class ?? "sedan";
-  const bookings = [];
-  try {
-    for (const leg of legs) {
-      if (!leg.date) throw new Error(`missing date for ${leg.direction} leg`);
-      const booking = await createBooking({
-        airport_code: t.airport,
-        resort_slug: t.resort_slug ?? "val-thorens",
-        date: leg.date,
-        pax: t.passengers,
-        out_direction: leg.out_direction,
-        flight_no: leg.flight_no ?? undefined,
-        ...(shared || (mixedLeg === "out" && leg.direction === "outbound") || (mixedLeg === "ret" && leg.direction === "return")
-          ? { service_type: "shared" as const } : { chosen_class: mixedLeg ? (t.vehicle_class_id ?? "sedan") : vehicleClass }),
-        customer: { name: t.customer_name, phone: t.customer_phone ?? undefined, email: t.customer_email ?? undefined },
-        luggage: t.luggage ?? undefined,
-        ski: t.ski ?? undefined,
-        supplements: Array.isArray(t.supplements) && t.supplements.length ? t.supplements : undefined,
-      });
-      bookings.push({ ...booking, leg: leg.direction });
+  if (body.action !== "preview" && body.action !== "book") return fail("צריך לרענן את הדף ולנסות שוב", 400);
+  if (t.winteride_ref || (t.status && t.status !== "pending")) return fail("הבקשה כבר הוזמנה או טופלה", 409);
+
+  let address = "";
+  if (t.apartment_id) {
+    const { data: apt } = await db.from("apartments").select("name,source").eq("id", t.apartment_id).maybeSingle();
+    const residence = apt ? placeOf(apt).residence : null;
+    if (residence) address = `Résidence ${residence}, Val Thorens`;
+  }
+  const digits = waPhone(t.customer_phone);
+  const plan = requestParts(t, digits ? `+${digits}` : "", address);
+  if ("error" in plan) return fail(plan.error, 400);
+
+  if (body.action === "preview") {
+    try {
+      const p = await prices(plan.parts);
+      return NextResponse.json({ totalCents: p.totalCents, onRequest: p.onRequest, bookings: plan.parts.length });
+    } catch (e) {
+      return fail(e instanceof Error ? e.message : "לא התקבל מחיר", 502);
     }
-  } catch (e) {
-    // Surface whatever legs already succeeded so nothing silently gets lost.
-    return NextResponse.json({ error: e instanceof Error ? e.message : "booking failed", partial: bookings }, { status: 502 });
   }
 
-  const { data: updated, error: updateError } = await db.from("transfers").update({
-    status: "confirmed",
-    winteride_ref: bookings.map(b => b.ref).join(", "),
-    winteride_booking_id: bookings.map(b => b.booking_id).join(", "),
-    winteride_status: bookings.map(b => b.status).join(", "),
-  }).eq("id", id).select().single();
+  // from here only this request may book: a second click finds nothing pending
+  const { data: claimed, error: claimError } = await db.from("transfers")
+    .update({ status: "booking", booking_started_at: new Date().toISOString() })
+    .eq("id", id).or("status.is.null,status.eq.pending").select().maybeSingle();
+  if (claimError) return fail(claimError.message, 500);
+  if (!claimed) return fail("הבקשה כבר הוזמנה או בתהליך", 409);
+  const set = (v: Record<string, unknown>) => db.from("transfers").update(v).eq("id", id);
+  const backToPending = () => set({ status: "pending", booking_started_at: null }).eq("status", "booking");
 
-  if (updateError) return NextResponse.json({ error: updateError.message, bookings }, { status: 500 });
-  return NextResponse.json({ transfer: updated, bookings });
+  let now;
+  try {
+    now = await prices(plan.parts);
+  } catch (e) {
+    await backToPending();
+    return fail(`לא הוזמן: ${e instanceof Error ? e.message : "לא הצלחנו לבדוק שוב את המחיר"}`, 502);
+  }
+  if (now.totalCents !== Number(body.totalCents) || (now.onRequest && body.onRequest !== true)) {
+    await backToPending();
+    return fail("לא הוזמן: המחיר או הזמינות השתנו. צריך ללחוץ שוב כדי לראות את המחיר החדש", 409);
+  }
+
+  const done: { ref: string; booking_id?: string; status?: string; cents: number }[] = [];
+  const booked = () => ({
+    winteride_ref: done.map(b => b.ref).join(", "), winteride_booking_id: done.map(b => b.booking_id ?? "").join(", "),
+    winteride_status: done.map(b => b.status ?? "").join(", "),
+  });
+  const partly = (text: string) => (done.length ? `כיוון אחד כבר הוזמן (${done.map(b => b.ref).join(", ")}). ${text}` : text);
+
+  for (let i = 0; i < plan.parts.length; i++) {
+    let problem = "", sure = false;
+    try {
+      const b = await bookTrip(partBooking(plan.parts[i], now.rides[i].priceCents, `${id.slice(0, 8)}-${i + 1}`));
+      if (b.ref) {
+        done.push({ ref: b.ref, booking_id: b.booking_id, status: b.status, cents: b.price_total_cents || now.rides[i].priceCents });
+        // saved after every booking, so a number can't get lost if the next one fails
+        if (i < plan.parts.length - 1) await set(booked());
+        continue;
+      }
+      problem = "Winteride ענתה בלי מספר הזמנה";
+    } catch (e) {
+      problem = e instanceof Error ? e.message : "שגיאה";
+      sure = e instanceof WinterideError && surelyNotBooked(e.status, e.code);
+    }
+    if (sure && !done.length) { await backToPending(); return fail(`לא הוזמן. Winteride ענתה: ${problem}`, 502); }
+    await set({ ...(done.length ? booked() : {}), status: "check", winteride_status: problem.slice(0, 200) });
+    return fail(partly(sure ? `הכיוון השני לא הוזמן: ${problem}. צריך להשלים אותו ב-Winteride`
+      : "לא ברור אם ההזמנה נוצרה. לא לנסות שוב לפני שבודקים ב-Winteride"), 502, { check: true });
+  }
+
+  const { data: saved, error: saveError } = await set({ ...booked(), status: "confirmed" }).select().single();
+  const cents = done.reduce((s, b) => s + b.cents, 0);
+  return NextResponse.json({
+    transfer: saved ?? { ...claimed, ...booked(), status: "confirmed" }, totalCents: cents, priceDiffers: cents !== now.totalCents,
+    ...(saveError ? { warning: `ההזמנה נוצרה (${done.map(b => b.ref).join(", ")}) אבל לא נשמרה באתר: ${saveError.message}. לא להזמין שוב!` } : {}),
+  });
 }

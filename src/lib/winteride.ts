@@ -82,22 +82,6 @@ export type WinterideBooking = {
   allocation?: unknown;
 };
 
-export type CreateBookingParams = QuoteParams & {
-  chosen_class?: string; // vehicle_class_id from the quote the customer picked (not for a shared seat)
-  customer: { name: string; phone?: string; email?: string };
-  luggage?: number;
-  ski?: number;
-  supplements?: string[]; // supplement ids from the quote's `supplements` list
-  service_type?: "private" | "shared";
-};
-
-// Creates a REAL, billable, confirmed booking on the partner account. Only
-// call this after a human (admin) has approved the request — never from a
-// public-facing route.
-export function createBooking(params: CreateBookingParams) {
-  return winterideFetch<WinterideBooking>("/bookings", { method: "POST", body: JSON.stringify(params) });
-}
-
 export function cancelBooking(ref: string) {
   return winterideFetch<{ status: string }>(`/bookings/${ref}/cancel`, { method: "POST", body: JSON.stringify({}) });
 }
@@ -107,7 +91,7 @@ export function quoteTrip(trip: Record<string, unknown>) {
   return winterideFetch<WinterideQuote>("/quotes", { method: "POST", body: JSON.stringify(trip) });
 }
 
-/** Books a whole trip. REAL and billable: only after an admin confirmed it, see createBooking. */
+/** Books a whole trip. REAL and billable: only call it after an admin confirmed the price, never from a public route. */
 export function bookTrip(booking: Record<string, unknown>) {
   return winterideFetch<WinterideBooking>("/bookings", { method: "POST", body: JSON.stringify(booking) });
 }
