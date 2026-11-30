@@ -41,7 +41,7 @@ test("times are Paris time, in winter and in summer", () => {
 
 test("the requests hold only fields Winteride accepts", () => {
   const quote = ["airport_code", "date", "direction", "flight_no", "flight_time", "luggage", "pax", "resort_slug", "return_airport_code", "return_date", "return_flight_no", "return_flight_time", "return_luggage", "return_pax", "return_ski", "ski", "trip_type"];
-  const booking = [...quote, "chosen_class", "client_ref", "customer", "dropoff_address", "return_chosen_class", "return_service_type", "service_type"];
+  const booking = [...quote, "chosen_class", "client_ref", "currency", "customer", "price_total_cents", "dropoff_address", "return_chosen_class", "return_service_type", "service_type"];
   for (const trip of ["both", "out", "ret"] as const) for (const option of ["shared", "car-1"]) {
     const d = { ...full(), trip, option };
     assert.ok(Object.keys(winterideTrip(d)).every(k => quote.includes(k)));
@@ -52,6 +52,8 @@ test("the requests hold only fields Winteride accepts", () => {
 test("a round trip carries both legs; a return-only trip is a departure without a drop-off", () => {
   const b = winterideBooking(full(), "abc");
   assert.equal(b.trip_type, "round_trip");
+  assert.equal(b.price_total_cents, 87700);
+  assert.equal(b.currency, "EUR");
   assert.equal(b.direction, "arrival");
   assert.equal((b as Record<string, unknown>).return_chosen_class, "car-1");
   assert.equal(b.dropoff_address, "Les Névés, Val Thorens");
@@ -81,5 +83,7 @@ test("bad input is cleaned, and only a clear refusal allows another try", () => 
   assert.equal(d.phone, "+972501234567");
   assert.ok(!("status" in d));
   assert.ok(surelyNotBooked(422));
+  assert.ok(surelyNotBooked(409, "price_changed"));
+  assert.ok(!surelyNotBooked(409, "conflict") && !surelyNotBooked(500, "price_changed"));
   for (const s of [null, 408, 409, 500, 502]) assert.ok(!surelyNotBooked(s));
 });

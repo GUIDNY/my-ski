@@ -165,9 +165,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     b = await bookTrip(winterideBooking(d, o.code));
   } catch (e) {
-    const status = e instanceof WinterideError ? e.status : null;
+    const [status, code] = e instanceof WinterideError ? [e.status, e.code] : [null, ""];
     const message = e instanceof Error ? e.message : "שגיאה";
-    if (surelyNotBooked(status)) { await backToDraft(); return fail(`לא הוזמן. Winteride ענתה: ${message}`, 502); }
+    if (surelyNotBooked(status, code)) { await backToDraft(); return fail(`לא הוזמן. Winteride ענתה: ${message}`, 502); }
     await db.from("transfers").update({ status: "check", winteride_status: message.slice(0, 200) }).eq("id", t.id);
     return fail("לא ברור אם ההזמנה נוצרה. לא לנסות שוב לפני שבודקים ב-Winteride", 502, { check: true });
   }

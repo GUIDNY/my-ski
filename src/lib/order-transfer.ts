@@ -136,6 +136,8 @@ export function winterideBooking(d: TransferDraft, clientRef: string) {
     customer: { name: d.name, phone: d.phone, email: d.email },
     // the request has only a drop-off: on a return-only trip the flat is the pickup, so it isn't sent
     ...(hasOut(d) && d.address ? { dropoff_address: d.address } : {}),
+    // required: the price the admin confirmed, so Winteride refuses the booking if it changed
+    price_total_cents: d.priceCents, currency: "EUR",
     client_ref: clientRef,
   };
 }
@@ -143,18 +145,21 @@ export function winterideBooking(d: TransferDraft, clientRef: string) {
 export type RideOption = { key: string; name: string; priceCents: number; maxPax: number | null; maxBags: number | null; onRequest: boolean };
 
 type QuoteLike = {
-  private?: { class: string; vehicle_class_id: string; max_pax: number; max_luggage: number; on_request: boolean; price_cents: number }[];
-  shared?: { available: boolean; price_cents?: number; on_request?: boolean } | null;
+  private?: { class: string; vehicle_class_id: string; max_pax: number; max_luggage: number; on_request: boolean; price_cents: number; currency?: string }[];
+  shared?: { available: boolean; price_cents?: number; on_request?: boolean; currency?: string } | null;
 };
 
 /** the rides that take the group, cheapest first (prices are for the whole group and trip) */
 export function rideOptions(q: QuoteLike, d: Pick<TransferDraft, "pax" | "luggage">): RideOption[] {
+  // the screen and the booking are in euros
+  const eur = (c?: string) => !c || c === "EUR";
   const list: RideOption[] = (q.private ?? [])
-    .filter(v => v.price_cents > 0 && v.max_pax >= d.pax && v.max_luggage >= d.luggage)
+    .filter(v => eur(v.currency) && v.price_cents > 0 && v.max_pax >= d.pax && v.max_luggage >= d.luggage)
     .map(v => ({ key: v.vehicle_class_id, name: v.class, priceCents: v.price_cents, maxPax: v.max_pax, maxBags: v.max_luggage, onRequest: !!v.on_request }));
-  if (q.shared?.available && q.shared.price_cents) list.push({ key: "shared", name: "shared", priceCents: q.shared.price_cents, maxPax: null, maxBags: null, onRequest: !!q.shared.on_request });
+  if (q.shared?.available && q.shared.price_cents && eur(q.shared.currency)) list.push({ key: "shared", name: "shared", priceCents: q.shared.price_cents, maxPax: null, maxBags: null, onRequest: !!q.shared.on_request });
   return list.sort((a, b) => a.priceCents - b.priceCents);
 }
 
 /** only a clear refusal means nothing was booked; anything else has to be checked with Winteride before trying again */
-export const surelyNotBooked = (status: number | null) => status !== null && [400, 401, 403, 404, 422, 429].includes(status);
+export const surelyNotBooked = (status: number | null, code = "") =>
+  status !== null && ([400, 401, 403, 404, 422, 429].includes(status) || (status === 409 && /^(price|quote)_/.test(code)));

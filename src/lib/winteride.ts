@@ -13,7 +13,7 @@ function authHeaders(): HeadersInit {
 
 /** status = the HTTP status Winteride answered with, null when there was no clear answer (network, timeout, not JSON) */
 export class WinterideError extends Error {
-  constructor(message: string, public status: number | null) { super(message); this.name = "WinterideError"; }
+  constructor(message: string, public status: number | null, public code = "") { super(message); this.name = "WinterideError"; }
 }
 
 async function winterideFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -25,7 +25,7 @@ async function winterideFetch<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const data = await res.json().catch(() => null);
   // errors are { error: "code", message } (older ones: { error: { message } })
-  if (!res.ok) throw new WinterideError(data?.error?.message ?? data?.message ?? `Winteride API error (${res.status})`, res.status);
+  if (!res.ok) throw new WinterideError(data?.error?.message ?? data?.message ?? `Winteride API error (${res.status})`, res.status, typeof data?.error === "string" ? data.error : "");
   if (!data) throw new WinterideError("Winteride's answer could not be read", null);
   return data as T;
 }
