@@ -89,7 +89,10 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
 
       {/* ── HERO ─────────────────────────────────────────── */}
-      <section className="relative overflow-hidden flex items-center min-h-[560px] md:min-h-[620px]">
+      {/* only the photo and the snow are clipped: the calendar opens past the bottom
+          of the hero, so the section itself must not clip and sits above what follows */}
+      <section className="relative z-20 flex items-center min-h-[560px] md:min-h-[620px]">
+        <div className="absolute inset-0 overflow-hidden">
         {/* WebP (a third of the JPEG), a portrait crop on phones, fetched first: the largest paint */}
         {/* Val Thorens, photo by Joan Oger on Unsplash (Unsplash License, free to use) */}
         <picture>
@@ -99,6 +102,7 @@ export default function Home() {
         </picture>
         <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(8,20,40,0.42) 0%, rgba(8,20,40,0.30) 45%, rgba(8,20,40,0.55) 100%)" }} />
         <Snow />
+        </div>
         <a href="https://unsplash.com/photos/CFntYTHRfRc" target="_blank" rel="noopener noreferrer" className="absolute bottom-2.5 left-4 z-10 text-[11px] text-white/60 hover:text-white/90">צילום: Joan Oger, Unsplash</a>
         <div className="relative z-10 w-full max-w-[1100px] mx-auto px-4 pt-12 pb-14 md:pt-16 md:pb-20 flex flex-col items-center gap-5 md:gap-6 text-center">
           <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="sticker text-[14px] md:text-[15px]">★ {GOOGLE_RATING.stars} בגוגל · {GOOGLE_RATING.count} ביקורות</a>
