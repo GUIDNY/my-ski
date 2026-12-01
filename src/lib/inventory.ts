@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAirbnbCalendar } from "@/lib/airbnb-calendar";
-import { airbnbClosedApartments } from "@/lib/airbnb-rules";
+import { airbnbClosedApartments, hostexOnlyUnavailable } from "@/lib/airbnb-rules";
 import { pushHostexSync } from "@/lib/hostex-sync";
 
 type OrderLike = {
@@ -51,7 +51,9 @@ export async function takenApartmentIds(db: SupabaseClient, checkin: string, che
     .lt("check_in", checkout).gt("check_out", checkin);
   if (error) return null;
   for (const r of bookings ?? []) if (r.apartment_id) taken.add(r.apartment_id);
-  for (const id of airbnbClosedApartments(await getAirbnbCalendar(), checkin, checkout)) taken.add(id);
+  const cal = await getAirbnbCalendar();
+  for (const id of airbnbClosedApartments(cal, checkin, checkout)) taken.add(id);
+  for (const id of hostexOnlyUnavailable(cal, checkin, checkout)) taken.add(id);
   return taken;
 }
 

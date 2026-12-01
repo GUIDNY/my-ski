@@ -1,3 +1,5 @@
+import { getAirbnbCalendar } from "@/lib/airbnb-calendar";
+import { HOSTEX_ONLY, hostexOnlyUnavailable } from "@/lib/airbnb-rules";
 import { createServerClient } from "@/lib/supabase-server";
 import { couponDiscount, normCode, readCoupons, saveCoupons } from "@/lib/coupons";
 import { NextRequest, NextResponse } from "next/server";
@@ -77,6 +79,12 @@ export async function POST(req: NextRequest) {
       if (clash.length) {
         const dates = Array.from(new Set(clash.map(c => c.date))).sort();
         return NextResponse.json({ error: "dates_unavailable", dates }, { status: 409 });
+      }
+      // an apartment with no iCal blocks is checked on Hostex's calendar. Not for the next payers
+      // of a split payment: there the nights are closed by their own group's first payment
+      if (!groupCodes.length && ids.some(id => id in HOSTEX_ONLY)) {
+        const closed = hostexOnlyUnavailable(await getAirbnbCalendar(), row.checkin, row.checkout);
+        if (ids.some(id => closed.includes(id))) return NextResponse.json({ error: "dates_unavailable", dates: [] }, { status: 409 });
       }
     }
   }

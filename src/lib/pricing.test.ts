@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calcTotalForRange, getEffectivePrice, stayBreakdown, type PricingRule } from "./pricing.ts";
-import { airbnbClosedApartments, airbnbRules, parseAirbnbCalendar } from "./airbnb-rules.ts";
+import { airbnbClosedApartments, airbnbRules, HOSTEX_ONLY, hostexOnlyUnavailable, parseAirbnbCalendar } from "./airbnb-rules.ts";
 
 const APT = "12f063c0-20f2-4a07-b2dd-442790b92533";
 const OTHER = "39d46036-cba2-48ee-b0db-087d25788dc7";
@@ -121,4 +121,17 @@ test("a malformed calendar is rejected instead of cached", () => {
   assert.throws(() => parseAirbnbCalendar({ ok: true, start: "2027-01-14", days: 2, commission: 0.155, listings: [{ apartmentId: APT, cleaning: 46, prices: [300] }] }));
   assert.throws(() => parseAirbnbCalendar({ ok: true, start: "2027-01-14", days: 1, commission: 0.9, listings: [{ apartmentId: APT, cleaning: 46, prices: [300] }] }));
   assert.throws(() => parseAirbnbCalendar({ ok: true, start: "2027-01-14", days: 1, commission: 0.155, listings: [{ apartmentId: "x", cleaning: 46, prices: [300] }] }));
+});
+
+test("an apartment with only Hostex's calendar is closed whenever it can't be checked", () => {
+  const [id, listingId] = Object.entries(HOSTEX_ONLY)[0];
+  const cal = (o: object = {}) => parseAirbnbCalendar({ ok: true, start: "2027-03-01", days: 10, commission: 0.155,
+    listings: [{ apartmentId: id, listingId, cleaning: 35, prices: Array(10).fill(200), closed: [5], ...o }] });
+  assert.deepEqual(hostexOnlyUnavailable(cal(), "2027-03-01", "2027-03-06"), []); // checkout on a closed night is fine
+  assert.deepEqual(hostexOnlyUnavailable(cal(), "2027-03-04", "2027-03-07"), [id]); // closed night
+  assert.deepEqual(hostexOnlyUnavailable(cal({ prices: [0, ...Array(9).fill(200)] }), "2027-03-01", "2027-03-03"), [id]); // no price
+  assert.deepEqual(hostexOnlyUnavailable(cal(), "2027-03-08", "2027-03-12"), [id]); // past the calendar
+  assert.deepEqual(hostexOnlyUnavailable(cal(), "2027-02-27", "2027-03-03"), [id]); // before it
+  assert.deepEqual(hostexOnlyUnavailable(cal({ apartmentId: "5da19468-db10-4336-a2fa-068a7e86f163" }), "2027-03-01", "2027-03-03"), [id]); // missing from it
+  assert.deepEqual(hostexOnlyUnavailable(null, "2027-03-01", "2027-03-03"), [id]); // no calendar
 });

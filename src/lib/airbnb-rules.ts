@@ -92,6 +92,31 @@ export function airbnbRules(cal: AirbnbCalendar | null, apartmentId: string): Pr
   return rules;
 }
 
+/**
+ * Our apartments with no iCal link from Airbnb (it hides the link when Hostex manages the
+ * listing): site apartment → Airbnb listing. Their only calendar is Hostex's, so they must
+ * also be in n8n's price tables ("אתר: צ'אט ומחירים" and "תמחור דירות"). The listing is
+ * fixed here and not read from that calendar: if it went missing for a moment, the
+ * sync would cancel the Hostex reservation of a site order.
+ */
+export const HOSTEX_ONLY: Record<string, string> = {
+  "7d9bd2e5-c135-4e22-af0d-7e381a89d7b8": "1825050182734228202", // ג'וקר 12
+};
+
+/**
+ * HOSTEX_ONLY apartments that can't take checkin..checkout: a closed night, a night with
+ * no price or outside the calendar, or no calendar at all (then nothing can be checked).
+ */
+export function hostexOnlyUnavailable(cal: AirbnbCalendar | null, checkin: string, checkout: string): string[] {
+  const ids = Object.keys(HOSTEX_ONLY);
+  if (!cal || !ISO.test(checkin) || !ISO.test(checkout)) return ids;
+  const from = dayIndex(cal.start, checkin), to = dayIndex(cal.start, checkout);
+  return ids.filter(id => {
+    const l = cal.listings.find(x => x.apartmentId === id);
+    return !l || from < 0 || to > cal.days || to <= from || l.prices.slice(from, to).some(p => !(p > 0)) || l.closed.some(i => i >= from && i < to);
+  });
+}
+
 /** Apartments with a night in checkin..checkout-1 that is booked or blocked on Airbnb. */
 export function airbnbClosedApartments(cal: AirbnbCalendar | null, checkin: string, checkout: string): string[] {
   if (!cal || !ISO.test(checkin) || !ISO.test(checkout)) return [];

@@ -1,3 +1,4 @@
+import { HOSTEX_ONLY } from "@/lib/airbnb-rules";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
@@ -22,11 +23,11 @@ function today() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-/** apartment_id → Airbnb listing id, for apartments whose calendar is imported from Airbnb. */
+/** apartment_id → Airbnb listing id: apartments whose calendar is imported from Airbnb, and the Hostex-only ones. */
 export async function airbnbListings(db: SupabaseClient): Promise<Record<string, string> | null> {
   const { data, error } = await db.from("ical_sources").select("apartment_id, platform, ical_url");
   if (error) return null;
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = { ...HOSTEX_ONLY };
   for (const s of data ?? []) {
     const m = String(s.ical_url || "").match(/airbnb\.[a-z.]+\/calendar\/ical\/(\d+)\.ics/i);
     if (s.apartment_id && m) out[s.apartment_id] = m[1];
