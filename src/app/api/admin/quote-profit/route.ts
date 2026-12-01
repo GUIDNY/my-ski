@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sellerAccess } from "@/lib/api-auth";
 import { createServerClient } from "@/lib/supabase-server";
 import { apartmentProfit } from "@/lib/profit";
-import { FLIGHT_MARGIN_EUR } from "@/lib/flight-margin";
+import { FLIGHT_MARGIN_EUR, flightMargin } from "@/lib/flight-margin";
 
 /*
  * Admins and sellers: estimated profit behind a SITE quote (/quote, /offer, the
@@ -24,7 +24,9 @@ export async function POST(req: NextRequest) {
     lines.push({ label: `לינה — ${name.slice(0, 40)}`, profit });
   }
   const pax = Number(b.flightQty) || 0;
-  if (pax > 0) lines.push({ label: `טיסות (€${FLIGHT_MARGIN_EUR} לאדם)`, profit: FLIGHT_MARGIN_EUR * pax });
+  // an older quote says it still has the 25
+  const margin = flightMargin(pax, Number(b.flightMargin) !== FLIGHT_MARGIN_EUR);
+  if (pax > 0) lines.push({ label: `טיסות (€${margin} לאדם)`, profit: margin * pax });
   const total = lines.reduce((s, l) => s + (l.profit || 0), 0);
   const share = access.seller && !access.isAdmin ? { rate: access.seller.share, amount: Math.round(total * access.seller.share) } : null;
   return NextResponse.json({ ok: true, lines, totalProfit: total, note: "ציוד/סקיפס/הסעה במחיר עלות או עמלה חיצונית", share, admin: access.isAdmin });

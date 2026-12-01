@@ -111,6 +111,8 @@ export type ProposalData = {
   hero?: ProposalHero;
   /** better apartments free on the same dates: the extra per person */
   upgrades?: { name: string; extraPerPerson: number; maxGuests?: number }[];
+  /** the flight is priced by the group rule (lib/flight-margin); missing on older quotes */
+  groupFlight?: boolean;
 };
 
 export type ProposalHero = {

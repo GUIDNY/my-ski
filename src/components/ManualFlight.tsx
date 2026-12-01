@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
 import { useIsAdmin } from "@/lib/useIsAdmin";
-import { FLIGHT_MARGIN_EUR } from "@/lib/flight-margin";
+import { FLIGHT_MARGIN_EUR, GROUP_FLIGHT_FROM, GROUP_FLIGHT_MARGIN_EUR } from "@/lib/flight-margin";
 import { dayLabel, type FlightAirport } from "@/lib/flight-format";
 import { btn } from "@/components/ui";
 
@@ -94,7 +94,7 @@ export default function ManualFlight({ checkin, checkout, current, onChange, quo
             <div className="grid grid-cols-2 gap-3">{time("המראה", "retDepart")}{time("נחיתה", "retArrive")}</div>
           </div>
           <p className="text-[13px] leading-snug text-muted">
-            {price > 0 ? <>הלקוח יראה <b className="text-ink">€{price + FLIGHT_MARGIN_EUR} לאדם</b>, כולל €{FLIGHT_MARGIN_EUR} שלנו. </> : `נוסיף למחיר €${FLIGHT_MARGIN_EUR}, כמו בכל טיסה. `}
+            {price > 0 ? <>הלקוח יראה <b className="text-ink">€{price + FLIGHT_MARGIN_EUR} לאדם</b>, ומ-{GROUP_FLIGHT_FROM} נוסעים <b className="text-ink">€{price + GROUP_FLIGHT_MARGIN_EUR} לאדם</b>, כולל התוספת שלנו. </> : `נוסיף למחיר €${FLIGHT_MARGIN_EUR} לאדם, ומ-${GROUP_FLIGHT_FROM} נוסעים €${GROUP_FLIGHT_MARGIN_EUR}. `}
             {quoteId ? "ההצעה תתעדכן גם בקישור שכבר אצל הלקוח." : "הטיסה תופיע רק בקישור הזה ובהצעה שתיצרו ממנו."} מזוודה לא כלולה במחיר הזה, אלא נוספת בנפרד.
           </p>
           <button type="button" onClick={save} disabled={busy || !(price > 0)} className={`${btn.primary} w-full`}>{busy ? "שומרים…" : "שמירת הטיסה"}</button>

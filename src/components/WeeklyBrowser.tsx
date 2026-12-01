@@ -7,6 +7,7 @@ import type { Apartment, SkiPass } from "@/types";
 import { hasDirectFlightBothWays } from "@/lib/direct-flight-days";
 import { weekPackageExtras, PASS_AREA_LABEL } from "@/lib/deal-pricing";
 import { useDirectFlight } from "@/lib/useFlightPrice";
+import { flightUnit, isGroupFlight } from "@/lib/flight-margin";
 import { aptDisplayName, aptShortName, aptParts, forWho } from "@/lib/apartment-display";
 import { card, btn, badgeLight, badgeDark, Check, EmptyState } from "@/components/ui";
 import { cardImage } from "@/lib/thumbs";
@@ -369,7 +370,7 @@ export default function WeeklyBrowser({
                       <li className="flex items-center gap-2"><Check />הסעה הלוך וחזור מהשדה</li>
                       {live.status === "found" && live.flight ? (
                         <li className="flex items-start gap-2 text-body"><span className="mt-0.5 text-accent shrink-0"><IcoPlane size={15} /></span>
-                          <span>טיסה ישירה הלוך וחזור ל{live.flight.city}: עוד {eur(live.flight.price)} לאדם, מוסיפים בעמוד הדירה</span></li>
+                          <span>טיסה ישירה הלוך וחזור ל{live.flight.city}: עוד {eur(flightUnit(live.flight.price, guests))} לאדם{isGroupFlight(guests) ? " (משוער)" : ""}, מוסיפים בעמוד הדירה</span></li>
                       ) : live.status === "loading" && weekHasDirect(selected!) ? (
                         <li className="flex items-center gap-2 text-muted"><span className="shrink-0"><IcoPlane size={15} /></span>בודקים טיסה ישירה…</li>
                       ) : null}

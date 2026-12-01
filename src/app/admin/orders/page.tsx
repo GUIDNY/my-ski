@@ -266,6 +266,10 @@ export default function OrdersAdmin() {
     }
   };
 
+  // the card is only held until here, so this is the moment to check the real fare. A quote's payment says "כולל טיסה" in its name
+  const hasFlight = (o: Order) => !!o.flight || /כולל טיסה/.test(o.apartment_name || "");
+  const flightCheck = "✈️ יש כאן טיסה. לפני החיוב, לבדוק באתר חברת התעופה את המחיר הסופי לכל הנוסעים. אם הוא גבוה מדי, לא לחייב ולדבר עם הלקוח.";
+
   const approve = async (o: Order) => {
     // no email on the order (a pay link from a quote or the bot): it can still be charged and approved, just no email goes out
     const charges = !!o.payplus_transaction_uid;
@@ -273,7 +277,7 @@ export default function OrdersAdmin() {
     const msg = charges
       ? `לחייב את הפיקדון ולאשר את ההזמנה של ${o.customer_name || o.code}?\nהכרטיס יחויב בפועל.\n${mailLine}`
       : `לאשר את ההזמנה של ${o.customer_name || o.code}? (אין פיקדון מקושר, רק אישור)\n${mailLine}`;
-    if (!confirm(msg)) return;
+    if (!confirm(hasFlight(o) ? `${flightCheck}\n\n${msg}` : msg)) return;
     setBusy(o.id);
     const res = await authFetch("/api/payplus/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order_id: o.id }) });
     const j = await res.json().catch(() => ({}));
@@ -288,7 +292,7 @@ export default function OrdersAdmin() {
     const todo = list.filter(o => o.status !== "approved" && o.status !== "cancelled");
     if (!todo.length) return;
     const charges = todo.filter(o => o.payplus_transaction_uid).length;
-    if (!confirm(`לאשר את כל ${todo.length} התשלומים של ההזמנה הקבוצתית?${charges ? `\n${charges} פיקדונות יחויבו בפועל.` : ""}`)) return;
+    if (!confirm(`לאשר את כל ${todo.length} התשלומים של ההזמנה הקבוצתית?${charges ? `\n${charges} פיקדונות יחויבו בפועל.` : ""}${todo.some(hasFlight) ? `\n\n${flightCheck}` : ""}`)) return;
     let ok = 0; const errs: string[] = [];
     for (const o of todo) {
       setBusy(o.id);

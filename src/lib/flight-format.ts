@@ -1,6 +1,8 @@
 // Shared by the browser and the server (the quote PDF): plain data and
 // formatting for the direct flight we offer. No "use client" here on purpose.
 
+import { flightUnit, isGroupFlight } from "./flight-margin";
+
 export type FlightAirport = "GVA" | "LYS";
 export const AIRPORT_CITY: Record<FlightAirport, string> = { GVA: "ז'נבה", LYS: "ליון" };
 
@@ -43,7 +45,7 @@ export function flightOrderText(f: DirectFlight, ret: ReturnLeg | null, checkin:
     `טיסה ישירה הלוך וחזור TLV-${f.airport}${f.airline ? ` (${f.airline})` : ""}`,
     leg("הלוך", checkin, f.departTime, f.arriveTime),
     leg("חזור", checkout, ret?.departTime ?? null, ret?.arriveTime ?? null),
-    `€${f.price} לאדם × ${qty}`,
+    `€${flightUnit(f.price, qty)} לאדם × ${qty}${isGroupFlight(qty) ? " (מחיר משוער)" : ""}`,
     bag ? `מזוודה €${bag.unit} × ${bag.qty}` : null,
     trolley ? `טרולי €${trolley.unit} × ${trolley.qty}` : null,
   ].filter(Boolean).join(" · ");

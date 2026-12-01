@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { apartmentProfit } from "@/lib/profit";
-import { FLIGHT_MARGIN_EUR } from "@/lib/flight-margin";
+import { flightMargin } from "@/lib/flight-margin";
 
 /*
  * The estimated PROFIT behind one proposal (/p/<id>), from its price table:
@@ -12,7 +12,7 @@ import { FLIGHT_MARGIN_EUR } from "@/lib/flight-margin";
 export type ProfitLine = { label: string; sell: number; cost: number | null; profit: number | null };
 export type ProposalProfit = { lines: ProfitLine[]; totalProfit: number; grandTotal: number; note: string };
 type Apt = { name: string | null; source: string | null };
-type Data = { sections?: { heading?: string; blocks?: { type?: string; rows?: string[][]; total?: string[] }[] }[] } | null;
+type Data = { groupFlight?: boolean; sections?: { heading?: string; blocks?: { type?: string; rows?: string[][]; total?: string[] }[] }[] } | null;
 
 export const PROFIT_NOTE = "ציוד, סקיפס והסעה לא נספרים (עמלות חיצוניות/מחיר עלות)";
 const eur = (s: string) => { const m = String(s).replace(/,/g, "").match(/€\s*(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; };
@@ -35,7 +35,8 @@ export function profitFromData(raw: unknown, apts: Apt[]): ProposalProfit | null
       lines.push({ label: label.slice(0, 60), sell: sellTotal, cost, profit });
     } else if (/^טיסות/.test(label) && sellTotal > 0) {
       const pax = Number(qty) || 0;
-      lines.push({ label: `טיסות (המרווח שלנו €${FLIGHT_MARGIN_EUR} לאדם)`, sell: sellTotal, cost: sellTotal - FLIGHT_MARGIN_EUR * pax, profit: FLIGHT_MARGIN_EUR * pax });
+      const margin = flightMargin(pax, data.groupFlight === true);
+      lines.push({ label: `טיסות (המרווח שלנו €${margin} לאדם)`, sell: sellTotal, cost: sellTotal - margin * pax, profit: margin * pax });
     }
   }
   const totalProfit = lines.reduce((s, l) => s + (l.profit || 0), 0);

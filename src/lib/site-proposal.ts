@@ -11,7 +11,7 @@ import { decodeExtras } from "@/lib/quote-extras";
 import { byCode, transferOptions } from "@/lib/transfer-options";
 import { quoteLines } from "@/lib/quote-lines";
 import { AIRPORT_CITY, dayLabel, time24, type DirectFlight, type FlightAirport } from "@/lib/flight-format";
-import { flightSell } from "@/lib/flight-margin";
+import { GROUP_FLIGHT_NOTE, beforeGroupMargin, flightSell, flightMargin, isGroupFlight } from "@/lib/flight-margin";
 import { manualFlight, type ManualFlightRow } from "@/lib/manual-flight";
 import type { Apartment, ProposalBlock, ProposalData, ProposalSection, SkiPass } from "@/types";
 
@@ -34,7 +34,7 @@ function describe(desc: string): ProposalBlock[] {
 
 
 
-export async function buildSiteProposal(one: (k: string) => string): Promise<{ data: ProposalData; payUrl: string; guests: number; profitHints: { aptTotal: number; nights: number; flightQty: number } } | null> {
+export async function buildSiteProposal(one: (k: string) => string): Promise<{ data: ProposalData; payUrl: string; guests: number; profitHints: { aptTotal: number; nights: number; flightQty: number; flightMargin: number } } | null> {
   const apartmentId = one("apartment_id");
   // a two-apartment booking (/combo): the second apartment is priced the same way and added
   const apartmentId2 = /^[0-9a-f-]{36}$/i.test(one("apartment_id2")) && one("apartment_id2") !== apartmentId ? one("apartment_id2") : "";
@@ -52,11 +52,13 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
   if (!/^[0-9a-f-]{36}$/i.test(apartmentId) || !isIso(checkin) || !isIso(checkout) || checkout <= checkin) return null;
 
   const db = createServerClient();
-  const [{ data: apt }, rulesMap, { data: passes }, { data: flights }] = await Promise.all([
+  const [{ data: apt }, rulesMap, { data: passes }, { data: flights }, saved] = await Promise.all([
     db.from("apartments").select("*").eq("id", apartmentId).maybeSingle(),
     rulesWithAirbnb(db, apartmentId2 ? [apartmentId, apartmentId2] : [apartmentId]),
     db.from("ski_passes").select("*").eq("available", true),
     db.from("flight_price_cache").select("*").eq("origin", "TLV").in("dest", ["GVA", "LYS"]).eq("checkin", checkin).eq("checkout", checkout),
+    // when this very quote was made (an id of another stay doesn't count)
+    quoteId ? db.from("quotes").select("created_at").eq("id", quoteId).eq("apartment_id", apartmentId).eq("checkin", checkin).eq("checkout", checkout).maybeSingle() : null,
   ]);
   if (!apt) return null;
   const a = apt as Apartment;
@@ -80,6 +82,8 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
       retArrive = direct.manual?.ret.arriveTime ?? null;
     }
   }
+  const groupFlight = !beforeGroupMargin(saved?.data?.created_at, direct?.manual?.checkedAt);
+  const flightQty = extras.flight?.qty ?? guests;
   const flightAirport = direct?.manual ? direct.airport : undefined;
 
   // the transfer the quote picked, priced live again (the shuttle needs flight numbers, which the link doesn't carry)
@@ -91,7 +95,7 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
   }
   const calc = quoteLines({
     apt: a, rules: rulesMap?.get(apartmentId) ?? [], passes: (passes ?? []) as SkiPass[],
-    checkin, checkout, guests, extras, cancel, service, flight: direct, transferPick,
+    checkin, checkout, guests, extras, cancel, service, flight: direct, groupFlight, transferPick,
   });
   if (b) {
     // the second apartment's stay, right after the first one's, both named
@@ -108,7 +112,8 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
   const nameSlug = a.name.trim().replace(/\s+/g, "-").replace(/[/?#&]/g, "");
   const code = Object.keys(extras).length ? new URLSearchParams({ x: one("x") }).toString() : "";
   const typedLink = direct?.manual ? `&flight=1&mf=${direct.manual.id}` : "";
-  const payUrl = b
+  // (an older quote for two apartments opens the quote itself: /combo has the new group price)
+  const payUrl = b && (groupFlight || !quoteId)
     ? `${SITE}/combo?a=${a.id}&b=${b.id}&checkin=${checkin}&checkout=${checkout}&guests=${guests}${typedLink}`
     : quoteId
     ? `${SITE}/q/${encodeURIComponent(nameSlug)}/${quoteId}${code ? `?${code}` : ""}`
@@ -148,6 +153,7 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
         ["מחיר לאדם", `${eur(calc.perPerson)} (${guests} ${guests === 1 ? "אדם" : "אנשים"})`],
         ["בתשלום בכרטיס", "נוספת עמלת סליקה של 1.9%"],
       ] },
+      ...(flightLine && groupFlight && isGroupFlight(flightQty) ? [{ type: "note", text: GROUP_FLIGHT_NOTE } as ProposalBlock] : []),
       { type: "note", text: `המחירים נכונים ל-${issued}. מחיר הדירה לפי לוח המחירים לתאריכים האלה${!flightLine ? "" : direct?.manual ? `, ומחיר הטיסה נבדק ב${dayLabel(direct.manual.checkedAt.slice(0, 10))} ויכול להשתנות עד שסוגרים את הטיסה` : ", ומחיר הטיסה כמו ב-Google Flights באותו יום, והוא יכול להשתנות עד שסוגרים את הטיסה"}.` },
     ],
   });
@@ -163,7 +169,8 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
           ...(direct.airline ? [["חברת תעופה", direct.airline] as [string, string]] : []),
           ["הלוך", `${dayLabel(checkin)}${d && ar ? `, המראה ${d}, נחיתה ${ar}` : ""}`],
           ["חזור", `${dayLabel(checkout)}${rd && ra ? `, המראה ${rd}, נחיתה ${ra}` : ""}`],
-          ["מחיר", `${eur(direct.price)} לאדם, הלוך וחזור`],
+          // (the ticket price can change on the page with the number of tickets: a newer quote has it only in the price list)
+          ...(groupFlight ? [] : [["מחיר", `${eur(direct.price)} לאדם, הלוך וחזור`] as [string, string]]),
         ] },
         ...((d || rd) ? [{ type: "note", text: "השעות לפי השעון המקומי בכל שדה." } as ProposalBlock] : []),
       ],
@@ -196,9 +203,10 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
     subtitle: `ואל טורנס · ${calc.weekly ? "שבוע שלם" : `${calc.nights} לילות`} · ${guests} ${guests === 1 ? "אדם" : "אנשים"}${quoteId ? ` · הצעה \u2068${quoteId}\u2069` : ""}`,
     intro: `הצעת מחיר אישית לחופשה בואל טורנס, ${longDate(checkin)} עד ${longDate(checkout)}. כל המחירים באירו, לפי מה שבחרתם באתר.`,
     sections,
+    ...(flightLine && groupFlight ? { groupFlight: true } : {}),
   };
 
   // for the admin-only profit badge on /q pages
-  const profitHints = { aptTotal: calc.aptTotal, nights: calc.nights, flightQty: flightLine ? (extras.flight?.qty ?? guests) : 0 };
+  const profitHints = { aptTotal: calc.aptTotal, nights: calc.nights, flightQty: flightLine ? flightQty : 0, flightMargin: flightMargin(flightQty, groupFlight) };
   return { data, payUrl, guests, profitHints };
 }

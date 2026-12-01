@@ -15,6 +15,7 @@ import type { PricingRule } from "@/lib/pricing";
 import { packageExtras, PASS_AREA_LABEL, BAGGAGE_PRICE } from "@/lib/deal-pricing";
 import ManualFlight from "@/components/ManualFlight";
 import { useDirectFlight, type DirectFlightState } from "@/lib/useFlightPrice";
+import { flightUnit, isGroupFlight } from "@/lib/flight-margin";
 import { cardImage } from "@/lib/thumbs";
 
 const HE_MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -52,15 +53,16 @@ type Extras = ReturnType<typeof packageExtras>;
 /* What a full deal adds per person on top of the apartment, as a list: the
    pass that fits the dates and the transfer (real prices, in the price), and
    a direct flight only when one really exists (live price, not in the price). */
-function dealItems(extras: Extras | null, flight: DirectFlightState, flightIn = false): { text: string; muted?: boolean; plane?: boolean }[] {
+function dealItems(extras: Extras | null, flight: DirectFlightState, guests: number, flightIn = false): { text: string; muted?: boolean; plane?: boolean }[] {
   const items: { text: string; muted?: boolean; plane?: boolean }[] = [];
+  const withBag = flight.flight ? `${eur(flightUnit(flight.flight.price, guests) + BAGGAGE_PRICE)} לאדם${isGroupFlight(guests) ? " (משוער)" : ""}` : "";
   if (extras?.area && extras.tier) items.push({ text: `סקי פס ${PASS_AREA_LABEL[extras.area]}, ${extras.tier.duration_days} ימים` });
   else if (!extras) items.push({ text: "סקי פס לפי התאריכים" });
   items.push({ text: "הסעה הלוך וחזור מהשדה" });
   if (flightIn && flight.status === "found" && flight.flight)
-    items.push({ text: `טיסה ישירה הלוך וחזור ל${flight.flight.city} עם מזוודה, ${eur(flight.flight.price + BAGGAGE_PRICE)} לאדם`, plane: true });
+    items.push({ text: `טיסה ישירה הלוך וחזור ל${flight.flight.city} עם מזוודה, ${withBag}`, plane: true });
   else if (flight.status === "found" && flight.flight)
-    items.push({ text: `טיסה ישירה הלוך וחזור ל${flight.flight.city} עם מזוודה: עוד ${eur(flight.flight.price + BAGGAGE_PRICE)} לאדם, אם בוחרים "עם טיסה ישירה"`, plane: true });
+    items.push({ text: `טיסה ישירה הלוך וחזור ל${flight.flight.city} עם מזוודה: עוד ${withBag}, אם בוחרים "עם טיסה ישירה"`, plane: true });
   else if (flight.status === "loading") items.push({ text: "בודקים טיסה ישירה…", muted: true, plane: true });
   return items;
 }
@@ -81,7 +83,7 @@ const IcoPin = () => ico(<><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11
    direct round trip (live Google Flights price) to every card's price per
    person and pre-ticks it on the apartment page (?flight=1). The airline
    operates the flight, SkiShare only books it (terms, section 5). */
-function FlightToggle({ on, setOn, flight, hasDates }: { on: boolean; setOn: (v: boolean) => void; flight: DirectFlightState; hasDates: boolean }) {
+function FlightToggle({ on, setOn, flight, hasDates, guests }: { guests: number; on: boolean; setOn: (v: boolean) => void; flight: DirectFlightState; hasDates: boolean }) {
   const f = flight.status === "found" ? flight.flight : null;
   const opt = (v: boolean, label: ReactNode) => (
     <button type="button" aria-pressed={on === v} onClick={() => setOn(v)}
@@ -92,7 +94,7 @@ function FlightToggle({ on, setOn, flight, hasDates }: { on: boolean; setOn: (v:
   const line: ReactNode = !on ? "המחיר לאדם: דירה, סקי פס והסעה. את הטיסה מזמינים לבד."
     : !hasDates ? "בחרו תאריכים ונחפש טיסה ישירה."
     : flight.status === "loading" ? "מחפשים טיסה ישירה לתאריכים שלכם…"
-    : f ? <>נוספה לכל אחד טיסה ישירה הלוך וחזור ל{f.city}, <b className="text-ink">{eur(f.price)} לאדם</b>{f.airline && <> · <bdi>{f.airline}</bdi></>}.</>
+    : f ? <>נוספה לכל אחד טיסה ישירה הלוך וחזור ל{f.city}, <b className="text-ink">{eur(flightUnit(f.price, guests))} לאדם{isGroupFlight(guests) ? " (משוער)" : ""}</b>{f.airline && <> · <bdi>{f.airline}</bdi></>}.</>
     : flight.status === "none" ? "אין טיסה ישירה בתאריכים האלה, אז המחיר בלי טיסה."
     : "לא הצלחנו לבדוק טיסות כרגע, אז המחיר בלי טיסה.";
   return (
@@ -176,11 +178,11 @@ function AptCard({ apt, nights, checkin, checkout, guests, deal, rules, badge, e
   const query = new URLSearchParams({ checkin, checkout, guests: String(guests), ...(deal ? { deal } : {}), ...(fl ? { flight: "1" } : {}), ...(flight.flight?.manual ? { mf: flight.flight.manual.id } : {}) }).toString();
   const hasDates = !!(checkin && checkout && nights > 0);
   const full = deal === "full";
-  const included = full ? dealItems(hasDates ? extras : null, flight, !!fl) : (apt.amenities ?? []).slice(0, 3).map(text => ({ text } as { text: string; muted?: boolean; plane?: boolean }));
+  const included = full ? dealItems(hasDates ? extras : null, flight, guests, !!fl) : (apt.amenities ?? []).slice(0, 3).map(text => ({ text } as { text: string; muted?: boolean; plane?: boolean }));
   // the package for one person: their share of the apartment + the pass + the transfer
   const dealReady = full && (hasDates || !!week) && !!extras;
   // a flight comes with a checked bag per ticket (Idan, 5.11.2026), the same as on the apartment page
-  const flightPP = fl ? fl.price + BAGGAGE_PRICE : 0;
+  const flightPP = fl ? flightUnit(fl.price, guests) + BAGGAGE_PRICE : 0;
   const pkgPerPerson = dealReady ? Math.round(total / guests + extras!.perPerson + flightPP) : 0;
   const pkgTotal = dealReady ? Math.round(total + (extras!.perPerson + flightPP) * guests) : 0;
 
@@ -597,7 +599,7 @@ function SearchPage() {
               <span className="font-bold text-[15px] text-ink">בדיל השלם, לכל אחד</span>
               <ul className="flex flex-col gap-1.5 text-[14px] text-body">
                 <li className="flex items-center gap-2"><Check size={15} />דירה</li>
-                {dealItems(extras, flight, withFlight).map(f => (
+                {dealItems(extras, flight, guests, withFlight).map(f => (
                   <li key={f.text} className={`flex items-start gap-2 ${f.muted ? "text-muted" : ""}`}>
                     {f.plane ? <span className="mt-0.5 shrink-0 text-accent"><IcoPlane /></span> : <span className="mt-0.5 shrink-0"><Check size={15} /></span>}
                     <span>{f.text}</span>
@@ -627,7 +629,7 @@ function SearchPage() {
             </p>
           </div>
 
-          {full && <FlightToggle on={withFlight} setOn={setWithFlight} flight={flight} hasDates={hasDates} />}
+          {full && <FlightToggle on={withFlight} setOn={setWithFlight} flight={flight} hasDates={hasDates} guests={guests} />}
           {full && <ManualFlight key={`${checkin}|${checkout}`} checkin={checkin} checkout={checkout} current={!!flight.flight?.manual} onChange={manualChanged} />}
 
           {/* phone: filter chips + sort */}

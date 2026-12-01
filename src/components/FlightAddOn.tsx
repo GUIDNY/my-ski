@@ -1,6 +1,7 @@
 "use client";
 import { IconPlane, IconCheck, IconBriefcase } from "@/components/Icons";
 import type { DirectFlightState } from "@/lib/useFlightPrice";
+import { flightUnit, isGroupFlight } from "@/lib/flight-margin";
 import { dayLabel as shortDay, time24, type ReturnLeg } from "@/lib/flight-format";
 
 const WEEKDAYS = ["יום א׳", "יום ב׳", "יום ג׳", "יום ד׳", "יום ה׳", "יום ו׳", "שבת"];
@@ -66,12 +67,14 @@ function Leg({ label, date, depart, arrive, pending }: { label: string; date: st
  * flight, so it sits inside this card, and so does a cabin trolley (the
  * ticket itself has only a backpack up to 8 kg).
  */
-export default function FlightAddOn({ state, ret, checkin, checkout, checked, onToggle, qty, setQty, maxQty, total, bag, trolley }: {
+export default function FlightAddOn({ state, ret, checkin, checkout, checked, onToggle, qty, tickets, setQty, maxQty, total, bag, trolley }: {
   state: DirectFlightState;
   ret: { leg: ReturnLeg | null; loading: boolean };
   checkin: string; checkout: string;
   checked: boolean; onToggle: (v: boolean) => void;
   qty: number; setQty: (n: number) => void; maxQty: number; total: number;
+  /** how many tickets the price is for: the ones picked, or the group before it is picked */
+  tickets: number;
   bag: AddOn;
   trolley: AddOn;
 }) {
@@ -117,8 +120,8 @@ export default function FlightAddOn({ state, ret, checkin, checkout, checked, on
             <Leg label="חזור" date={checkout} depart={ret.leg?.departTime ?? null} arrive={ret.leg?.arriveTime ?? null} pending={ret.loading} />
             {(f.departTime || ret.leg?.departTime) && <span className="text-[13px] text-muted">השעות לפי השעון המקומי בכל שדה.</span>}
           </span>
-          <span className="mt-1 font-bold text-[15px] md:text-[16px] text-ink">{eur(f.price)} לאדם, הלוך וחזור</span>
-          <span className="text-[13px] leading-snug text-muted">{f.manual ? `בדקנו את המחיר ב${shortDay(f.manual.checkedAt.slice(0, 10))}, והוא יכול להשתנות עד שסוגרים את הטיסה.` : "המחיר כמו ב-Google Flights עכשיו, והוא יכול להשתנות עד שסוגרים את הטיסה."}</span>
+          <span className="mt-1 font-bold text-[15px] md:text-[16px] text-ink">{eur(flightUnit(f.price, tickets))} לאדם, הלוך וחזור{isGroupFlight(tickets) ? " (משוער)" : ""}</span>
+          <span className="text-[13px] leading-snug text-muted">{isGroupFlight(tickets) ? "זה מחיר משוער לקבוצה, ונאשר אותו לפני החיוב." : f.manual ? `בדקנו את המחיר ב${shortDay(f.manual.checkedAt.slice(0, 10))}, והוא יכול להשתנות עד שסוגרים את הטיסה.` : "המחיר כמו ב-Google Flights עכשיו, והוא יכול להשתנות עד שסוגרים את הטיסה."}</span>
         </span>
       </button>
       {f.url && (

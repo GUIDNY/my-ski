@@ -1,4 +1,5 @@
 import type { ProposalBlock, ProposalData } from "@/types";
+import { flightUnitAt } from "@/lib/flight-margin";
 
 /*
  * The choices a customer makes on a quote page (/p/<id>): items taken out, how many people take a
@@ -62,11 +63,14 @@ export function applyChoices(data: ProposalData, c: ProposalChoices, pageUrl?: s
     if (c.off.includes(i) && kind && kind !== "flight" && kind !== "bag") { total -= amount; return; }
     if (perHead && c.qty[i] != null) {
       const q = clampQ(c.qty[i]);
-      const now = (amount / baseQty) * q;
+      // a flight ticket costs more from 3 people, the same as on the page
+      const unit = kind === "flight" && data.groupFlight ? flightUnitAt(amount / baseQty, baseQty, q) : amount / baseQty;
+      const now = unit * q;
       total += now - amount;
       const row = [...r];
       row[0] = String(row[0]).replace(/×\s*\d+/, `× ${q}`);
       if (four && /^\d+$/.test(String(row[1]))) row[1] = String(q);
+      if (four && row.length >= 4 && unit !== amount / baseQty) row[2] = eur(unit);
       row[row.length - 1] = eur(now);
       rows.push(row);
       return;

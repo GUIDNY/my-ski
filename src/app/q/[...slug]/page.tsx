@@ -62,7 +62,7 @@ export default async function ShortQuotePage({ params, searchParams }: Props) {
       {/* admin-only: a flight typed in by hand, saved on this quote */}
       <QuoteManualFlight quoteId={id} checkin={choices.checkin} checkout={choices.checkout} current={!!q.manual_flight} />
       {/* admin-only: the profit behind this quote (nothing renders for customers) */}
-      <AdminProfitBadge quoteId={id} body={{ apartment_id: String(q.apartment_id || ""), apartment: String(q.apartment_name || ""), nights: r.profitHints.nights, aptTotal: r.profitHints.aptTotal, flightQty: r.profitHints.flightQty }} />
+      <AdminProfitBadge quoteId={id} body={{ apartment_id: String(q.apartment_id || ""), apartment: String(q.apartment_name || ""), nights: r.profitHints.nights, aptTotal: r.profitHints.aptTotal, flightQty: r.profitHints.flightQty, flightMargin: r.profitHints.flightMargin }} />
     </>
   );
 }

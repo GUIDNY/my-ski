@@ -20,6 +20,7 @@ import FlightDetailsModal, { EMPTY_FLIGHT, flightToString, flightFilled, type Fl
 import FlightAddOn from "@/components/FlightAddOn";
 import ManualFlight from "@/components/ManualFlight";
 import { useDirectFlight, useReturnLeg, time24 } from "@/lib/useFlightPrice";
+import { flightUnit, isGroupFlight } from "@/lib/flight-margin";
 import { TRANSFER_PRICE, BAGGAGE_PRICE, TROLLEY_PRICE, LIFT_DATES, PASS_AREA_LABEL, liftsOpenForStay, packagePassArea, passTier, shortDate, type PassArea } from "@/lib/deal-pricing";
 import { encodeExtras } from "@/lib/quote-extras";
 import SaveTripButton from "@/components/SaveTripButton";
@@ -536,7 +537,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
   // add-ons are per-person: price × number of people who need each add-on
   const trTotal         = transfer ? (trPick ? trPick.total : TRANSFER_PRICE * transferQty) : 0;
   const equipTotal      = equipment ? equipCost(skiDays) * equipQty : 0;
-  const bookFlightTotal = flightOn && directFlight ? directFlight.price * bookFlightQty : 0;
+  const bookFlightTotal = flightOn && directFlight ? flightUnit(directFlight.price, bookFlightQty) * bookFlightQty : 0;
   const baggageTotal    = bagOn ? BAGGAGE_PRICE * baggageQty : 0;
   const trolleyTotal    = trolleyOn ? TROLLEY_PRICE * trolleyQty : 0;
   const flexExtra       = cancel  === "flexible" ? CANCEL_FLEX * Math.max(guests || 1, 1) : 0;
@@ -552,7 +553,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
         `טיסה ישירה הלוך וחזור TLV⇄${directFlight.airport}${directFlight.airline ? ` (${directFlight.airline})` : ""}`,
         legText("הלוך", checkin, directFlight.departTime, directFlight.arriveTime),
         legText("חזור", checkout, returnLeg.leg?.departTime ?? null, returnLeg.leg?.arriveTime ?? null),
-        `€${directFlight.price} לאדם × ${bookFlightQty}`,
+        `€${flightUnit(directFlight.price, bookFlightQty)} לאדם × ${bookFlightQty}${isGroupFlight(bookFlightQty) ? " (מחיר משוער)" : ""}`,
         bagOn ? `מזוודה €${BAGGAGE_PRICE} × ${baggageQty}` : null,
         trolleyOn ? `טרולי €${TROLLEY_PRICE} × ${trolleyQty}` : null,
       ].filter(Boolean).join(" · ")
@@ -866,7 +867,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
               checked={flightOn}
               // a flight comes with a checked bag per ticket (Idan, 5.11.2026); unticking "מזוודה לבטן" removes it
               onToggle={v => { setBookFlight(v); if (v) { setBookFlightQty(guests || 1); setBaggage(true); setBaggageQty(guests || 1); } }}
-              qty={bookFlightQty} setQty={n => { setBaggageQty(b => (b === bookFlightQty || b > n ? n : b)); setTrolleyQty(b => (b > n ? n : b)); setBookFlightQty(n); }} maxQty={maxGuests} total={bookFlightTotal}
+              qty={bookFlightQty} tickets={flightOn ? bookFlightQty : guests || 1} setQty={n => { setBaggageQty(b => (b === bookFlightQty || b > n ? n : b)); setTrolleyQty(b => (b > n ? n : b)); setBookFlightQty(n); }} maxQty={maxGuests} total={bookFlightTotal}
               bag={{
                 on: bagOn, unit: BAGGAGE_PRICE, qty: baggageQty, setQty: setBaggageQty, total: baggageTotal,
                 toggle: () => { const v = !baggage; setBaggage(v); if (v) setBaggageQty(Math.min(baggageQty || guests, guests) || 1); },

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase-server";
 import { buildGoogleFlightsUrl } from "@/lib/google-flights";
-import { flightSell as sell } from "@/lib/flight-margin";
+import { GROUP_FLIGHT_RULE, flightSell as sell } from "@/lib/flight-margin";
 import puppeteer, { type Page } from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
 
@@ -262,7 +262,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       price: sell(cached.price_eur), nonstop: cached.nonstop, url: cached.url,
       airline: cached.airline ?? null, departTime: cached.depart_time ?? null, arriveTime: cached.arrive_time ?? null,
-      checkedAt: cached.checked_at, cached: true,
+      checkedAt: cached.checked_at, cached: true, ...GROUP_FLIGHT_RULE,
     });
   }
 
@@ -273,7 +273,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       price: sell(cached.price_eur), nonstop: true, url: cached.url ?? null,
       airline: cached.airline ?? null, departTime: cached.depart_time ?? null, arriveTime: cached.arrive_time ?? null,
-      checkedAt: cached.checked_at, cached: true, stale: true,
+      checkedAt: cached.checked_at, cached: true, stale: true, ...GROUP_FLIGHT_RULE,
     }, FAILED_CACHE);
   };
   if (Date.now() < pausedUntil) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText, paused: true }, FAILED_CACHE);
@@ -305,7 +305,7 @@ export async function GET(req: NextRequest) {
     if (price === null || (!nonstop && !sure)) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText }, FAILED_CACHE);
     // a direct flight found: the CDN keeps this answer for 6 hours (per dates and airport),
     // so the next visitor gets it at once; a "no direct flight" isn't kept (the search can miss one)
-    return NextResponse.json({ price: sell(price), nonstop, url, airline, departTime, arriveTime, checkedAt, cached: false },
+    return NextResponse.json({ price: sell(price), nonstop, url, airline, departTime, arriveTime, checkedAt, cached: false, ...GROUP_FLIGHT_RULE },
       nonstop ? { headers: { "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600" } } : undefined);
   } catch (e) {
     console.error("flight-price scrape failed", e);

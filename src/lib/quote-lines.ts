@@ -3,6 +3,7 @@ import { stayBreakdown, matchingWeek, skiDaysFromNights, equipCost, type Pricing
 import { TRANSFER_PRICE, BAGGAGE_PRICE, TROLLEY_PRICE, PASS_AREA_LABEL, liftsOpenForStay, passTier, type PassArea } from "@/lib/deal-pricing";
 import type { QuoteExtras } from "@/lib/quote-extras";
 import type { DirectFlight } from "@/lib/flight-format";
+import { flightUnit, isGroupFlight } from "@/lib/flight-margin";
 
 // flat choices, the same numbers as the apartment page
 export const FLEXIBLE_EXTRA = 100; // per person
@@ -30,6 +31,8 @@ export type QuoteInputs = {
   service: string;
   /** the direct flight for the dates, when there is one */
   flight: DirectFlight | null;
+  /** false for a quote made before the group margin (lib/flight-margin) */
+  groupFlight?: boolean;
   /** the stored apartment total, used only when the apartment can't be priced again */
   fallbackAptTotal?: number;
 };
@@ -75,7 +78,9 @@ export function quoteLines(i: QuoteInputs) {
     lines.push({ key: "equipment", label: `ציוד סקי או סנובורד × ${x.equipment.qty}`, sub: `${skiDays} ימי גלישה · ${eur(unit)} לאדם`, amount: unit * x.equipment.qty });
   }
   if (x.flight && i.flight) {
-    lines.push({ key: "flight", label: `טיסה ישירה הלוך וחזור ל${i.flight.city} × ${x.flight.qty}`, sub: `${i.flight.airline ? `${i.flight.airline} · ` : ""}${eur(i.flight.price)} לאדם`, amount: i.flight.price * x.flight.qty });
+    const grouped = i.groupFlight !== false;
+    const unit = flightUnit(i.flight.price, x.flight.qty, grouped);
+    lines.push({ key: "flight", label: `טיסה ישירה הלוך וחזור ל${i.flight.city} × ${x.flight.qty}`, sub: `${i.flight.airline ? `${i.flight.airline} · ` : ""}${eur(unit)} לאדם${grouped && isGroupFlight(x.flight.qty) ? ", מחיר משוער" : ""}`, amount: unit * x.flight.qty });
     if (x.bag) lines.push({ key: "bag", label: `מזוודה לבטן × ${x.bag.qty}`, sub: `הלוך וחזור · ${eur(BAGGAGE_PRICE)} לאדם`, amount: BAGGAGE_PRICE * x.bag.qty });
     if (x.trolley) lines.push({ key: "trolley", label: `טרולי לתא הנוסעים × ${x.trolley.qty}`, sub: `הלוך וחזור · ${eur(TROLLEY_PRICE)} לאדם`, amount: TROLLEY_PRICE * x.trolley.qty });
   }

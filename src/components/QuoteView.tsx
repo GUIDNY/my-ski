@@ -775,7 +775,7 @@ export default function QuoteView({ q }: { q: QuoteData }) {
                 checked={flightEff}
                 // a flight comes with a checked bag per ticket (Idan, 5.11.2026); unticking "מזוודה לבטן" removes it
                 onToggle={v => { setFlightOn(v); if (v) { const n = Math.min(flightQty || guests, guests) || 1; setFlightQty(n); setBagOn(true); setBagQty(n); } }}
-                qty={flightQty} setQty={n => { setBagQty(b => (b === flightQty || b > n ? n : b)); setTrolleyQty(b => (b > n ? n : b)); setFlightQty(n); }} maxQty={guests} total={amountOf("flight")}
+                qty={flightQty} tickets={flightEff ? flightQty : Math.min(flightQty || guests, guests) || 1} setQty={n => { setBagQty(b => (b === flightQty || b > n ? n : b)); setTrolleyQty(b => (b > n ? n : b)); setFlightQty(n); }} maxQty={guests} total={amountOf("flight")}
                 bag={{ on: bagEff, unit: BAGGAGE_PRICE, qty: bagQty, setQty: setBagQty, total: amountOf("bag"), toggle: () => setBagOn(v => !v) }}
                 trolley={{ on: trolleyEff, unit: TROLLEY_PRICE, qty: trolleyQty, setQty: setTrolleyQty, total: amountOf("trolley"), toggle: () => { if (!trolleyOn) setTrolleyQty(q => Math.min(q, flightQty) || 1); setTrolleyOn(v => !v); } }} />
             </div>

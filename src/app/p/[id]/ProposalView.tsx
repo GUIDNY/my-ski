@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import CouponCorner from "@/components/CouponCorner";
 import { wrap, card, btn, h1, chip, Crumbs, Check } from "@/components/ui";
+import { GROUP_FLIGHT_NOTE, flightUnitAt, isGroupFlight } from "@/lib/flight-margin";
 import { PhotoGallery, Lightbox, mapLink } from "@/components/QuoteView";
 import { encodeChoices } from "@/lib/proposal-choices";
 import { heroOf } from "@/components/ProposalDocument";
@@ -144,7 +145,11 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
   const equipAdd = !hasEquip && h.included.includes("skipass" as never) ? equipCost(skiDays) * guests : 0;
   const baseTotal = table?.total ? money(table.total[table.total.length - 1]) : money(h.total || "0");
   const qtyOf = (l: (typeof lines)[number]) => (l.perHead ? Math.min(Math.max(qty[l.i] ?? l.baseQty, 1), guests) : l.baseQty);
-  const nowOf = (l: (typeof lines)[number]) => (off.includes(l.i) ? 0 : l.perHead ? l.unit * qtyOf(l) : l.amount);
+  // a flight ticket costs more from 3 people (lib/flight-margin)
+  const unitOf = (l: (typeof lines)[number]) => (l.kind === "flight" && l.perHead && data.groupFlight ? flightUnitAt(l.unit, l.baseQty, qtyOf(l)) : l.unit);
+  const nowOf = (l: (typeof lines)[number]) => (off.includes(l.i) ? 0 : l.perHead ? unitOf(l) * qtyOf(l) : l.amount);
+  const flightLine = lines.find(l => l.kind === "flight" && l.amount > 0 && !off.includes(l.i));
+  const groupFlight = !!data.groupFlight && !!flightLine?.perHead && isGroupFlight(qtyOf(flightLine));
   const equipNow = addEquip ? equipCost(skiDays) * Math.min(Math.max(equipQty, 1), guests) : 0;
   const total = baseTotal + lines.reduce((sum, l) => sum + nowOf(l) - l.amount, 0) + equipNow;
   const perPerson = total / guests;
@@ -154,7 +159,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
   // one person's share: the shared part (apartment, a private car, cancellation...) split equally,
   // plus the add-ons this person takes (when only some of the group take one, each pays their own)
   const mineItems = [
-    ...lines.filter(l => l.perHead && !off.includes(l.i) && qtyOf(l) > 0).map(l => ({ key: `l${l.i}`, label: KIND_LABEL[l.kind || ""] || l.label, unit: l.unit, qty: qtyOf(l) })),
+    ...lines.filter(l => l.perHead && !off.includes(l.i) && qtyOf(l) > 0).map(l => ({ key: `l${l.i}`, label: KIND_LABEL[l.kind || ""] || l.label, unit: unitOf(l), qty: qtyOf(l) })),
     ...(addEquip ? [{ key: "eq", label: "ציוד סקי", unit: equipCost(skiDays), qty: Math.min(Math.max(equipQty, 1), guests) }] : []),
   ];
   const sharedPer = (total - mineItems.reduce((sum, m) => sum + m.unit * m.qty, 0)) / guests;
@@ -207,7 +212,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
     try {
       const r = await fetch("/api/payplus/create-link", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Math.round(amount * 100) / 100, currency, foreign, name: (perHead ? who : forName) || undefined, ref: pdfHref ? undefined : `p:${id}`, description: `הצעה ${number || ""}${perHead ? ` · החלק של אדם אחד${myNote ? ` (${myNote})` : ""} · משלם: ${who}` : ""}${what}`.trim() }),
+        body: JSON.stringify({ amount: Math.round(amount * 100) / 100, currency, foreign, name: (perHead ? who : forName) || undefined, ref: pdfHref ? undefined : `p:${id}`, description: `הצעה ${number || ""}${perHead ? ` · החלק של אדם אחד${myNote ? ` (${myNote})` : ""} · משלם: ${who}` : ""}${what}${flightLine ? ` · כולל טיסה${groupFlight ? " (מחיר משוער)" : ""}` : ""}`.trim() }),
       });
       const j = await r.json();
       if (!r.ok || !j.url) throw new Error("no link");
@@ -261,7 +266,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
             <div className="flex items-center justify-between gap-4">
               <div className={`min-w-0 ${isOff ? "opacity-50" : ""}`}>
                 <p className={`text-[15px] md:text-[16px] font-bold text-ink ${isOff ? "line-through" : ""}`}>{l.label}{l.perHead ? ` × ${q}` : ""}</p>
-                <p className="text-[13px] md:text-[14px] text-muted mt-0.5">{l.perHead ? `${eur(l.unit)} לאדם` : l.sub}</p>
+                <p className="text-[13px] md:text-[14px] text-muted mt-0.5">{l.perHead ? `${eur(unitOf(l))} לאדם${l === flightLine && groupFlight ? ", מחיר משוער" : ""}` : l.sub}</p>
                 {l.perHead && !isOff && (
                   <button type="button" onClick={() => setOpenRow(open ? null : l.i)} aria-expanded={open}
                     className="mt-1 inline-flex items-center gap-1 min-h-[32px] text-[13px] font-bold text-accent">
@@ -271,7 +276,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
                 )}
               </div>
               <div className="flex items-center gap-3 shrink-0">
-                <span className={`text-[15px] md:text-[16px] font-bold tabular-nums ${isOff ? "text-muted line-through" : "text-ink"}`}>{l.perHead ? eur(l.unit * q) : l.shown}</span>
+                <span className={`text-[15px] md:text-[16px] font-bold tabular-nums ${isOff ? "text-muted line-through" : "text-ink"}`}>{l.perHead ? eur(unitOf(l) * q) : l.shown}</span>
                 {l.kind && l.kind !== "flight" && l.kind !== "bag" && <Switch on={!isOff} onClick={() => toggle(l.i)} label={`${KIND_LABEL[l.kind]}: ${isOff ? "להחזיר" : "להוריד"}`} />}
               </div>
             </div>
@@ -314,6 +319,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
         ))}
       </ul>
       {changed && <p className="text-[13px] text-accent font-bold">המחיר עודכן לפי מה שבחרתם</p>}
+      {groupFlight && <p className="text-[14px] text-body leading-relaxed">{GROUP_FLIGHT_NOTE}</p>}
       {guests > 1 && uneven && (
         <div className="rounded-2xl bg-soft p-4 flex flex-col gap-2.5">
           <p className="text-[15px] font-bold text-ink">משלמים כל אחד לחוד? מה יש לך:</p>

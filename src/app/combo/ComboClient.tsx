@@ -13,6 +13,7 @@ import type { TransferOption } from "@/lib/transfer-options";
 import FlightAddOn from "@/components/FlightAddOn";
 import ManualFlight from "@/components/ManualFlight";
 import { useDirectFlight, useReturnLeg, time24 } from "@/lib/useFlightPrice";
+import { flightUnit, isGroupFlight } from "@/lib/flight-margin";
 import { BAGGAGE_PRICE, TROLLEY_PRICE, LIFT_DATES, PASS_AREA_LABEL, liftsOpenForStay, packagePassArea, passTier, shortDate, type PassArea } from "@/lib/deal-pricing";
 import FlightDetailsModal, { EMPTY_FLIGHT, flightToString, flightFilled, type Flight } from "@/components/FlightDetailsModal";
 import { buildWaHref } from "@/lib/whatsapp";
@@ -225,7 +226,7 @@ function ComboInner() {
   const skiTier = tierFor(skiArea);
   const skiOn = skiPass && passOpen(skiArea) && !!skiTier;
   const skiTotal = skiOn && skiTier ? skiTier.price * skiQty : 0;
-  const bookFlightTotal = flightOn && directFlight ? directFlight.price * bookFlightQty : 0;
+  const bookFlightTotal = flightOn && directFlight ? flightUnit(directFlight.price, bookFlightQty) * bookFlightQty : 0;
   const baggageTotal = bagOn ? BAGGAGE_PRICE * baggageQty : 0;
   const trolleyTotal = trolleyOn ? TROLLEY_PRICE * trolleyQty : 0;
   const total = totalA + totalB + skiTotal + trTotal + equipTotal + bookFlightTotal + baggageTotal + trolleyTotal + flexExtra + noCancelDiscount + aiDiscount;
@@ -236,7 +237,7 @@ function ComboInner() {
         `טיסה ישירה הלוך וחזור TLV⇄${directFlight.airport}${directFlight.airline ? ` (${directFlight.airline})` : ""}`,
         legText("הלוך", checkin, directFlight.departTime, directFlight.arriveTime),
         legText("חזור", checkout, returnLeg.leg?.departTime ?? null, returnLeg.leg?.arriveTime ?? null),
-        `€${directFlight.price} לאדם × ${bookFlightQty}`,
+        `€${flightUnit(directFlight.price, bookFlightQty)} לאדם × ${bookFlightQty}${isGroupFlight(bookFlightQty) ? " (מחיר משוער)" : ""}`,
         bagOn ? `מזוודה €${BAGGAGE_PRICE} × ${baggageQty}` : null,
         trolleyOn ? `טרולי €${TROLLEY_PRICE} × ${trolleyQty}` : null,
       ].filter(Boolean).join(" · ")
@@ -373,7 +374,7 @@ function ComboInner() {
               <FlightAddOn state={direct} ret={returnLeg} checkin={checkin} checkout={checkout}
                 checked={flightOn}
                 onToggle={v => { setBookFlight(v); if (v) { setBookFlightQty(guests || 1); setBaggage(true); setBaggageQty(guests || 1); } }}
-                qty={bookFlightQty} setQty={n => { setBaggageQty(b => (b === bookFlightQty || b > n ? n : b)); setTrolleyQty(b => (b > n ? n : b)); setBookFlightQty(n); }} maxQty={maxGuests} total={bookFlightTotal}
+                qty={bookFlightQty} tickets={flightOn ? bookFlightQty : guests || 1} setQty={n => { setBaggageQty(b => (b === bookFlightQty || b > n ? n : b)); setTrolleyQty(b => (b > n ? n : b)); setBookFlightQty(n); }} maxQty={maxGuests} total={bookFlightTotal}
                 bag={{ on: bagOn, unit: BAGGAGE_PRICE, qty: baggageQty, setQty: setBaggageQty, total: baggageTotal,
                   toggle: () => { const v = !baggage; setBaggage(v); if (v) setBaggageQty(Math.min(baggageQty || guests, guests) || 1); } }}
                 trolley={{ on: trolleyOn, unit: TROLLEY_PRICE, qty: trolleyQty, setQty: setTrolleyQty, total: trolleyTotal,
