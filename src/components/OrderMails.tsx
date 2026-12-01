@@ -60,7 +60,7 @@ export default function OrderMails({ orderId, mails, reload }: { orderId: string
           <div key={`${m.kind}${i}`} className={`py-0.5 ${m.state === "sent" ? "text-emerald-700 font-bold" : bad ? "text-amber-800" : "text-gray-600"}`}>
             {m.state === "sent" && <>✓ {SENT[m.kind]}{m.at ? ` · ${when(m.at)}` : ""}{m.to ? <span dir="ltr"> · {hide(m.to)}</span> : null}</>}
             {m.state === "sending" && <>{NAME[m.kind]}: בשליחה, מחכים לאישור</>}
-            {m.state === "waiting" && <>{NAME[m.kind]}: {m.due && !m.late ? `תישלח ב-${when(m.due)}` : "תישלח ברבע השעה הקרובה"}{m.noTime ? " (חסרה שעת המראה, אז חישבנו לפי 12:00)" : ""}</>}
+            {m.state === "waiting" && <>{NAME[m.kind]}: {m.due && !m.late ? `תישלח ב-${when(m.due)}` : "תישלח בדקות הקרובות"}{m.noTime ? " (חסרה שעת המראה, אז חישבנו לפי 12:00)" : ""}</>}
             {m.state === "blocked" && <><b>{NAME[m.kind]} לא תישלח:</b> {missing(m)}{m.due ? ` · ${!m.late ? "מועד השליחה" : "הייתה אמורה להישלח"}: ${when(m.due)}` : ""}</>}
             {m.state === "failed" && <><b>{NAME[m.kind]} לא נשלחה.</b> {m.gaveUp || !m.canResend ? "צריך לבדוק את המייל של הלקוח" : "ננסה שוב אוטומטית"}</>}
             {m.state === "unknown" && <><b>{NAME[m.kind]}: אין אישור שנשלחה.</b> לפני ששולחים שוב, כדאי לבדוק בתיקיית הנשלחו ב-Gmail</>}
