@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/api-auth";
 import { chatAdmin } from "@/lib/helper-chat";
 import { createServerClient } from "@/lib/supabase-server";
 import { readSellerConfig } from "@/lib/seller-store";
-import { isTrashed, MANUAL_LEAD, manualPost, manualRows, manualThread, trashPost, type LeadRow } from "@/lib/seller-leads";
+import { isTrashed, MANUAL_LEAD, manualPost, manualRows, manualThread, trashMany, trashPost, type LeadRow } from "@/lib/seller-leads";
 
 /*
  * Admin leads & chats (/admin/chats): every lead from the site chat and WhatsApp
@@ -61,6 +61,13 @@ export async function POST(req: NextRequest) {
   const denied = await requireAdmin(req);
   if (denied) return denied;
   const b = await req.json().catch(() => ({}));
+  // several leads at once ("בחירה" in the list)
+  if (Array.isArray(b.leads)) {
+    const ids = b.leads.map(String);
+    if ((b.action !== "trash" && b.action !== "restore") || !ids.length || ids.length > 500 || !ids.every((x: string) => LEAD.test(x))) return NextResponse.json({ ok: false }, { status: 400 });
+    const r = await trashMany(createServerClient(), ids, b.action, { isAdmin: true, email: "" });
+    return NextResponse.json(r, { status: r.ok ? 200 : 502 });
+  }
   const action = ["send", "release", "status", "trash", "restore", "purge"].includes(b.action) ? b.action : "";
   const lead = String(b.lead || (b.sessionId ? `web_${b.sessionId}` : ""));
   if (!action || !LEAD.test(lead)) return NextResponse.json({ ok: false }, { status: 400 });

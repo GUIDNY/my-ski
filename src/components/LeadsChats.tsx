@@ -69,6 +69,14 @@ function parseQuote(q: string) {
   return { people, checkin: dates?.[1], checkout: dates?.[2], nights: dates?.[3], apts, total, pp, flights };
 }
 
+function PickBox({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden className={`w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center ${on ? "bg-blue-600 border-blue-600 text-white" : "bg-white border-gray-300"}`}>
+      {on && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>}
+    </span>
+  );
+}
+
 /**
  * api: /api/admin/chats (Idan) or /api/seller/chats (a seller: the same leads and
  * actions; what he writes makes the lead his). A link like ?lead=<id> opens that lead.
@@ -89,6 +97,11 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
   // the trash: leads moved there are out of the list (a customer who writes again comes back by himself)
   const [trashView, setTrashView] = useState(false);
   const [trashCount, setTrashCount] = useState(0);
+  // "בחירה": mark several leads and move them to the trash (or back) together
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [pickInfo, setPickInfo] = useState("");
+  const stopPicking = () => { setPicking(false); setPicked(new Set()); setPickInfo(""); };
   // phones: an open lead takes the whole screen (like WhatsApp); its details open as a sheet
   const [info2, setInfo2] = useState(false);
   useEffect(() => {
@@ -198,6 +211,14 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
     (!team || whose === "all" || (whose === "mine" ? !!l.owner : !l.owner)) &&
     (!q || [l.name, l.phone, l.lastMessage, l.note, l.lastQuote].some(v => (v || "").toLowerCase().includes(q.toLowerCase()))));
 
+  // only leads on the screen right now: one hidden by a filter or the search is never moved
+  const pickedShown = shown.filter(l => picked.has(l.lead)).map(l => l.lead);
+  const allPicked = shown.length > 0 && pickedShown.length === shown.length;
+  const togglePick = (lead: string) => {
+    setPickInfo("");
+    setPicked(p => { const n = new Set(p); if (!n.delete(lead)) n.add(lead); return n; });
+  };
+
   const post = async (body: Record<string, unknown>) => {
     setBusy(true);
     const r = await authFetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -247,6 +268,20 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
     setSel(null); setThread(null);
     loadList();
   };
+  const movePicked = async () => {
+    const ids = pickedShown;
+    if (!ids.length || busy) return;
+    const n = ids.length === 1 ? "ליד אחד" : `${ids.length} לידים`;
+    if (!trashView && !confirm(`להעביר ${n} לפח? אפשר לשחזר מהפח. לקוח שיכתוב שוב יחזור לרשימה לבד.`)) return;
+    const { ok, j } = await post({ action: trashView ? "restore" : "trash", leads: ids }).catch(() => { setBusy(false); return { ok: false, j: null }; });
+    if (!ok) { setPickInfo("לא הצליח, נסה שוב"); return; }
+    if (sel && ids.includes(sel)) { setSel(null); setThread(null); }
+    stopPicking();
+    const done = Number(j?.count) || 0;
+    const doneText = done === 1 ? "ליד אחד" : `${done} לידים`;
+    setPickInfo(trashView ? `${doneText} חזרו לרשימה`.replace("אחד חזרו", "אחד חזר") : `${doneText} הועברו לפח`.replace("אחד הועברו", "אחד הועבר"));
+    await loadList();
+  };
   const release = async () => { if (!cur) return; await post({ action: "release", lead: cur.lead }); loadThread(cur.lead); loadList(); };
   const setStatus = async (status: string) => { if (!cur) return; await post({ action: "status", lead: cur.lead, status }); loadList(); };
   const saveNote = async () => { if (!cur || note === (cur.note || "")) return; await post({ action: "status", lead: cur.lead, note }); setInfo("ההערה נשמרה"); loadList(); };
@@ -263,7 +298,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
         </div>
         <div className="flex items-center gap-3">
           <button type="button" onClick={loadList} aria-label="רענון" className="w-10 h-10 md:w-auto md:h-auto flex items-center justify-center rounded-xl border border-gray-200 md:border-0 bg-white md:bg-transparent text-blue-600 text-sm font-bold hover:underline"><span className="md:hidden text-lg leading-none">↻</span><span className="hidden md:inline">רענון</span></button>
-          <button type="button" onClick={() => { setTrashView(v => !v); setSel(null); setThread(null); setLeads(null); setStage("all"); }}
+          <button type="button" onClick={() => { stopPicking(); setTrashView(v => !v); setSel(null); setThread(null); setLeads(null); setStage("all"); }}
             aria-label="פח" className={`h-10 px-3 flex items-center gap-1.5 rounded-xl border text-sm font-bold whitespace-nowrap ${trashView ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200"}`}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0-1 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 6" /></svg>
             <span className="hidden md:inline">פח</span>{trashCount > 0 && <span className="tabular-nums">{trashCount}</span>}
@@ -292,7 +327,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
       {trashView && (
         <div className="rounded-2xl border border-gray-300 bg-gray-100 p-3 mb-4 flex items-center justify-between gap-3 text-sm">
           <span className="text-gray-700"><b>הפח</b> · לידים שהועברו לפח. לקוח שכותב שוב חוזר לרשימה לבד.</span>
-          <button type="button" onClick={() => { setTrashView(false); setSel(null); setThread(null); setLeads(null); }} className="shrink-0 font-bold text-blue-600">חזרה לרשימה</button>
+          <button type="button" onClick={() => { stopPicking(); setTrashView(false); setSel(null); setThread(null); setLeads(null); }} className="shrink-0 font-bold text-blue-600">חזרה לרשימה</button>
         </div>
       )}
       {/* ── numbers ── */}
@@ -344,13 +379,42 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
 
       <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4 lg:h-[calc(100dvh-330px)] lg:min-h-[560px]">
         {/* ── list ── */}
-        <div className={`rounded-2xl border border-gray-200 bg-white overflow-y-auto ${sel ? "hidden lg:block" : ""}`}>
+        <div className={`rounded-2xl border border-gray-200 bg-white max-lg:overflow-clip lg:overflow-y-auto ${sel ? "hidden lg:block" : ""}`}>
+          {shown.length > 0 || pickInfo ? (
+            <div className="sticky top-14 lg:top-0 z-20 bg-white border-b border-gray-200 px-3 py-2 min-h-[56px] flex items-center justify-between gap-2">
+              {picking ? (
+                <>
+                  <button type="button" role="checkbox" aria-checked={allPicked ? true : pickedShown.length ? "mixed" : false}
+                    onClick={() => { setPickInfo(""); setPicked(allPicked ? new Set() : new Set(shown.map(l => l.lead))); }}
+                    className="flex items-center gap-2 h-10 px-1 text-sm font-bold text-gray-800 whitespace-nowrap">
+                    <PickBox on={allPicked} />הכל<span className="text-gray-500 font-normal tabular-nums">{pickedShown.length}/{shown.length}</span>
+                  </button>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={stopPicking} disabled={busy} className="h-10 px-2.5 text-sm font-bold text-gray-600 disabled:opacity-50">ביטול</button>
+                    <button type="button" onClick={movePicked} disabled={busy || !pickedShown.length}
+                      className={`h-10 px-3.5 flex items-center gap-1.5 rounded-xl text-white text-sm font-bold whitespace-nowrap disabled:opacity-40 ${trashView ? "bg-gray-900" : "bg-red-600"}`}>
+                      {!trashView && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0-1 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 6" /></svg>}
+                      {busy ? "רגע…" : trashView ? "שחזור" : "לפח"}{!busy && pickedShown.length > 0 && <span className="tabular-nums">({pickedShown.length})</span>}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span role="status" className="text-sm text-gray-500 px-1">{pickInfo || `${shown.length} ברשימה`}</span>
+                  {shown.length > 0 && <button type="button" onClick={() => { setPickInfo(""); setPicking(true); }} className="h-10 px-3 rounded-xl border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50">בחירה</button>}
+                </>
+              )}
+            </div>
+          ) : null}
+          {picking && pickInfo && <p role="alert" className="px-4 py-2 text-sm font-bold text-red-600">{pickInfo}</p>}
           {leads === null ? <p className="p-4 text-sm text-gray-500">טוען…</p> : shown.length === 0 ? <p className="p-4 text-sm text-gray-500">{trashView ? "הפח ריק." : team && !(leads ?? []).length ? "אין כרגע לידים שלך או לידים פנויים. כשייכנס ליד חדש הוא יופיע כאן ותקבל הודעה בטלגרם." : "אין לידים כאן."}</p> : shown.map(l => {
             const st = stageInfo(stageOf(l));
             const qq = parseQuote(l.lastQuote);
             return (
-              <button key={l.lead} type="button" onClick={() => open(l)}
-                className={`w-full text-right px-4 py-3.5 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 active:bg-gray-100 ${sel === l.lead ? "bg-blue-50" : ""}`}>
+              <button key={l.lead} type="button" onClick={() => picking ? togglePick(l.lead) : open(l)}
+                {...(picking ? { role: "checkbox", "aria-checked": picked.has(l.lead) } : {})}
+                className={`relative w-full text-right py-3.5 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 active:bg-gray-100 ${picking ? "pr-12 pl-4" : "px-4"} ${(picking ? picked.has(l.lead) : sel === l.lead) ? "bg-blue-50" : ""}`}>
+                {picking && <span className="absolute right-4 top-4"><PickBox on={picked.has(l.lead)} /></span>}
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 min-w-0">
                     <span className={`shrink-0 w-2 h-2 rounded-full ${st.dot}`} />

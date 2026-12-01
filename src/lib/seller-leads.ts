@@ -1,6 +1,6 @@
 import { chatAdmin } from "@/lib/helper-chat";
 import { phoneDigits } from "@/lib/sellers";
-import { sellerData, sellersOf, type SellerConfig } from "@/lib/seller-store";
+import { readSellerConfig, sellerData, sellersOf, updateSellerConfig, type SellerConfig } from "@/lib/seller-store";
 import { randomBytes } from "node:crypto";
 
 /*
@@ -152,4 +152,32 @@ export async function trashPost(db: import("@supabase/supabase-js").SupabaseClie
     else return false;
   });
   return { ok: true };
+}
+
+/**
+ * trash / restore several leads in ONE save (one at a time they'd overwrite each other, and
+ * push the older settings out of the kept rows). A seller's list skips another seller's leads.
+ */
+export async function trashMany(db: import("@supabase/supabase-js").SupabaseClient, ids: string[], action: "trash" | "restore", who: { isAdmin: boolean; email: string }): Promise<{ ok: boolean; count?: number; error?: string }> {
+  // who owns what is only needed for a seller
+  const leads = who.isAdmin ? [] : await allLeads(await readSellerConfig(db));
+  if (!leads) return { ok: false, error: "n8n did not answer" };
+  const byId = new Map(leads.map(l => [l.lead, l]));
+  let count = 0;
+  await updateSellerConfig(db, cfg => {
+    const at = new Date().toISOString();
+    for (const lead of new Set(ids)) {
+      if (!who.isAdmin) {
+        const l = byId.get(lead);
+        const owner = l ? leadOwner(cfg, l).seller : "unknown";
+        if (owner && owner !== who.email) continue;
+      }
+      if (action === "trash") cfg.trash[lead] = { by: who.email || "admin", at };
+      else if (cfg.trash[lead]) delete cfg.trash[lead];
+      else continue;
+      count++;
+    }
+    return count > 0;
+  });
+  return { ok: true, count };
 }

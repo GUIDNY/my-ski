@@ -4,7 +4,7 @@ import { chatAdmin } from "@/lib/helper-chat";
 import { createServerClient } from "@/lib/supabase-server";
 import { phoneDigits } from "@/lib/sellers";
 import { readSellerConfig, recordTouch, updateSellerConfig } from "@/lib/seller-store";
-import { allLeads, isTrashed, leadList, leadOwner, MANUAL_LEAD, manualPost, manualThread, trashPost } from "@/lib/seller-leads";
+import { allLeads, isTrashed, leadList, leadOwner, MANUAL_LEAD, manualPost, manualThread, trashMany, trashPost } from "@/lib/seller-leads";
 
 /*
  * The seller's leads & chats (/seller/chats): the same screen and actions as
@@ -65,6 +65,13 @@ export async function POST(req: NextRequest) {
   const access = await sellerAccess(req);
   if (access instanceof NextResponse) return access;
   const b = await req.json().catch(() => ({}));
+  // several leads at once ("בחירה" in the list)
+  if (Array.isArray(b.leads)) {
+    const ids = b.leads.map(String);
+    if ((b.action !== "trash" && b.action !== "restore") || !ids.length || ids.length > 500 || !ids.every((x: string) => LEAD.test(x))) return NextResponse.json({ ok: false }, { status: 400 });
+    const r = await trashMany(createServerClient(), ids, b.action, { isAdmin: access.isAdmin, email: access.seller?.email ?? "" });
+    return NextResponse.json(r, { status: r.ok ? 200 : 502 });
+  }
   const action = ["send", "release", "status", "claim", "unclaim", "trash", "restore", "purge"].includes(b.action) ? b.action : "";
   const lead = String(b.lead || "");
   if (!action || !LEAD.test(lead)) return NextResponse.json({ ok: false }, { status: 400 });
