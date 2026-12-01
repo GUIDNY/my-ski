@@ -330,8 +330,8 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
           <button type="button" onClick={() => { stopPicking(); setTrashView(false); setSel(null); setThread(null); setLeads(null); }} className="shrink-0 font-bold text-blue-600">חזרה לרשימה</button>
         </div>
       )}
-      {/* ── numbers ── */}
-      <div className="flex md:grid md:grid-cols-3 xl:grid-cols-6 gap-2 md:gap-3 mb-4 md:mb-5 overflow-x-auto snap-x -mx-4 px-4 md:mx-0 md:px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* ── numbers (Idan's screen; a seller's home has its own, so his list starts with the leads) ── */}
+      {!team && <div className="flex md:grid md:grid-cols-3 xl:grid-cols-6 gap-2 md:gap-3 mb-4 md:mb-5 overflow-x-auto snap-x -mx-4 px-4 md:mx-0 md:px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {[
           { k: "לידים", v: String(stats.total), s: `${stats.month} ב-30 יום · ${stats.today} היום` },
           { k: "קיבלו הצעה", v: String(stats.quoted), s: stats.total ? `${Math.round((stats.quoted / stats.total) * 100)}% מהלידים` : "" },
@@ -346,7 +346,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
             {c.s && <div className="text-[11px] md:text-xs text-gray-500 mt-0.5 whitespace-nowrap md:whitespace-normal">{c.s}</div>}
           </div>
         ))}
-      </div>
+      </div>}
 
       {/* ── funnel / filters ── */}
       <div className="flex md:flex-wrap items-center gap-2 mb-2 md:mb-3 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
