@@ -2,7 +2,7 @@
  * Flight check-in in the personal area. Idan enters the airline, the airline's
  * booking code (PNR) and the flight times in the admin (orders.ops.x_flight);
  * the guest gets a button to the airline's check-in page with the code to copy,
- * and an email 24 hours before each flight (cron /api/cron/flight-checkin).
+ * and an email 24 hours before each flight (cron /api/cron/guest-emails).
  */
 /** time = takeoff (out: Israel time, return: Geneva/Lyon time); arr = landing in Geneva/Lyon on the way out */
 export type FlightLeg = { date: string; time: string; no: string; arr?: string; airport?: string };

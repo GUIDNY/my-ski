@@ -1,5 +1,6 @@
 "use client";
 import EmailCustomer from "@/components/EmailCustomer";
+import OrderMails, { type OrderMail } from "@/components/OrderMails";
 import OrderTransfer, { transferButton, type OrderTransferRow } from "@/components/OrderTransfer";
 import { useCallback, useEffect, useState } from "react";
 import type { Order, Apartment } from "@/types";
@@ -23,7 +24,7 @@ const EMPTY_NEW_ORDER = {
   apartment_id: "", extra_apartment_id: "", checkin: "", checkout: "", guests: 2, total_eur: 0,
   customer_name: "", customer_email: "", customer_phone: "", status: "approved" as "approved" | "hold",
   ski_pass: false, transfer: false, equipment: false, transfer_details: "",
-  pass3v: false, flight: false, flight_details: "", flight_price: 0,
+  pass3v: false, flight: false, own_flight: false, flight_details: "", flight_price: 0,
   stay_address: "", stay_ref: "", stay_notes: "",
   fl_airline: "", fl_pnr: "", fl_url: "", fl_out_date: "", fl_out_time: "", fl_out_no: "", fl_ret_date: "", fl_ret_time: "", fl_ret_no: "",
   fl_out_arr: "", fl_out_airport: "", fl_ret_airport: "",
@@ -148,7 +149,7 @@ export default function OrdersAdmin() {
       status: (o.status === "hold" ? "hold" : "approved"),
       ski_pass: !!o.ski_pass, transfer: !!o.transfer, equipment: !!o.equipment, transfer_details: o.transfer_details || "",
       lang: (["he", "en", "fr"].includes(String(o.ops?.x_lang)) ? String(o.ops?.x_lang) : "") as "" | "he" | "en" | "fr",
-      pass3v: !!(o.ops && o.ops.x_pass3v), flight: !!o.flight, flight_details: o.flight_details || "", flight_price: Number(o.flight_price) || 0,
+      pass3v: !!(o.ops && o.ops.x_pass3v), flight: !!o.flight, own_flight: !o.flight && !!cleanFlight(o.ops && o.ops.x_flight), flight_details: o.flight_details || "", flight_price: Number(o.flight_price) || 0,
       ...(() => { const st = (o.ops && typeof o.ops.x_stay === "object" && o.ops.x_stay ? o.ops.x_stay : {}) as Record<string, string>;
         return { stay_address: st.address || "", stay_ref: st.ref || "", stay_notes: st.notes || "" }; })(),
       ...(() => { const fl = cleanFlight(o.ops && o.ops.x_flight);
@@ -178,8 +179,17 @@ export default function OrdersAdmin() {
     setTransferOf(Object.fromEntries(live.map(t => [t.order_id, t])));
   }, []);
 
+  // the automatic emails of each order (apartment check-in, flight check-in)
+  const [mailsOf, setMailsOf] = useState<Record<string, OrderMail[]>>({});
+  const loadMails = useCallback(async () => {
+    const r = await authFetch("/api/admin/guest-emails").catch(() => null);
+    const j = r?.ok ? await r.json().catch(() => null) : null;
+    if (j) setMailsOf(j);
+  }, []);
+
   const load = async () => {
     setLoading(true);
+    void loadMails();
     const r = await authFetch("/api/orders");
     { const j = await r.json().catch(() => null); setOrders(Array.isArray(j) ? j : []); } // a 401 (logged out) is not a list
     setToday(new Date().toISOString().slice(0, 10));
@@ -217,7 +227,7 @@ export default function OrdersAdmin() {
         // arrival details for the guest: shown in the personal area after the online check-in
         x_stay: { address: newOrder.stay_address.trim(), ref: newOrder.stay_ref.trim(), notes: newOrder.stay_notes.trim() },
         // flight check-in in the personal area + the email 24 hours before (reminders already sent are kept)
-        x_flight: newOrder.flight ? {
+        x_flight: newOrder.flight || newOrder.own_flight ? {
           ...(cleanFlight(editingOrder && editingOrder.ops && editingOrder.ops.x_flight) || {}),
           airline: newOrder.fl_airline, pnr: newOrder.fl_pnr.trim().toUpperCase(), url: newOrder.fl_url.trim(),
           out: { date: newOrder.fl_out_date, time: newOrder.fl_out_time, no: newOrder.fl_out_no.trim(), arr: newOrder.fl_out_arr, airport: newOrder.fl_out_airport },
@@ -688,6 +698,12 @@ export default function OrdersAdmin() {
                   <input type="checkbox" checked={newOrder.flight} onChange={e => setNewOrder(v => ({ ...v, flight: e.target.checked }))} className="w-4 h-4 rounded accent-sky-600" />
                   ✈️ טיסה
                 </label>
+                {!newOrder.flight && (
+                  <label className="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer mt-2">
+                    <input type="checkbox" checked={newOrder.own_flight} onChange={e => setNewOrder(v => ({ ...v, own_flight: e.target.checked }))} className="w-4 h-4 rounded accent-sky-600" />
+                    הלקוח הזמין טיסה לבד (רק תזכורת צ׳ק-אין)
+                  </label>
+                )}
                 {newOrder.ski_pass && (
                   <div className="flex gap-2 mt-2">
                     {[{ v: false, l: "סקי פס ואל טורנס" }, { v: true, l: "סקי פס מורחב: שלושת העמקים" }].map(x => (
@@ -704,7 +720,7 @@ export default function OrdersAdmin() {
                       className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
                 )}
-                {newOrder.flight && (
+                {(newOrder.flight || newOrder.own_flight) && (
                   <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-3 mt-2 space-y-2">
                     <label className="text-xs font-bold text-sky-800 block">צ׳ק-אין לטיסה באזור האישי (+ מייל ללקוח 24 שעות לפני כל טיסה)</label>
                     <div className="grid grid-cols-2 gap-2">
@@ -741,7 +757,7 @@ export default function OrdersAdmin() {
               </div>
 
               <div className="rounded-xl border border-gray-200 p-3 space-y-2">
-                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block">פרטי הגעה לצ׳ק-אין (הלקוח רואה אחרי שעשה צ׳ק-אין לדירה)</label>
+                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block">פרטי הגעה לצ׳ק-אין (נשלחים במייל 48 שעות לפני, ומופיעים באזור האישי אחרי צ׳ק-אין לדירה)</label>
                 <input placeholder="כתובת הדירה" value={newOrder.stay_address} onChange={e => setNewOrder(v => ({ ...v, stay_address: e.target.value }))}
                   className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 <input placeholder="קוד / מספר הזמנה לקבלה" dir="ltr" value={newOrder.stay_ref} onChange={e => setNewOrder(v => ({ ...v, stay_ref: e.target.value }))}
@@ -922,6 +938,8 @@ export default function OrdersAdmin() {
                     </div>
                   );
                 })()}
+
+                <OrderMails orderId={o.id} mails={mailsOf[o.id]} reload={async () => { await load(); await loadMails(); }} />
 
                 {/* checklist toggle */}
                 {(o.status === "hold" || o.status === "approved") && (

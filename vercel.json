@@ -18,7 +18,7 @@
       "schedule": "40 5 * * *"
     },
     {
-      "path": "/api/cron/flight-checkin",
+      "path": "/api/cron/guest-emails",
       "schedule": "0 7 * * *"
     },
     {

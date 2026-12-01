@@ -1,0 +1,84 @@
+import { randomBytes } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { buildMail, isDue, plannedMails, type AptInfo, type Entry, type MailKind, type MailOrder, type MailState, type PlannedMail } from "./guest-emails";
+
+/*
+ * Sends the automatic emails. One row per email in order_emails (unique: kind + ref + address),
+ * so a second run never sends it again:
+ *   sending → n8n was told, it hasn't taken the email yet (safe to try again)
+ *   taken   → n8n took it and is sending it with Gmail (not tried again by itself: it may have gone out)
+ *   sent    → Gmail confirmed it (the only state shown as "נשלחה")
+ *   failed  → Gmail refused it: tried again on the next runs
+ * n8n gets only the row's id and a one-time token, and takes the email itself from
+ * /api/guest-emails/[id]: a stranger who finds the webhook can't send anything through it.
+ */
+const HOOK = "https://n8n.skisharebook.com/webhook/skishare-guest-email";
+const COLS = "id, code, status, apartment_id, extra_apartment_id, checkin, checkout, flight, customer_name, customer_email, customer_phone, ops";
+export const STUCK_MS = 10 * 60_000;
+export const MAX_TRIES = 8;
+
+export type MailRow = { id: string; order_id: string; kind: MailKind; ref: string; to_email: string; state: MailState; attempts: number; error: string | null; updated_at: string; sent_at: string | null };
+export type OrderMails = { order: MailOrder; mails: PlannedMail[] };
+
+export const rowKey = (m: { kind: string; ref: string; to_email: string }) => `${m.kind}~${m.ref}~${m.to_email}`;
+
+/** the orders that aren't over, the emails each one should get, and the emails there already are */
+export async function loadMails(db: SupabaseClient, orderId?: string) {
+  const from = new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10);
+  let q = db.from("orders").select(COLS).in("status", ["approved", "hold"]).gte("checkout", from);
+  if (orderId) q = q.eq("id", orderId);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  const orders = (data ?? []) as unknown as MailOrder[];
+  const ids = [...new Set(orders.flatMap(o => [o.apartment_id, o.extra_apartment_id]).filter(Boolean))] as string[];
+  const none = Promise.resolve({ data: [], error: null });
+  const [a, e, r] = await Promise.all([
+    ids.length ? db.from("apartments").select("id, name, source").in("id", ids) : none,
+    ids.length ? db.from("apartment_entry").select("*").in("apartment_id", ids) : none,
+    db.from("order_emails").select("id, order_id, kind, ref, to_email, state, attempts, error, updated_at, sent_at").gte("created_at", new Date(Date.now() - 120 * 86400_000).toISOString()),
+  ]);
+  // never go on without them: a missing entry row would turn a key box into "the apartment is open"
+  for (const x of [a, e, r]) if (x.error) throw new Error(x.error.message);
+  const apts = new Map(((a.data ?? []) as AptInfo[]).map(x => [x.id, x]));
+  const entries = new Map(((e.data ?? []) as Entry[]).map(x => [x.apartment_id, x]));
+  const rows = new Map(((r.data ?? []) as MailRow[]).map(x => [rowKey(x), x]));
+  return { list: orders.map(o => ({ order: o, mails: plannedMails(o, apts, entries) })) as OrderMails[], apts, entries, rows };
+}
+
+/** tells n8n that an email is waiting; it takes it and reports back by itself */
+export async function callMailHook(id: string, token: string): Promise<boolean> {
+  try {
+    const r = await fetch(HOOK, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, token }), signal: AbortSignal.timeout(10_000) });
+    return r.ok;
+  } catch { return false; }
+}
+
+/** sends what is due now (only one order's, when given). force: an email the admin asked to send again */
+export async function sendDueMails(db: SupabaseClient, opts: { orderId?: string; force?: MailKind } = {}) {
+  const { list, apts, entries, rows } = await loadMails(db, opts.orderId);
+  const now = Date.now();
+  let started = 0;
+  for (const { order, mails } of list) for (const m of mails) {
+    if (!isDue(m, now)) continue;
+    const token = randomBytes(24).toString("hex");
+    const row = rows.get(rowKey({ ...m, to_email: m.to }));
+    const fresh = { state: "sending", token, ...buildMail(m.kind, order, apts, entries), error: null, updated_at: new Date().toISOString() };
+    let id: string | null = null;
+    if (!row) {
+      // two runs at once: the unique key lets only one of them in
+      const { data } = await db.from("order_emails").insert({ order_id: order.id, kind: m.kind, ref: m.ref, to_email: m.to, ...fresh }).select("id").maybeSingle();
+      id = data?.id ?? null;
+    } else {
+      const stuck = now - Date.parse(row.updated_at) > STUCK_MS;
+      const again = (row.state === "failed" && (row.attempts < MAX_TRIES || opts.force === m.kind))
+        || (row.state === "sending" && stuck)
+        || (row.state === "taken" && stuck && opts.force === m.kind);
+      if (!again) continue;
+      const { data } = await db.from("order_emails").update({ ...fresh, attempts: row.attempts + 1 })
+        .eq("id", row.id).eq("state", row.state).eq("updated_at", row.updated_at).select("id").maybeSingle();
+      id = data?.id ?? null;
+    }
+    if (id && await callMailHook(id, token)) started++;
+  }
+  return { orders: list.length, started };
+}
