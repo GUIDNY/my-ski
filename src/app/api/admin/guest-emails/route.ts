@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
 import { createServerClient } from "@/lib/supabase-server";
-import { mailTo, type MailKind, type MailOrder } from "@/lib/guest-emails";
-import { loadMails, MAX_TRIES, rowKey, sendDueMails, STUCK_MS } from "@/lib/guest-emails-run";
+import { mailTo, type Channel, type MailKind, type MailOrder } from "@/lib/guest-emails";
+import { gaveUp, loadMails, rowKey, sendDueMails, STUCK_MS } from "@/lib/guest-emails-run";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const { list, rows } = await loadMails(createServerClient());
     const now = Date.now();
     const out = Object.fromEntries(list.map(({ order, mails }) => [order.id, mails.map(m => {
-      const row = rows.get(rowKey({ ...m, to_email: m.to }));
+      const row = rows.get(rowKey(m));
       const stuck = !!row && now - Date.parse(row.updated_at) > STUCK_MS;
       const state = row?.state === "sent" || m.oldSent ? "sent"
         : row?.state === "taken" ? (stuck ? "unknown" : "sending")
@@ -24,9 +24,9 @@ export async function GET(req: NextRequest) {
         : m.problem ? (m.due && now > m.end ? "missed" : "blocked")
         : now > m.end ? "missed" : "waiting";
       return {
-        kind: m.kind, state, problem: m.problem, detail: m.detail || "", apartmentId: m.apartmentId || null, noTime: !!m.noTime,
+        kind: m.kind, channel: m.channel, state, problem: m.problem, detail: m.detail || "", apartmentId: m.apartmentId || null, noTime: !!m.noTime,
         due: m.due || null, late: now >= m.due, at: row?.sent_at || m.oldSent || null, to: row?.state === "sent" ? row.to_email : m.to,
-        gaveUp: row?.state === "failed" && row.attempts >= MAX_TRIES, canResend: (state === "unknown" || state === "failed") && now <= m.end,
+        gaveUp: row?.state === "failed" && gaveUp(row), notApproved: row?.state === "failed" && /\b132\d{3}\b/.test(row.error ?? ""), canResend: (state === "unknown" || state === "failed") && now <= m.end,
       };
     })]));
     return NextResponse.json(out);
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   const b = await req.json().catch(() => ({})) as Record<string, unknown>;
   const db = createServerClient();
   const orderId = String(b.order_id ?? "");
-  let force: MailKind | undefined;
+  let force: { kind: MailKind; channel: Channel } | undefined;
 
   if (b.action === "email") {
     const email = mailTo({ customer_email: String(b.value ?? "") } as MailOrder);
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     const { data, error } = await db.from("apartment_entry").update({ key_code: code, updated_at: new Date().toISOString() }).eq("apartment_id", String(b.apartment_id ?? "")).select("apartment_id").maybeSingle();
     if (error || !data) return NextResponse.json({ error: "הקוד לא נשמר" }, { status: 500 });
   } else if (b.action === "resend" && ["stay", "out", "ret"].includes(String(b.kind))) {
-    force = b.kind as MailKind;
+    force = { kind: b.kind as MailKind, channel: b.channel === "wa" ? "wa" : "email" };
   } else return NextResponse.json({ error: "bad action" }, { status: 400 });
 
   // saved; only the live site sends (previews use the same database)

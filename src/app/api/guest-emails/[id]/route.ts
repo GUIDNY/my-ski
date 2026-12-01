@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase-server";
 
 /*
- * For the n8n workflow that sends the guest emails, with the email's one-time token:
- *   take   → the email to send (only once)
- *   sent   → Gmail sent it
- *   failed → Gmail didn't
+ * For the n8n workflow that sends the guests' emails and WhatsApps, with the message's one-time token:
+ *   take   → the message to send (only once)
+ *   sent   → Gmail sent it / WhatsApp accepted it (its id is kept)
+ *   failed → it was refused
  */
 export const dynamic = "force-dynamic";
 
@@ -17,12 +17,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const db = createServerClient();
   const now = new Date().toISOString();
   const row = (from: string, change: Record<string, unknown>) =>
-    db.from("order_emails").update({ ...change, updated_at: now }).eq("id", id).eq("token", token).eq("state", from).select("order_id, to_email, subject, html").maybeSingle();
+    db.from("order_emails").update({ ...change, updated_at: now }).eq("id", id).eq("token", token).eq("state", from).select("kind, to_email, subject, html").maybeSingle();
 
   if (b.action === "take") {
     const { data } = await row("sending", { state: "taken" });
     if (!data?.html) return NextResponse.json({ error: "not found" }, { status: 404 });
-    return NextResponse.json({ to: data.to_email, subject: data.subject, html: data.html });
+    if (String(data.kind).startsWith("wa_")) return NextResponse.json({ channel: "wa", payload: JSON.parse(data.html) });
+    return NextResponse.json({ channel: "email", to: data.to_email, subject: data.subject, html: data.html });
   }
   if (b.action === "sent") {
     const gmail = String(b.gmail_id ?? "").slice(0, 100);

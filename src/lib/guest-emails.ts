@@ -1,9 +1,9 @@
-import { airlineName, checkinUrl, cleanFlight, zonedMs } from "./flight-checkin";
+import { airlineName, checkinUrl, cleanFlight, zonedMs, type FlightInfo } from "./flight-checkin";
 import { cleanStay } from "./checkin";
 import { orderLang, portalUrl } from "./order-lang";
 
 /*
- * The automatic emails of an order: which ones, when, and what they say.
+ * The automatic messages of an order, each by email AND on WhatsApp: which ones, when, and what they say.
  *   stay : 48 hours before the arrival (16:00 in Val Thorens), how to get into the apartment
  *   out / ret : 24 hours before each flight, the airline's check-in is open
  * Pure code: guest-emails-run.ts reads the database and sends.
@@ -14,6 +14,7 @@ const H = 3600_000;
 const CHECKIN_TIME = "16:00";
 
 export type MailKind = "stay" | "out" | "ret";
+export type Channel = "email" | "wa";
 export type MailState = "sending" | "taken" | "sent" | "failed";
 export type Entry = {
   apartment_id: string; building: string; unit: string; floor: string; note_he: string; note_en: string;
@@ -26,9 +27,9 @@ export type MailOrder = {
 };
 export type AptInfo = { id: string; name: string; source: string | null };
 /** what stops an email: shown in the admin, with a way to fix it */
-export type Problem = "no_email" | "no_apartment" | "agency" | "key_code" | "check_unit" | "no_flight" | "no_airline";
+export type Problem = "no_email" | "no_phone" | "no_time" | "too_long" | "no_apartment" | "agency" | "key_code" | "check_unit" | "no_flight" | "no_airline";
 export type PlannedMail = {
-  kind: MailKind; ref: string; to: string; due: number; end: number;
+  kind: MailKind; channel: Channel; ref: string; to: string; due: number; end: number;
   problem: Problem | null; detail?: string; apartmentId?: string;
   /** sent by the old reminder */
   oldSent?: string;
@@ -41,13 +42,42 @@ export const mailTo = (o: MailOrder) => {
   const m = String(o.customer_email || "").trim().toLowerCase();
   return /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(m) ? m : "";
 };
+/**
+ * The phone for an automatic WhatsApp: an Israeli mobile, or a number with its country code.
+ * Anything else isn't guessed (a French 06… must not become a stranger's Israeli number).
+ */
+export const waTo = (o: MailOrder) => {
+  const raw = String(o.customer_phone || "").trim();
+  let d = raw.replace(/\D/g, "");
+  const intl = raw.startsWith("+") || d.startsWith("00") || d.startsWith("972");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (!intl) d = /^05\d{8}$/.test(d) ? `972${d.slice(1)}` : /^5\d{8}$/.test(d) ? `972${d}` : "";
+  if (d.startsWith("9720")) d = `972${d.slice(4)}`;
+  if (d.startsWith("972")) return /^9725\d{8}$/.test(d) ? d : "";
+  return /^[1-9]\d{9,14}$/.test(d) ? d : "";
+};
 const flightOf = (o: MailOrder) => {
   const f = cleanFlight(opsOf(o).x_flight);
   return f && (o.flight || f.out.date || f.ret.date) ? f : null;
 };
 
-/** every automatic email of an order, also the ones that can't go out yet */
+/** every automatic message of an order, also the ones that can't go out yet */
 export function plannedMails(o: MailOrder, apts: Map<string, AptInfo>, entries: Map<string, Entry>): PlannedMail[] {
+  const phone = waTo(o);
+  return planned(o, apts, entries).flatMap(m => {
+    const wa: PlannedMail = { ...m, channel: "wa", to: phone };
+    delete wa.oldSent; // the old reminder was only an email
+    if (!wa.problem && m.kind !== "stay" && m.noTime) wa.problem = "no_time"; // the template says that check-in is open
+    if (!wa.problem && m.kind === "stay" && !buildWa("stay", o, apts, entries)) wa.problem = "too_long";
+    return [
+      { ...m, problem: m.to ? m.problem : "no_email" as const },
+      { ...wa, problem: phone ? wa.problem : "no_phone" as const },
+    ];
+  });
+}
+
+/** the messages by what they need, before the way they're sent */
+function planned(o: MailOrder, apts: Map<string, AptInfo>, entries: Map<string, Entry>): PlannedMail[] {
   const ops = opsOf(o);
   if (ops.x_gear) return []; // equipment only
   const to = mailTo(o);
@@ -57,7 +87,7 @@ export function plannedMails(o: MailOrder, apts: Map<string, AptInfo>, entries: 
     const at = zonedMs(o.checkin, CHECKIN_TIME, "Europe/Paris");
     const ids = [o.apartment_id, o.extra_apartment_id].filter(Boolean) as string[];
     const m: PlannedMail = {
-      kind: "stay", to, ref: [o.checkin, ...(ids.length ? ids : [o.id])].join("|"),
+      kind: "stay", channel: "email", to, ref: [o.checkin, ...(ids.length ? ids : [o.id])].join("|"),
       due: at - 48 * H, end: at + 14 * H, problem: null, // a late arrival can still use it in the night
     };
     const st = cleanStay(ops.x_stay);
@@ -73,19 +103,18 @@ export function plannedMails(o: MailOrder, apts: Map<string, AptInfo>, entries: 
       if (m.problem) m.detail ||= a?.name || "";
     }
     if (!ids.length && !(st?.address && st.notes)) m.problem = "no_apartment";
-    if (!to) m.problem = "no_email";
     list.push(m);
   }
 
   if (o.status === "approved" || o.status === "hold") {
     const f = flightOf(o);
-    if (o.flight && !f) list.push({ kind: "out", to, ref: "", due: 0, end: 0, problem: "no_flight" });
+    if (o.flight && !f) list.push({ kind: "out", channel: "email", to, ref: "", due: 0, end: 0, problem: "no_flight" });
     if (f) for (const [kind, l, tz, old] of [["out", f.out, "Asia/Jerusalem", f.remOut], ["ret", f.ret, "Europe/Paris", f.remRet]] as const) {
-      if (!l.date) { if (o.flight) list.push({ kind, to, ref: "", due: 0, end: 0, problem: "no_flight" }); continue; }
+      if (!l.date) { if (o.flight) list.push({ kind, channel: "email", to, ref: "", due: 0, end: 0, problem: "no_flight" }); continue; }
       const dep = zonedMs(l.date, l.time || "12:00", tz);
       list.push({
-        kind, to, ref: [o.id, l.date, f.airline, f.pnr].join("|"), due: dep - 24 * H, end: dep - H,
-        problem: !to ? "no_email" : !f.airline ? "no_airline" : null,
+        kind, channel: "email", to, ref: [o.id, l.date, f.airline, f.pnr].join("|"), due: dep - 24 * H, end: dep - H,
+        problem: !f.airline ? "no_airline" : null,
         ...(old ? { oldSent: old } : {}), ...(l.time ? {} : { noTime: true }),
       });
     }
@@ -110,16 +139,19 @@ const button = (url: string, label: string) =>
   url ? `<p style="text-align:center;margin:22px 0 0"><a href="${esc(url)}" style="display:inline-block;background:#1652F0;color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:8px">${label}</a></p>` : "";
 
 function shell(inner: string, en: boolean) {
-  const help = en
-    ? `Questions? WhatsApp ${ltr("+972 55-517-4903")} or reply to this email.`
-    : `יש שאלה? אפשר לכתוב לנו בוואטסאפ ${ltr("055-517-4903")} או להשיב למייל הזה.`;
+  // Roy's number isn't in the code (the repository is public)
+  const tel = String(process.env.GUEST_CONTACT_PHONE || "").replace(/\D/g, "");
+  const shown = en ? tel.replace(/^972(\d{2})(\d{3})(\d{4})$/, "+972 $1-$2-$3") : tel.replace(/^972(\d{2})(\d{3})(\d{4})$/, "0$1-$2-$3");
+  const roy = tel ? `<b>${en ? "Roy Hakimi" : "רועי חכימי"}</b>, <a href="tel:+${tel}" style="color:#1652F0">${ltr(shown)}</a>` : ltr(en ? "+972 55-517-4903" : "055-517-4903");
+  const help = en ? `Your contact: ${roy}. You can also reply to this email.` : `הנציג שלכם: ${roy}. אפשר גם להשיב למייל הזה.`;
   return `<div dir="${en ? "ltr" : "rtl"}" style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:auto;background:#fff;color:#0b1f3a;line-height:1.6;text-align:${en ? "left" : "right"}">`
     + `<div style="text-align:center;border-bottom:3px solid #1652F0"><img src="${SITE}/skishare-logo.png" alt="SkiShare" width="130" height="130" style="display:block;margin:0 auto;width:130px;height:130px"></div>`
     + `<div style="padding:24px">${inner}<p style="margin:26px 0 0;color:#6b7280;font-size:13px">${help}</p></div></div>`;
 }
 
+const firstName = (o: MailOrder) => String(o.customer_name || "").split(/[,&/]/)[0].trim().split(/\s+/)[0];
 const helloOf = (o: MailOrder, en: boolean) => {
-  const first = String(o.customer_name || "").split(/[,&/]/)[0].trim().split(/\s+/)[0];
+  const first = firstName(o);
   return first ? `${en ? "Hi" : "היי"} ${esc(first)},` : en ? "Hi," : "היי,";
 };
 
@@ -139,6 +171,12 @@ function entryRows(name: string, e: Entry | undefined, en: boolean, own: { addre
       : t("הדירה פתוחה והמפתחות בפנים.", "The apartment is open and the keys are inside.")]);
   if (e?.parking) rows.push([t("חניה", "Parking"), `${t("החניון הציבורי הקרוב הוא", "The nearest public car park is")} ${ltr(e.parking)}`]);
   return rows;
+}
+
+function airlineText(f: FlightInfo, en: boolean) {
+  const n = airlineName(f);
+  if (n === "חברה אחרת" || n === "חברת התעופה") return en ? "the airline" : "חברת התעופה";
+  return en ? ({ elal: "El Al", israir: "Israir", arkia: "Arkia" } as Record<string, string>)[f.airline] ?? n : n;
 }
 
 export function buildMail(kind: MailKind, o: MailOrder, apts: Map<string, AptInfo>, entries: Map<string, Entry>): { subject: string; html: string } {
@@ -174,8 +212,7 @@ export function buildMail(kind: MailKind, o: MailOrder, apts: Map<string, AptInf
 
   const f = flightOf(o)!;
   const back = kind === "ret", l = back ? f.ret : f.out;
-  const air = airlineName(f) === "חברה אחרת" || airlineName(f) === "חברת התעופה" ? (en ? "the airline" : "חברת התעופה")
-    : en ? ({ elal: "El Al", israir: "Israir", arkia: "Arkia" } as Record<string, string>)[f.airline] ?? airlineName(f) : airlineName(f);
+  const air = airlineText(f, en);
   const rows: [string, string][] = [
     [en ? "Flight" : "טיסה", esc(air) + (l.no ? ` · ${ltr(l.no)}` : "")],
     [en ? "Departure" : "המראה", esc(fmtDay(l.date, en)) + (l.time ? ` · ${ltr(l.time)}` : "")],
@@ -193,4 +230,64 @@ export function buildMail(kind: MailKind, o: MailOrder, apts: Map<string, AptInf
       + button(checkinUrl(f), en ? "Check in on the airline's website" : "לאתר חברת התעופה")
       + `<p style="margin:22px 0 0">${en ? `Your booking details are in <a href="${esc(portal)}" style="color:#1652F0">your personal area</a>.` : `כל פרטי ההזמנה גם <a href="${esc(portal)}" style="color:#1652F0">באזור האישי</a>.`}</p>`, en),
   };
+}
+
+/**
+ * The WhatsApp message (templates approved by Meta, sent from the business number; the fixed text,
+ * Roy's name and the call button are in the templates). null = too long for WhatsApp, never cut.
+ */
+export function buildWa(kind: MailKind, o: MailOrder, apts: Map<string, AptInfo>, entries: Map<string, Entry>) {
+  const en = orderLang(o) === "en";
+  const t = (he: string, eng: string) => (en ? eng : he);
+  // template values can't have line breaks, tabs or long gaps, and can't be empty
+  const flat = (v: string) => v.replace(/\s*[\r\n\t]+\s*/g, " · ").replace(/ {2,}/g, " ").trim() || "-";
+  const name = flat(firstName(o) || t("חברים", "there")).slice(0, 40);
+  const text = (v: string) => ({ type: "text", text: v });
+  const build = (template: string, values: string[], links: number) => ({
+    messaging_product: "whatsapp", type: "template",
+    template: {
+      name: template, language: { code: en ? "en" : "he" },
+      components: [
+        { type: "body", parameters: values.map(text) },
+        ...Array.from({ length: links }, (_, i) => ({ type: "button", sub_type: "url", index: String(i), parameters: [text(o.code)] })),
+      ],
+    },
+  });
+
+  if (kind === "stay") {
+    const ids = [o.apartment_id, o.extra_apartment_id].filter(Boolean) as string[];
+    const st = cleanStay(opsOf(o).x_stay);
+    const single = ids.length <= 1;
+    const own = single ? st : null;
+    const where: string[] = [], how: string[] = [], parking = new Set<string>();
+    for (const id of ids.length ? ids : [""]) {
+      const e = entries.get(id), title = apts.get(id)?.name || "";
+      const note = e && (en ? e.note_en : e.note_he);
+      const place = own?.address || (e
+        ? [`${t("בניין", "building")} ${e.building}`, `${t("דירה", "apartment")} ${e.unit}`, e.floor && `${t("קומה", "floor")} ${e.floor}`, note].filter(Boolean).join(", ")
+        : title);
+      const entry = own?.notes || (e?.entry === "box"
+        ? `${t("יש כספת מפתחות על הדלת. הקוד:", "There is a key box on the door. Code:")} ${e.key_code}`
+        : t("הדירה פתוחה והמפתחות בפנים.", "The apartment is open and the keys are inside."));
+      where.push(single ? place : `${title}: ${place}`);
+      how.push(single ? entry : `${title}: ${entry}`);
+      if (e?.parking) parking.add(e.parking);
+    }
+    if (!single && st?.address) where.push(st.address);
+    if (!single && st?.notes) how.push(st.notes);
+    if (st?.ref) where.push(`${t("מספר הזמנה", "booking number")}: ${st.ref}`);
+    const values = [
+      name, flat(fmtDay(String(o.checkin), en)), flat(where.join(" | ")), flat(how.join(" | ")),
+      parking.size ? `${t("החניון הציבורי הקרוב הוא", "The nearest public car park is")} ${[...parking].join(", ")}` : t("אפשר לשאול את רועי", "please ask Roy"),
+    ];
+    return values.join("").length > 750 ? null : build("skishare_checkin_stay_v1", values, 1);
+  }
+
+  const f = flightOf(o)!;
+  const back = kind === "ret", l = back ? f.ret : f.out;
+  const values = [
+    name, t(back ? "החזור" : "ההלוך", back ? "return" : "outbound"),
+    flat(airlineText(f, en) + (l.no ? `, ${l.no}` : "")), flat(`${fmtDay(l.date, en)}, ${l.time}`),
+  ];
+  return f.pnr ? build("skishare_checkin_flight_v2", [...values, f.pnr], 2) : build("skishare_checkin_flight_nocode_v1", values, 1);
 }
