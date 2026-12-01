@@ -139,14 +139,20 @@ const button = (url: string, label: string) =>
   url ? `<p style="text-align:center;margin:22px 0 0"><a href="${esc(url)}" style="display:inline-block;background:#1652F0;color:#fff;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:8px">${label}</a></p>` : "";
 
 function shell(inner: string, en: boolean) {
-  // Roy's number isn't in the code (the repository is public)
-  const tel = String(process.env.GUEST_CONTACT_PHONE || "").replace(/\D/g, "");
-  const shown = en ? tel.replace(/^972(\d{2})(\d{3})(\d{4})$/, "+972 $1-$2-$3") : tel.replace(/^972(\d{2})(\d{3})(\d{4})$/, "0$1-$2-$3");
-  const roy = tel ? `<b>${en ? "Roy Hakimi" : "רועי חכימי"}</b>, <a href="tel:+${tel}" style="color:#1652F0">${ltr(shown)}</a>` : ltr(en ? "+972 55-517-4903" : "055-517-4903");
-  const help = en ? `Your contact: ${roy}. You can also reply to this email.` : `הנציג שלכם: ${roy}. אפשר גם להשיב למייל הזה.`;
+  const help = en
+    ? `Questions? WhatsApp ${ltr("+972 55-517-4903")} or reply to this email.`
+    : `יש שאלה? אפשר לכתוב לנו בוואטסאפ ${ltr("055-517-4903")} או להשיב למייל הזה.`;
   return `<div dir="${en ? "ltr" : "rtl"}" style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:auto;background:#fff;color:#0b1f3a;line-height:1.6;text-align:${en ? "left" : "right"}">`
     + `<div style="text-align:center;border-bottom:3px solid #1652F0"><img src="${SITE}/skishare-logo.png" alt="SkiShare" width="130" height="130" style="display:block;margin:0 auto;width:130px;height:130px"></div>`
     + `<div style="padding:24px">${inner}<p style="margin:26px 0 0;color:#6b7280;font-size:13px">${help}</p></div></div>`;
+}
+
+/** Idan's wording, only in the apartment's message. Roy's number isn't in the code (the repository is public) */
+function royLine(en: boolean) {
+  const tel = String(process.env.GUEST_CONTACT_PHONE || "").replace(/\D/g, "");
+  const m = tel.match(/^972(\d{2})(\d{3})(\d{4})$/);
+  const phone = m ? ` ${en ? "His phone:" : "הטלפון שלו:"} <a href="tel:+${tel}" style="color:#1652F0">${ltr(en ? `+972 ${m[1]}-${m[2]}-${m[3]}` : `0${m[1]}-${m[2]}-${m[3]}`)}</a>` : "";
+  return `<p style="margin:22px 0 0;font-weight:700">${en ? "Your representative in the village is Roy Hakimi, and he will welcome you." : "הנציג שלכם בעיירה הוא רועי חכימי והוא יקבל אתכם."}${phone}</p>`;
 }
 
 const firstName = (o: MailOrder) => String(o.customer_name || "").split(/[,&/]/)[0].trim().split(/\s+/)[0];
@@ -204,7 +210,7 @@ export function buildMail(kind: MailKind, o: MailOrder, apts: Map<string, AptInf
         + p(`${helloOf(o, en)}<br>${en
           ? `We look forward to seeing you in Val Thorens on ${day}. Check-in is from ${CHECKIN_TIME}. Here is everything you need to get into the apartment:`
           : `מחכים לכם בוואל טורנס ב${day}. הכניסה לדירה מ-${ltr(CHECKIN_TIME)}. אלה כל הפרטים:`}`)
-        + blocks + (extra.length ? table(extra, en) : "")
+        + blocks + (extra.length ? table(extra, en) : "") + royLine(en)
         + button(portal, en ? "Open my booking" : "לאזור האישי")
         + `<p style="margin:22px 0 0">${en ? "Have a wonderful holiday!<br>The SkiShare team" : "שתהיה לכם חופשה מושלמת,<br>צוות SkiShare"}</p>`, en),
     };
@@ -233,8 +239,8 @@ export function buildMail(kind: MailKind, o: MailOrder, apts: Map<string, AptInf
 }
 
 /**
- * The WhatsApp message (templates approved by Meta, sent from the business number; the fixed text,
- * Roy's name and the call button are in the templates). null = too long for WhatsApp, never cut.
+ * The WhatsApp message (templates approved by Meta, sent from the business number; the fixed text
+ * is in the templates, with Roy's name and a call button only in the apartment's). null = too long for WhatsApp, never cut.
  */
 export function buildWa(kind: MailKind, o: MailOrder, apts: Map<string, AptInfo>, entries: Map<string, Entry>) {
   const en = orderLang(o) === "en";
@@ -280,7 +286,7 @@ export function buildWa(kind: MailKind, o: MailOrder, apts: Map<string, AptInfo>
       name, flat(fmtDay(String(o.checkin), en)), flat(where.join(" | ")), flat(how.join(" | ")),
       parking.size ? `${t("החניון הציבורי הקרוב הוא", "The nearest public car park is")} ${[...parking].join(", ")}` : t("אפשר לשאול את רועי", "please ask Roy"),
     ];
-    return values.join("").length > 750 ? null : build("skishare_checkin_stay_v1", values, 1);
+    return values.join("").length > 750 ? null : build("skishare_checkin_stay_v2", values, 1);
   }
 
   const f = flightOf(o)!;
@@ -289,5 +295,5 @@ export function buildWa(kind: MailKind, o: MailOrder, apts: Map<string, AptInfo>
     name, t(back ? "החזור" : "ההלוך", back ? "return" : "outbound"),
     flat(airlineText(f, en) + (l.no ? `, ${l.no}` : "")), flat(`${fmtDay(l.date, en)}, ${l.time}`),
   ];
-  return f.pnr ? build("skishare_checkin_flight_v2", [...values, f.pnr], 2) : build("skishare_checkin_flight_nocode_v1", values, 1);
+  return f.pnr ? build("skishare_checkin_flight_v3", [...values, f.pnr], 2) : build("skishare_checkin_flight_nocode_v2", values, 1);
 }
