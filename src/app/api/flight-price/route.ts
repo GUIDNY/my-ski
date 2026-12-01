@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase-server";
 import { buildGoogleFlightsUrl } from "@/lib/google-flights";
 import { GROUP_FLIGHT_RULE, flightSell as sell } from "@/lib/flight-margin";
+import { ignavOn, ignavSearch, ignavTripOk, IGNAV_SINCE } from "@/lib/ignav";
 import puppeteer, { type Page } from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 150; // Ignav (up to 25s), then Google
 
 const CACHE_HOURS = 6;
 // a direct flight seen in the last day is shown (its price may have moved a little)
@@ -246,6 +247,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "invalid params" }, { status: 400 });
   }
 
+  // Ignav first (Idan, 1.12.2026); Google only when Ignav has no flight we can rely on
+  const trip = { origin, dest, checkin, checkout };
+  const ignav = ignavOn() && ignavTripOk(trip);
+
   const db = createServerClient();
   const { data: cached } = await db.from("flight_price_cache")
     .select("*").eq("origin", origin).eq("dest", dest).eq("checkin", checkin).eq("checkout", checkout).maybeSingle();
@@ -257,7 +262,8 @@ export async function GET(req: NextRequest) {
   // a "no direct flight" answer is checked again after an hour (the search can miss one)
   const ttlHours = cached?.nonstop ? CACHE_HOURS : 1;
   // "no direct flight" answers saved before the longer wait (12.11.2026) are not trusted at all
-  const oldGuess = cached && !cached.nonstop && cached.checked_at < "2026-11-11T23:50:00Z";
+  // (nor, with Ignav on, the ones from before it: only Google was asked)
+  const oldGuess = cached && !cached.nonstop && cached.checked_at < (ignav ? IGNAV_SINCE : "2026-11-11T23:50:00Z");
   if (cached && complete && !oldGuess && Date.now() - new Date(cached.checked_at).getTime() < ttlHours * 3600_000) {
     return NextResponse.json({
       price: sell(cached.price_eur), nonstop: cached.nonstop, url: cached.url,
@@ -276,6 +282,26 @@ export async function GET(req: NextRequest) {
       checkedAt: cached.checked_at, cached: true, stale: true, ...GROUP_FLIGHT_RULE,
     }, FAILED_CACHE);
   };
+
+  if (ignav) {
+    try {
+      const best = (await ignavSearch(trip))[0];
+      const checkedAt = new Date().toISOString();
+      const url = buildGoogleFlightsUrl(checkin, checkout, origin, dest, true);
+      const { airline, departTime, arriveTime } = best.outbound;
+      const { error: saveErr } = await db.from("flight_price_cache").upsert(
+        { ...trip, price_eur: best.price, nonstop: true, checked_at: checkedAt, url, airline, depart_time: departTime, arrive_time: arriveTime },
+        { onConflict: "origin,dest,checkin,checkout" });
+      if (saveErr) console.error("flight-price cache write failed:", saveErr.message);
+      return NextResponse.json({ price: sell(best.price), nonstop: true, url, airline, departTime, arriveTime, checkedAt, cached: false, ...GROUP_FLIGHT_RULE },
+        { headers: { "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600" } });
+    } catch (e) {
+      // not "no direct flight": Google is asked too, and only its sure answer says that
+      console.warn("flight-price: no Ignav flight, asking Google:", e instanceof Error ? e.message : e);
+    }
+  }
+
+  // Google said "unusual traffic" a moment ago: it isn't asked, and the answer is "we could not check"
   if (Date.now() < pausedUntil) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText, paused: true }, FAILED_CACHE);
 
   try {

@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { flightSell } from "@/lib/flight-margin";
+import { ignavOn, ignavSearch, ignavTripOk, sameFlight, sameTime } from "@/lib/ignav";
+import { createServerClient } from "@/lib/supabase-server";
 import { buildGoogleFlightsUrl, buildGoogleFlightsOneWayUrl } from "@/lib/google-flights";
 import { resultRows, cheapest, pickReturn, type ResultRow } from "@/lib/google-flights-parse";
 import puppeteer, { type ElementHandle, type Page } from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 150; // Ignav (up to 25s), then Google
 
 // Both legs of the cheapest nonstop round trip, for the quote PDF.
 //
@@ -23,6 +25,8 @@ export const maxDuration = 120;
 // direct flight is added (for the return times). A found result is kept at
 // the edge for a few hours, like /api/flight-price's cache, so the same dates
 // don't start a new browser every time; failures are never kept.
+
+const FAIL_TEXT = "לא הצלחנו לבדוק את הטיסות כרגע";
 
 function isValidAirport(code: string) {
   return /^[A-Z]{3}$/.test(code);
@@ -89,6 +93,32 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "invalid params" }, { status: 400 });
   }
 
+  // the return must belong to the outbound that /api/flight-price already showed: its saved row,
+  // whichever source it came from. If that can't be read, no return is better than a wrong one.
+  const trip = { origin, dest, checkin, checkout };
+  const { data: saved, error: savedErr } = await createServerClient().from("flight_price_cache")
+    .select("nonstop,depart_time,airline,checked_at").match(trip).maybeSingle();
+  if (savedErr) {
+    console.error("flight-return: the shown flight can't be read:", savedErr.message);
+    return NextResponse.json({ ok: false, error: FAIL_TEXT });
+  }
+  // (an older row may be a flight that changed since: nobody is being shown it now)
+  const recent = !!saved && Date.now() - Date.parse(String(saved.checked_at)) < 32 * 3600_000;
+  const shown = recent && saved.nonstop && saved.depart_time ? { departTime: String(saved.depart_time), airline: saved.airline as string | null } : null;
+
+  if (ignavOn() && ignavTripOk(trip)) {
+    try {
+      const f = sameFlight(await ignavSearch(trip), shown);
+      if (f) return NextResponse.json({
+        ok: true, nonstop: true, price: flightSell(f.price), url: buildGoogleFlightsUrl(checkin, checkout, origin, dest, true),
+        outbound: f.outbound, return: f.ret, source: "ignav", checkedAt: new Date().toISOString(),
+      }, { headers: { "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600" } });
+      console.warn("flight-return: Ignav doesn't have the flight that was shown, asking Google");
+    } catch (e) {
+      console.warn("flight-return: no Ignav flight, asking Google:", e instanceof Error ? e.message : e);
+    }
+  }
+
   const pages: Record<string, string[]> = {};
   let browser: Awaited<ReturnType<typeof puppeteer.launch>> | undefined;
   try {
@@ -103,11 +133,18 @@ export async function GET(req: NextRequest) {
     // 1. Outbound: the cheapest nonstop round trip, as /api/flight-price reads it.
     const url = buildGoogleFlightsUrl(checkin, checkout, origin, dest, true);
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await waitForResults(page);
+    const outText = await waitForResults(page);
+    // Google refused the check: stop here, no more requests
+    if (/google\.[a-z.]+\/sorry\//.test(page.url())) return NextResponse.json({ ok: false, error: FAIL_TEXT, ...(debug ? { pages } : {}) });
     const outLines = await bodyLines(page);
     if (debug) pages.outbound = outLines.slice(0, 250);
-    const out = cheapest(resultRows(outLines, origin, dest));
-    if (!out) return NextResponse.json({ ok: false, nonstop: false, url, ...(debug ? { pages } : {}) });
+    const rows = resultRows(outLines, origin, dest);
+    const out = shown ? cheapest(rows.filter(x => sameTime(x.departTime, shown.departTime))) : cheapest(rows);
+    if (!out) {
+      // "no direct flight" only when Google's page loaded and says so; otherwise we could not check
+      const none = !rows.length && !shown && /No results returned/i.test(outText) && !/Oops, something went wrong/i.test(outText);
+      return NextResponse.json({ ok: false, ...(none ? { nonstop: false } : { error: FAIL_TEXT }), url, ...(debug ? { pages } : {}) });
+    }
 
     // 2. Return: click that outbound result and read the "returning flights" list.
     let ret: ResultRow | null = null;
