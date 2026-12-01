@@ -28,6 +28,7 @@ const EMPTY_NEW_ORDER = {
   stay_address: "", stay_ref: "", stay_notes: "",
   fl_airline: "", fl_pnr: "", fl_url: "", fl_out_date: "", fl_out_time: "", fl_out_no: "", fl_ret_date: "", fl_ret_time: "", fl_ret_no: "",
   fl_out_arr: "", fl_out_airport: "", fl_ret_airport: "",
+  note: "", // internal (ops.x_note): the customer never sees it
   lang: "" as "" | "he" | "en" | "fr", // "" = guessed (lib/order-lang.ts)
 };
 
@@ -149,6 +150,7 @@ export default function OrdersAdmin() {
       status: (o.status === "hold" ? "hold" : "approved"),
       ski_pass: !!o.ski_pass, transfer: !!o.transfer, equipment: !!o.equipment, transfer_details: o.transfer_details || "",
       lang: (["he", "en", "fr"].includes(String(o.ops?.x_lang)) ? String(o.ops?.x_lang) : "") as "" | "he" | "en" | "fr",
+      note: typeof o.ops?.x_note === "string" ? o.ops.x_note : "",
       pass3v: !!(o.ops && o.ops.x_pass3v), flight: !!o.flight, own_flight: !o.flight && !!cleanFlight(o.ops && o.ops.x_flight), flight_details: o.flight_details || "", flight_price: Number(o.flight_price) || 0,
       ...(() => { const st = (o.ops && typeof o.ops.x_stay === "object" && o.ops.x_stay ? o.ops.x_stay : {}) as Record<string, string>;
         return { stay_address: st.address || "", stay_ref: st.ref || "", stay_notes: st.notes || "" }; })(),
@@ -205,7 +207,9 @@ export default function OrdersAdmin() {
   // anything — see PATCH /api/orders/[id]), so we immediately follow up
   // with a status PATCH, same as approving/holding any other order.
   const submitOrder = async () => {
-    const apt = apartments.find(a => a.id === newOrder.apartment_id);
+    // an order on an apartment that isn't on the site (Dome 113) has only its name: it can still be edited
+    const apt: { id: string | null; name: string } | undefined = apartments.find(a => a.id === newOrder.apartment_id)
+      ?? (editingOrder && !editingOrder.apartment_id && !newOrder.apartment_id && editingOrder.apartment_name ? { id: null, name: editingOrder.apartment_name } : undefined);
     if (!apt) { alert("בחר/י דירה"); return; }
     if (!newOrder.checkin || !newOrder.checkout) { alert("בחר/י תאריכי הגעה ועזיבה"); return; }
     if (newOrder.checkout <= newOrder.checkin) { alert("תאריך העזיבה חייב להיות אחרי תאריך ההגעה"); return; }
@@ -223,6 +227,7 @@ export default function OrdersAdmin() {
       flight_price: newOrder.flight && newOrder.flight_price > 0 ? newOrder.flight_price : null,
       // the ski pass area is kept in ops (x_ keys are not checklist items): the personal area shows it
       ops: { ...((editingOrder && editingOrder.ops) || {}), x_pass3v: newOrder.ski_pass && newOrder.pass3v,
+        x_note: newOrder.note.trim() || null,
         x_lang: newOrder.lang || null, // the customer's language (null = guessed)
         // arrival details for the guest: shown in the personal area after the online check-in
         x_stay: { address: newOrder.stay_address.trim(), ref: newOrder.stay_ref.trim(), notes: newOrder.stay_notes.trim() },
@@ -766,6 +771,8 @@ export default function OrdersAdmin() {
                   className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
 
+              <textarea placeholder="הערה פנימית (הלקוח לא רואה)" rows={2} value={newOrder.note} onChange={e => setNewOrder(v => ({ ...v, note: e.target.value }))}
+                className="w-full border border-amber-200 bg-amber-50/40 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
               <input placeholder="שם הלקוח" value={newOrder.customer_name} onChange={e => setNewOrder(v => ({ ...v, customer_name: e.target.value }))}
                 className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
               <div className="grid grid-cols-2 gap-3">
@@ -898,6 +905,10 @@ export default function OrdersAdmin() {
                   <button onClick={() => remove(o)} className="text-red-500 hover:text-red-700 text-sm px-2">🗑</button>
                 </div>
                </div>
+
+                {typeof o.ops?.x_note === "string" && o.ops.x_note && (
+                  <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 whitespace-pre-line"><b>הערה:</b> {o.ops.x_note}</p>
+                )}
 
                 {/* add-ons summary chips */}
                 <div className="flex flex-wrap gap-1.5 mt-3">
