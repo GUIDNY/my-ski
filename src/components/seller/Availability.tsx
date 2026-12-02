@@ -143,6 +143,7 @@ export default function Availability({ mobile }: { mobile: boolean }) {
           <span className="flex items-center gap-1.5"><span className="w-4 h-3 rounded-sm bg-accent" />תפוס</span>
           <span className="flex items-center gap-1.5"><span className="w-4 h-3 rounded-sm bg-ok" />הזמנה מהאתר</span>
           <span className="flex items-center gap-1.5"><span className="w-4 h-3 rounded-sm bg-[repeating-linear-gradient(135deg,#CBD5E3_0_3px,#EEF2F7_3px_7px)]" />חסום</span>
+          <span className="flex items-center gap-1.5"><b className="text-muted">—</b>פנוי, אין מחיר באתר (בודקים לפני שמציעים)</span>
         </div>
         {err && !data ? <p className="p-4 text-sm font-bold text-danger">{err}</p> : !data ? <p className="p-6 text-sm text-muted">טוען…</p> : (
           <div className={`overflow-x-auto transition-opacity ${loading ? "opacity-50" : ""}`}>
@@ -164,7 +165,9 @@ export default function Availability({ mobile }: { mobile: boolean }) {
                       <div className="font-bold text-ink text-[13px] leading-tight">{r.title}</div>
                       {r.guests ? <div className="text-[11px] text-muted">עד {r.guests} אנשים</div> : null}
                     </th>
-                    {cells(r, data.bars, start, span, data.from).map((c, i) => {
+                    {cells(r, data.bars, start, span, data.from).map((c, i, all) => {
+                      const at = add(start, all.slice(0, i).reduce((n, x) => n + (x.kind === "free" ? 1 : x.span), 0));
+                      if (c.kind === "free" && at < today) return <td key={i} className="p-0.5 h-12"><div className="h-full rounded-md bg-soft" /></td>;
                       if (c.kind === "free") return (
                         <td key={i} className="p-0.5 h-12"><div className="h-full rounded-md border border-line bg-white flex items-center justify-center font-bold tabular-nums text-ink">{c.price != null ? c.price : <span className="text-muted">—</span>}</div></td>
                       );
