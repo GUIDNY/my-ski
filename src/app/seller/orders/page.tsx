@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
-import { eur, dmy, showPhone, ORDER_STATUS, Stat, PageHead } from "@/components/seller-ui";
+import { eur, dmy, dm, showPhone, ORDER_STATUS, Panel, Pill, StatRow, PageHead, SearchBox, Empty } from "@/components/seller-ui";
 
 /*
  * Orders and profit. A seller sees his orders (automatic: a customer he wrote to
@@ -20,90 +20,95 @@ export default function SellerOrders() {
   const [d, setD] = useState<Res | null>(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
   const load = useCallback(async () => {
     const j = await authFetch("/api/seller/orders").then(r => r.json()).catch(() => null);
-    if (j?.ok) setD(j);
+    if (j?.ok) { setD(j); setErr(""); } else setErr("לא הצלחתי לטעון את ההזמנות. נסו לרענן.");
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
   const save = async (code: string, body: Record<string, unknown>) => {
     setBusy(code);
-    await authFetch("/api/seller/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, ...body }) }).catch(() => null);
+    const r = await authFetch("/api/seller/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, ...body }) }).catch(() => null);
+    if (!r?.ok) setErr("השינוי לא נשמר, נסו שוב.");
     await load();
     setBusy("");
   };
 
   const shown = (d?.orders ?? []).filter(o => !q || [o.code, o.customer, o.phone, o.apartment].some(v => v.toLowerCase().includes(q.toLowerCase())));
   const nameOf = (email: string | null) => d?.sellers?.find(s => s.email === email)?.name ?? email ?? "";
+  const t = d?.totals;
 
   return (
     <div className="p-4 md:p-8 max-w-6xl" dir="rtl">
       <PageHead title={d?.admin ? "הזמנות ושיוך לאנשי מכירות" : "ההזמנות שלי"}
-        sub={d?.admin ? "של מי ההזמנה: אוטומטית (איש המכירות כתב ללקוח לפני ההזמנה) או לפי מה שתבחר. הרווח: מההצעה, או מה שתכתוב." : "הזמנה של לקוח שכתבת לו מהאזור הזה נרשמת לך אוטומטית. החלק שלך נספר רק על הזמנה ששולמה."}>
-        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש קוד, שם, טלפון…"
-          className="w-full md:w-[240px] rounded-full border border-gray-200 px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+        sub={d?.admin ? "של מי ההזמנה: אוטומטית (איש המכירות כתב ללקוח לפני ההזמנה) או לפי מה שתבחר. הרווח: מההצעה, או מה שתכתוב." : "לקוח שכתבת לו מאזור המכירות ומזמין אחר כך נרשם לך אוטומטית. החלק שלך נספר רק על הזמנה ששולמה."}>
+        <SearchBox value={q} onChange={setQ} placeholder="חיפוש קוד, שם, טלפון…" />
       </PageHead>
+      {err && <p className="mb-3 text-sm font-bold text-danger">{err}</p>}
 
-      {d && !d.admin && d.totals && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-          <Stat k="החלק שלך" v={eur(d.totals.share)} tone="gold" />
-          <Stat k="רווח מההזמנות שלך" v={eur(d.totals.profit)} />
-          <Stat k="הזמנות ששולמו" v={String(d.totals.orders)} s={eur(d.totals.sales)} tone="good" />
-          <Stat k="ממתינות לעדכון רווח" v={String(d.totals.waitingProfit)} tone={d.totals.waitingProfit ? "warn" : undefined} />
+      {d && !d.admin && t && (
+        <div className="mb-4 md:mb-5">
+          <StatRow items={[
+            { k: "החלק שלך", v: eur(t.share), tone: "good" },
+            { k: "רווח מההזמנות שלך", v: eur(t.profit) },
+            { k: "הזמנות ששולמו", v: String(t.orders), s: eur(t.sales) },
+            { k: "מחכות לעדכון רווח", v: String(t.waitingProfit), tone: t.waitingProfit ? "warn" : "muted" },
+          ]} />
         </div>
       )}
 
-      <div className="rounded-2xl border border-gray-200 bg-white overflow-x-auto">
-        {!d ? <p className="p-4 text-sm text-gray-500">טוען…</p> : shown.length === 0 ? <p className="p-4 text-sm text-gray-500">אין הזמנות להצגה.</p> : (
-          <table className="w-full text-sm min-w-[760px]">
-            <thead><tr className="text-right text-xs text-gray-500 border-b border-gray-100">
-              <th className="p-3">הזמנה</th><th className="p-3">לקוח</th><th className="p-3">חופשה</th><th className="p-3">סכום</th>
-              <th className="p-3">רווח</th>{d.admin ? <th className="p-3">של מי</th> : <th className="p-3">החלק שלך</th>}
-            </tr></thead>
-            <tbody>{shown.map(o => (
-              <tr key={o.code} className={`border-b border-gray-50 align-top ${busy === o.code ? "opacity-50" : ""}`}>
-                <td className="p-3">
-                  <div className="font-bold">{o.code}</div>
-                  <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${ORDER_STATUS[o.status]?.cls ?? "bg-gray-100"}`}>{ORDER_STATUS[o.status]?.label ?? o.status}</span>
-                  <div className="text-[11px] text-gray-400 mt-1">{dmy(o.createdAt)}</div>
-                </td>
-                <td className="p-3"><div className="font-bold">{o.customer || "—"}</div><div className="text-xs text-gray-500" dir="ltr">{showPhone(o.phone)}</div></td>
-                <td className="p-3"><div className="truncate max-w-[220px]">{o.apartment}</div><div className="text-xs text-gray-500">{o.checkin ? <span dir="ltr">{dmy(o.checkin)}–{dmy(o.checkout)}</span> : null}{o.guests ? ` · ${o.guests} אנשים` : ""}</div></td>
-                <td className="p-3 font-bold tabular-nums">{eur(o.total)}</td>
-                <td className="p-3">
+      <Panel pad={false}>
+        {!d ? <p className="p-5 text-sm text-muted">…</p> : shown.length === 0 ? <div className="p-4"><Empty>{q ? "לא נמצאו הזמנות בחיפוש הזה." : "עוד אין הזמנות."}</Empty></div> : (
+          <>
+            <div className="hidden md:grid grid-cols-[1.1fr_1.3fr_1.5fr_.8fr_1fr_1.1fr] gap-3 px-5 py-2.5 text-[12px] font-bold text-muted border-b border-line bg-soft rounded-t-2xl">
+              <span>הזמנה</span><span>לקוח</span><span>חופשה</span><span>סכום</span><span>רווח</span><span>{d.admin ? "של מי" : "החלק שלך"}</span>
+            </div>
+            {shown.map(o => (
+              <div key={o.code} className={`grid grid-cols-2 md:grid-cols-[1.1fr_1.3fr_1.5fr_.8fr_1fr_1.1fr] gap-x-3 gap-y-2 px-4 md:px-5 py-3.5 border-b border-line last:border-0 text-sm ${busy === o.code ? "opacity-50" : ""}`}>
+                <div className="col-span-2 md:col-span-1 flex md:block items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 md:block"><span className="font-bold text-ink">{o.code}</span> <span className="md:block md:mt-1"><Pill cls={ORDER_STATUS[o.status]?.cls ?? "bg-soft"}>{ORDER_STATUS[o.status]?.label ?? o.status}</Pill></span></div>
+                  <div className="text-[12px] text-muted md:mt-1">{dmy(o.createdAt)}</div>
+                </div>
+                <div className="min-w-0"><div className="font-bold truncate">{o.customer || "—"}</div><div className="text-[12px] text-muted" dir="ltr">{showPhone(o.phone)}</div></div>
+                <div className="min-w-0"><div className="truncate">{o.apartment}</div><div className="text-[12px] text-muted">{o.checkin ? <span dir="ltr">{dm(o.checkin)}–{dm(o.checkout)}</span> : null}{o.guests ? ` · ${o.guests} אנשים` : ""}</div></div>
+                <div><span className="md:hidden text-[12px] text-muted block">סכום</span><span className="font-bold tabular-nums">{eur(o.total)}</span></div>
+                <div>
+                  <span className="md:hidden text-[12px] text-muted block">רווח</span>
                   {d.admin ? (
                     <div className="flex items-center gap-1">
-                      <span className="text-gray-400">€</span>
-                      <input key={`${o.code}-${o.profit}`} type="number" inputMode="numeric" defaultValue={o.profit ?? ""} placeholder="?"
+                      <span className="text-muted">€</span>
+                      <input key={`${o.code}-${o.profit}`} type="number" inputMode="numeric" defaultValue={o.profit ?? ""} placeholder="?" aria-label={`רווח ${o.code}`}
                         onBlur={e => { const v = e.target.value.trim(); const n = v === "" ? null : Number(v); if (n !== o.profit) save(o.code, { profit: n }); }}
-                        className="w-24 rounded-lg border border-gray-200 px-2 py-1 tabular-nums focus:outline-none focus:border-blue-500" />
+                        className="w-24 h-9 rounded-lg border border-line-strong px-2 tabular-nums focus:outline-none focus:border-accent" />
                     </div>
-                  ) : <span className="font-bold tabular-nums">{o.profit == null ? <span className="text-orange-600 text-xs font-bold">ממתין לעדכון</span> : eur(o.profit)}</span>}
-                  <div className="text-[11px] text-gray-400 mt-1">{o.profitBy === "manual" ? "עודכן ידנית" : o.profitBy === "proposal" ? "לפי ההצעה" : d.admin ? "אין הצעה, צריך לכתוב" : "עדן יעדכן"}</div>
-                  {o.proposalId && <a href={`/p/${o.proposalId}`} target="_blank" rel="noreferrer" className="text-[11px] text-blue-600 hover:underline">ההצעה</a>}
-                </td>
+                  ) : <span className="font-bold tabular-nums">{o.profit == null ? <span className="text-warn text-[12px] font-bold">מחכה לעדכון</span> : eur(o.profit)}</span>}
+                  <div className="text-[11px] text-muted mt-0.5">{o.profitBy === "manual" ? "עודכן ידנית" : o.profitBy === "proposal" ? "לפי ההצעה" : d.admin ? "אין הצעה, צריך לכתוב" : "עדן יעדכן"}{o.proposalId && <> · <a href={`/p/${o.proposalId}`} target="_blank" rel="noreferrer" className="text-accent hover:underline">ההצעה</a></>}</div>
+                </div>
                 {d.admin ? (
-                  <td className="p-3">
-                    <select value={o.ownerBy === "manual" ? (o.owner ?? "") : "auto"} onChange={e => save(o.code, { seller: e.target.value })}
-                      className="rounded-lg border border-gray-200 px-2 py-1 text-sm bg-white">
+                  <div>
+                    <span className="md:hidden text-[12px] text-muted block">של מי</span>
+                    <select value={o.ownerBy === "manual" ? (o.owner ?? "") : "auto"} onChange={e => save(o.code, { seller: e.target.value })} aria-label={`של מי ההזמנה ${o.code}`}
+                      className="w-full max-w-[180px] h-9 rounded-lg border border-line-strong px-2 text-sm bg-white">
                       <option value="auto">אוטומטי{o.ownerBy === "auto" ? ` (${nameOf(o.owner)})` : " (אף אחד)"}</option>
                       {d.sellers?.map(s => <option key={s.email} value={s.email}>{s.name}</option>)}
                       <option value="">אף אחד</option>
                     </select>
-                    {o.owner && o.counts && o.profit != null && <div className="text-[11px] text-amber-700 font-bold mt-1">לו: {eur(Math.round(o.profit * (d.sellers?.find(s => s.email === o.owner)?.share ?? 0)))}</div>}
-                  </td>
+                    {o.owner && o.counts && o.profit != null && <div className="text-[11px] text-ok font-bold mt-1">לו: {eur(Math.round(o.profit * (d.sellers?.find(s => s.email === o.owner)?.share ?? 0)))}</div>}
+                  </div>
                 ) : (
-                  <td className="p-3">
-                    <div className="font-extrabold text-amber-700 tabular-nums">{o.share != null ? eur(o.share) : o.counts ? "—" : <span className="text-xs text-gray-400 font-bold">רק אחרי תשלום</span>}</div>
-                    <div className="text-[11px] text-gray-400 mt-1">{o.ownerBy === "manual" ? "שויך על ידי עדן" : "אוטומטי"}</div>
-                  </td>
+                  <div>
+                    <span className="md:hidden text-[12px] text-muted block">החלק שלך</span>
+                    <div className="font-extrabold text-ok tabular-nums">{o.share != null ? eur(o.share) : o.counts ? "—" : <span className="text-[12px] text-muted font-bold">רק אחרי תשלום</span>}</div>
+                    <div className="text-[11px] text-muted mt-0.5">{o.ownerBy === "manual" ? "שויך על ידי עדן" : "אוטומטי"}</div>
+                  </div>
                 )}
-              </tr>
-            ))}</tbody>
-          </table>
+              </div>
+            ))}
+          </>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }

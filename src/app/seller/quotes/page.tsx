@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
-import { eur, dmy, showPhone, PageHead } from "@/components/seller-ui";
+import { eur, dmy, showPhone, Panel, StatRow, PageHead, SearchBox, Segmented, Empty } from "@/components/seller-ui";
 
 /*
  * The quotes sent lately (the bot's and Idan's), each with its estimated profit and
- * what the seller would get if it closes. Opening a quote shows the same numbers.
+ * what the seller would get if it closes. A possible share is never shown as money earned.
  */
 type Quote = { id: string; number: string; client: string; phone: string; status: string; createdAt: string; title: string; total: number; profit: number | null; share: number | null };
 
@@ -17,8 +17,8 @@ export default function SellerQuotes() {
   const [err, setErr] = useState("");
   useEffect(() => {
     authFetch(`/api/seller/quotes?days=${days}`).then(r => r.json()).then(j => {
-      if (j?.ok) { setList(j.quotes); setRate(j.rate); setErr(""); } else setErr("לא הצלחתי לטעון");
-    }).catch(() => setErr("לא הצלחתי לטעון"));
+      if (j?.ok) { setList(j.quotes); setRate(j.rate); setErr(""); } else setErr("לא הצלחתי לטעון את ההצעות.");
+    }).catch(() => setErr("לא הצלחתי לטעון את ההצעות."));
   }, [days]);
 
   const shown = (list ?? []).filter(x => !q || [x.client, x.phone, x.number, x.title].some(v => String(v || "").toLowerCase().includes(q.toLowerCase())));
@@ -26,39 +26,46 @@ export default function SellerQuotes() {
 
   return (
     <div className="p-4 md:p-8 max-w-6xl" dir="rtl">
-      <PageHead title="הצעות מחיר" sub={rate ? `כל הצעה עם הרווח המשוער והחלק שלך (${Math.round(rate * 100)}%) אם היא נסגרת.` : "כל הצעה עם הרווח המשוער."}>
-        <div className="flex flex-wrap gap-2 w-full md:w-auto">
-          <div className="flex gap-1 rounded-full border border-gray-200 bg-white p-0.5">
-            {[7, 30, 90].map(n => <button key={n} onClick={() => { setList(null); setDays(n); }} className={`px-3 py-1 rounded-full text-sm font-bold ${days === n ? "bg-blue-600 text-white" : "text-gray-600"}`}>{n} יום</button>)}
-          </div>
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש שם, טלפון, מספר…"
-            className="flex-1 md:w-[220px] rounded-full border border-gray-200 px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+      <PageHead title="הצעות מחיר" sub={rate ? `כל הצעה עם הרווח המשוער, ומה יהיה החלק שלך (${Math.round(rate * 100)}%) אם היא תיסגר.` : "כל הצעה עם הרווח המשוער."}>
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <Segmented value={days} onChange={n => { setList(null); setDays(n); }} options={[[7, "7 ימים"], [30, "30 יום"], [90, "90 יום"]]} />
+          <div className="flex-1 md:flex-none"><SearchBox value={q} onChange={setQ} placeholder="חיפוש שם, טלפון, מספר…" /></div>
         </div>
       </PageHead>
-      {err && <p className="mb-3 text-sm font-bold text-red-600">{err}</p>}
+      {err && <p className="mb-3 text-sm font-bold text-danger">{err}</p>}
       {list && (
-        <p className="text-sm text-gray-600 mb-3">{shown.length} הצעות · שווי {eur(sum(x => x.total))} · רווח משוער {eur(sum(x => x.profit))}{rate ? <> · <b className="text-amber-700">שלך אם כולן נסגרות {eur(sum(x => x.share))}</b></> : null}</p>
+        <div className="mb-4 md:mb-5">
+          <StatRow items={[
+            { k: "הצעות", v: String(shown.length) },
+            { k: "שווי ההצעות", v: eur(sum(x => x.total)) },
+            { k: "רווח משוער", v: eur(sum(x => x.profit)) },
+            ...(rate ? [{ k: "החלק שלך אם כולן ייסגרו", v: eur(sum(x => x.share)), s: "עוד לא כסף שהרווחת", tone: "muted" as const }] : []),
+          ]} />
+        </div>
       )}
-      <div className="rounded-2xl border border-gray-200 bg-white overflow-x-auto">
-        {!list ? <p className="p-4 text-sm text-gray-500">טוען…</p> : shown.length === 0 ? <p className="p-4 text-sm text-gray-500">אין הצעות בתקופה הזו.</p> : (
-          <table className="w-full text-sm min-w-[680px]">
-            <thead><tr className="text-right text-xs text-gray-500 border-b border-gray-100">
-              <th className="p-3">הצעה</th><th className="p-3">לקוח</th><th className="p-3">סכום</th><th className="p-3">רווח משוער</th>{rate ? <th className="p-3">שלך</th> : null}<th className="p-3"></th>
-            </tr></thead>
-            <tbody>{shown.map(x => (
-              <tr key={x.id} className="border-b border-gray-50">
-                <td className="p-3"><div className="font-bold">#{x.number}</div><div className="text-xs text-gray-500 truncate max-w-[220px]">{x.title}</div><div className="text-[11px] text-gray-400">{dmy(x.createdAt)}</div></td>
-                <td className="p-3"><div className="font-bold">{x.client || "—"}</div>
-                  {x.phone && <a href={`https://wa.me/${x.phone}`} target="_blank" rel="noreferrer" className="text-xs text-green-700 hover:underline" dir="ltr">{showPhone(x.phone)}</a>}</td>
-                <td className="p-3 font-bold tabular-nums">{x.total ? eur(x.total) : "—"}</td>
-                <td className="p-3 tabular-nums">{x.profit == null ? <span className="text-xs text-gray-400">לא ידוע</span> : <b className={x.profit < 0 ? "text-red-600" : "text-emerald-700"}>{eur(x.profit)}</b>}</td>
-                {rate ? <td className="p-3 font-extrabold text-amber-700 tabular-nums">{x.share == null ? "—" : eur(x.share)}</td> : null}
-                <td className="p-3"><a href={`/p/${x.id}`} target="_blank" rel="noreferrer" className="text-sm font-bold text-blue-600 hover:underline">פתח</a></td>
-              </tr>
-            ))}</tbody>
-          </table>
+      <Panel pad={false}>
+        {!list ? <p className="p-5 text-sm text-muted">…</p> : shown.length === 0 ? <div className="p-4"><Empty>אין הצעות בתקופה הזו.</Empty></div> : (
+          <>
+            <div className="hidden md:grid grid-cols-[1.4fr_1.2fr_.8fr_.9fr_.8fr_70px] gap-3 px-5 py-2.5 text-[12px] font-bold text-muted border-b border-line bg-soft rounded-t-2xl">
+              <span>הצעה</span><span>לקוח</span><span>סכום</span><span>רווח משוער</span><span>{rate ? "שלך אם תיסגר" : ""}</span><span />
+            </div>
+            {shown.map(x => (
+              <div key={x.id} className="grid grid-cols-[1fr_auto] md:grid-cols-[1.4fr_1.2fr_.8fr_.9fr_.8fr_70px] gap-x-3 gap-y-1 items-center px-4 md:px-5 py-3.5 border-b border-line last:border-0 text-sm">
+                <div className="min-w-0"><div className="font-bold text-ink">#{x.number}</div><div className="text-[12px] text-body truncate">{x.title}</div><div className="text-[11px] text-muted">{dmy(x.createdAt)}</div></div>
+                <a href={`/p/${x.id}`} target="_blank" rel="noreferrer" className="md:hidden h-9 px-3 rounded-lg border border-line-strong text-sm font-bold text-accent flex items-center">פתיחה</a>
+                <div className="min-w-0 col-span-2 md:col-span-1"><span className="font-bold">{x.client || "—"}</span>{x.phone && <a href={`https://wa.me/${x.phone}`} target="_blank" rel="noreferrer" className="mr-2 md:mr-0 md:block text-[12px] text-ok-text hover:underline" dir="ltr">{showPhone(x.phone)}</a>}</div>
+                <div className="col-span-2 md:col-span-1 flex md:block gap-4 text-[13px] md:text-sm">
+                  <span className="font-bold tabular-nums"><span className="md:hidden text-muted font-normal">סכום </span>{x.total ? eur(x.total) : "—"}</span>
+                </div>
+                <div className="hidden md:block tabular-nums">{x.profit == null ? <span className="text-[12px] text-muted">לא ידוע</span> : <b className={x.profit < 0 ? "text-danger" : "text-ink"}>{eur(x.profit)}</b>}</div>
+                <div className="hidden md:block tabular-nums text-body">{rate ? (x.share == null ? "—" : eur(x.share)) : ""}</div>
+                <div className="md:hidden col-span-2 text-[13px] text-body">רווח משוער {x.profit == null ? "לא ידוע" : eur(x.profit)}{rate && x.share != null ? ` · שלך אם תיסגר ${eur(x.share)}` : ""}</div>
+                <a href={`/p/${x.id}`} target="_blank" rel="noreferrer" className="hidden md:block text-sm font-bold text-accent hover:underline">פתיחה</a>
+              </div>
+            ))}
+          </>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }

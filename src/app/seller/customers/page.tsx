@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
-import { eur, dmy, showPhone, PageHead } from "@/components/seller-ui";
+import { eur, dmy, showPhone, Panel, Pill, PageHead, SearchBox, Segmented, Empty } from "@/components/seller-ui";
+import { IconStar } from "@/components/seller/icons";
 
 /*
  * The seller's customers: everyone he wrote to, everyone who ordered through him,
@@ -16,15 +17,16 @@ type Customer = {
 export default function SellerCustomers() {
   const [list, setList] = useState<Customer[] | null>(null);
   const [q, setQ] = useState("");
-  const [onlySaved, setOnlySaved] = useState(false);
+  const [onlySaved, setOnlySaved] = useState<"all" | "saved">("all");
   const [add, setAdd] = useState({ name: "", phone: "", note: "" });
+  const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState("");
   // Idan sees every seller's customers read-only (the stars and notes are the seller's)
   const [canEdit, setCanEdit] = useState(false);
 
   const load = useCallback(async () => {
     const j = await authFetch("/api/seller/customers").then(r => r.json()).catch(() => null);
-    if (j?.ok) { setList(j.customers); setCanEdit(!!j.canEdit); }
+    if (j?.ok) { setList(j.customers); setCanEdit(!!j.canEdit); } else setMsg("לא הצלחתי לטעון את הלקוחות.");
   }, []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -33,64 +35,66 @@ export default function SellerCustomers() {
 
   const save = async (body: Record<string, unknown>) => {
     const r = await authFetch("/api/seller/customers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(x => x.json()).catch(() => null);
-    if (!r?.ok) setMsg(r?.error === "phone" ? "צריך מספר טלפון תקין" : "לא נשמר");
+    if (!r?.ok) setMsg(r?.error === "phone" ? "צריך מספר טלפון תקין" : "לא נשמר, נסו שוב");
     await load();
     return !!r?.ok;
   };
 
-  const shown = (list ?? []).filter(c => (!onlySaved || c.saved) && (!q || [c.name, c.phone, c.note, c.lastMessage].some(v => String(v || "").toLowerCase().includes(q.toLowerCase()))));
+  const shown = (list ?? []).filter(c => (onlySaved === "all" || c.saved) && (!q || [c.name, c.phone, c.note, c.lastMessage].some(v => String(v || "").toLowerCase().includes(q.toLowerCase()))));
 
   return (
     <div className="p-4 md:p-8 max-w-6xl" dir="rtl">
       <PageHead title="לקוחות" sub="כל מי שדיברת איתו או הזמין דרכך. כוכב שומר לקוח למעלה, וההערה רק בשבילך.">
-        <div className="flex flex-wrap gap-2 w-full md:w-auto">
-          <button onClick={() => setOnlySaved(v => !v)} className={`px-3 py-1.5 rounded-full text-sm font-bold border ${onlySaved ? "bg-amber-500 text-white border-amber-500" : "bg-white text-gray-700 border-gray-200"}`}>⭐ רק שמורים</button>
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש…"
-            className="flex-1 md:w-[220px] rounded-full border border-gray-200 px-4 py-2 text-sm focus:outline-none focus:border-blue-500" />
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <Segmented value={onlySaved} onChange={setOnlySaved} options={[["all", "כולם"], ["saved", "שמורים"]]} />
+          <div className="flex-1 md:flex-none"><SearchBox value={q} onChange={setQ} placeholder="חיפוש…" /></div>
+          {canEdit && <button type="button" onClick={() => { setAdding(v => !v); setMsg(""); }} className="h-11 px-4 rounded-xl bg-accent text-white text-sm font-bold">+ לקוח</button>}
         </div>
       </PageHead>
 
-      {canEdit && (
-        <form onSubmit={async e => { e.preventDefault(); setMsg(""); if (await save({ ...add, saved: true })) { setAdd({ name: "", phone: "", note: "" }); setMsg("נוסף ✓"); } }}
-          className="rounded-2xl border border-gray-200 bg-white p-3 mb-4 flex flex-wrap gap-2 items-center">
-          <b className="text-sm ml-1">לקוח חדש:</b>
-          <input value={add.name} onChange={e => setAdd(a => ({ ...a, name: e.target.value }))} placeholder="שם" className="flex-1 min-w-[120px] rounded-xl border border-gray-200 px-3 py-2 text-sm" />
-          <input value={add.phone} onChange={e => setAdd(a => ({ ...a, phone: e.target.value }))} placeholder="טלפון" dir="ltr" inputMode="tel" className="w-[150px] rounded-xl border border-gray-200 px-3 py-2 text-sm" />
-          <input value={add.note} onChange={e => setAdd(a => ({ ...a, note: e.target.value }))} placeholder="הערה" className="flex-[2] min-w-[160px] rounded-xl border border-gray-200 px-3 py-2 text-sm" />
-          <button className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold">הוספה</button>
-          {msg && <span className="text-sm text-gray-600">{msg}</span>}
+      {canEdit && adding && (
+        <form onSubmit={async e => { e.preventDefault(); setMsg(""); if (await save({ ...add, saved: true })) { setAdd({ name: "", phone: "", note: "" }); setAdding(false); setMsg("הלקוח נוסף"); } }}
+          className="rounded-2xl border border-line bg-white p-4 mb-4 grid grid-cols-2 md:flex md:flex-wrap gap-2 items-center">
+          <input autoFocus value={add.name} onChange={e => setAdd(a => ({ ...a, name: e.target.value }))} placeholder="שם" className="md:flex-1 md:min-w-[140px] h-11 rounded-xl border border-line-strong px-3 text-[15px]" />
+          <input value={add.phone} onChange={e => setAdd(a => ({ ...a, phone: e.target.value }))} placeholder="טלפון" dir="ltr" inputMode="tel" required className="md:w-[160px] h-11 rounded-xl border border-line-strong px-3 text-[15px]" />
+          <input value={add.note} onChange={e => setAdd(a => ({ ...a, note: e.target.value }))} placeholder="הערה" className="col-span-2 md:flex-[2] md:min-w-[180px] h-11 rounded-xl border border-line-strong px-3 text-[15px]" />
+          <button className="h-11 px-5 rounded-xl bg-accent text-white text-sm font-bold">הוספה</button>
+          <button type="button" onClick={() => setAdding(false)} className="h-11 px-3 text-sm font-bold text-muted">ביטול</button>
         </form>
       )}
+      {msg && <p className="mb-3 text-sm font-bold text-body">{msg}</p>}
 
-      <div className="rounded-2xl border border-gray-200 bg-white">
-        {!list ? <p className="p-4 text-sm text-gray-500">טוען…</p> : shown.length === 0 ? <p className="p-4 text-sm text-gray-500">עוד אין לקוחות. כל לקוח שתכתוב לו מ״לידים וצ׳אטים״ יופיע כאן.</p> :
+      <Panel pad={false}>
+        {!list ? <p className="p-5 text-sm text-muted">…</p> : shown.length === 0 ? <div className="p-4"><Empty>{q || onlySaved === "saved" ? "אין לקוחות שמתאימים לסינון." : "עוד אין לקוחות. כל לקוח שתכתבו לו מ״לידים ושיחות״ יופיע כאן."}</Empty></div> :
           shown.map(c => (
-            <div key={c.phone || c.name} className="flex flex-col md:flex-row md:items-start gap-3 p-4 border-b border-gray-100">
+            <div key={c.phone || c.name} className="flex flex-col md:flex-row md:items-start gap-3 px-4 md:px-5 py-4 border-b border-line last:border-0">
               <div className="flex items-start gap-3 flex-1 min-w-0">
-                <button disabled={!canEdit || !c.phone} onClick={() => save({ phone: c.phone, saved: !c.saved })} aria-label="שמירה"
-                  className={`text-xl leading-none ${c.saved ? "" : "grayscale opacity-30 hover:opacity-70"}`}>⭐</button>
+                <button type="button" disabled={!canEdit || !c.phone} onClick={() => save({ phone: c.phone, saved: !c.saved })} aria-pressed={c.saved} aria-label={c.saved ? "הסרה מהשמורים" : "שמירה"}
+                  className={`w-10 h-10 -m-1 shrink-0 rounded-xl flex items-center justify-center ${c.saved ? "text-[#E8A317]" : "text-line-strong hover:text-muted"}`}>
+                  <span className={c.saved ? "[&_svg]:fill-current" : ""}><IconStar size={22} /></span>
+                </button>
                 <div className="min-w-0">
-                  <div className="font-bold text-gray-900">{c.name || "ללא שם"}
-                    {c.channel && <span className={`mr-2 text-[10px] font-bold px-1.5 py-0.5 rounded ${c.channel === "web" ? "bg-sky-50 text-sky-700" : "bg-green-50 text-green-700"}`}>{c.channel === "web" ? "אתר" : "WhatsApp"}</span>}
+                  <div className="flex items-center gap-2"><span className="font-bold text-ink">{c.name || "ללא שם"}</span>
+                    {c.channel && <Pill cls={c.channel === "web" ? "bg-accent-soft text-accent" : "bg-ok-soft text-ok-text"}>{c.channel === "web" ? "אתר" : "WhatsApp"}</Pill>}
                   </div>
-                  <div className="text-xs text-gray-500" dir="ltr">{showPhone(c.phone)}</div>
-                  {c.lastMessage && <div className="text-[13px] text-gray-600 truncate mt-1">״{c.lastMessage}״ <span className="text-gray-400">· {dmy(c.lastAt)}</span></div>}
+                  <div className="text-[12px] text-muted" dir="ltr">{showPhone(c.phone)}</div>
+                  {c.lastMessage && <div className="text-[13px] text-body truncate mt-1">״{c.lastMessage}״ <span className="text-muted">· {dmy(c.lastAt)}</span></div>}
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {c.phone && <a href={`https://wa.me/${c.phone}`} target="_blank" rel="noreferrer" className="px-2.5 py-1 rounded-lg bg-green-600 text-white text-xs font-bold">וואטסאפ</a>}
-                    {c.phone && <a href={`tel:+${c.phone}`} className="px-2.5 py-1 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">התקשרות</a>}
-                    {c.lead && <a href={`/seller/chats?lead=${encodeURIComponent(c.lead)}`} className="px-2.5 py-1 rounded-lg border border-gray-300 text-xs font-bold text-gray-700">השיחה</a>}
+                    {c.phone && <a href={`https://wa.me/${c.phone}`} target="_blank" rel="noreferrer" className="h-9 px-3 rounded-lg bg-ok text-white text-[13px] font-bold flex items-center">וואטסאפ</a>}
+                    {c.phone && <a href={`tel:+${c.phone}`} className="h-9 px-3 rounded-lg border border-line-strong text-[13px] font-bold text-ink flex items-center">התקשרות</a>}
+                    {c.lead && <a href={`/seller/chats?lead=${encodeURIComponent(c.lead)}`} className="h-9 px-3 rounded-lg border border-line-strong text-[13px] font-bold text-ink flex items-center">השיחה</a>}
                   </div>
                 </div>
               </div>
-              <div className="text-sm md:text-left shrink-0">
-                {c.orders > 0 ? <><div className="font-bold">{c.orders} הזמנות · {eur(c.spent)}</div><div className="text-amber-700 font-bold text-xs">שלך {eur(c.share)}</div></> : <div className="text-xs text-gray-400">עוד לא הזמין</div>}
+              <div className="text-sm md:text-left md:w-[150px] shrink-0">
+                {c.orders > 0 ? <><div className="font-bold">{c.orders} {c.orders === 1 ? "הזמנה" : "הזמנות"} · {eur(c.spent)}</div><div className="text-ok font-bold text-[12px]">שלך {eur(c.share)}</div></> : <div className="text-[12px] text-muted">עוד לא הזמין</div>}
               </div>
-              <textarea key={`${c.phone}-${c.note}`} defaultValue={c.note} disabled={!canEdit || !c.phone} rows={2} placeholder="הערה (רק לך)…"
+              <textarea key={`${c.phone}-${c.note}`} defaultValue={c.note} disabled={!canEdit || !c.phone} rows={2} placeholder="הערה (רק לך)…" aria-label={`הערה על ${c.name || "הלקוח"}`}
                 onBlur={e => { if (e.target.value !== c.note) save({ phone: c.phone, note: e.target.value }); }}
-                className="md:w-[260px] rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-blue-500 disabled:bg-gray-50" />
+                className="md:w-[260px] rounded-xl border border-line-strong px-3 py-2 text-sm focus:outline-none focus:border-accent disabled:bg-soft" />
             </div>
           ))}
-      </div>
+      </Panel>
     </div>
   );
 }

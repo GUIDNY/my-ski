@@ -100,7 +100,7 @@ export default function CalendarPage() {
       {/* header */}
       <div className="flex flex-wrap items-end gap-3 mb-4">
         <div className="ml-auto">
-          <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">לוח הזמנות</h1>
+          <h1 className="font-display text-[22px] md:text-[26px] font-extrabold text-ink">לוח הזמנות</h1>
           <p className="text-gray-500 text-sm mt-0.5">כל ההזמנות במקום אחד: Airbnb והאתר. לחיצה על הזמנה פותחת את כל הפרטים.</p>
         </div>
         <div className="flex items-center bg-gray-100 rounded-2xl p-1 text-sm font-bold">
@@ -114,7 +114,7 @@ export default function CalendarPage() {
       {tData && <TodayStrip data={tData} today={today} onBar={setSel} onDay={d => { setYm(ymOf(d)); setSelDay(d); }} />}
 
       {/* month picker */}
-      <div className="sticky top-0 z-30 -mx-3 md:mx-0 px-3 md:px-0 py-2 bg-gray-50/90 backdrop-blur supports-[backdrop-filter]:bg-gray-50/70">
+      <div className="sticky top-14 lg:top-0 z-20 -mx-3 md:mx-0 px-3 md:px-0 py-2 bg-soft/90 backdrop-blur">
         <div className="flex items-center gap-2">
           <button onClick={() => go(-1)} aria-label="חודש קודם" className="w-10 h-10 shrink-0 rounded-full bg-white border border-gray-200 text-lg font-bold hover:border-gray-400">›</button>
           <div className="flex-1 min-w-0 text-center">

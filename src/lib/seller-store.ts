@@ -17,6 +17,7 @@ import { DEFAULT_SELLERS, type Seller } from "@/lib/sellers";
  *   manualLeads[id]           leads added by hand ("+ ליד חדש": a phone call, a referral): id "m_…"
  *   sellerList                the sellers table (email, name, share), edited by Idan; missing = DEFAULT_SELLERS
  *   trash[lead]               leads moved to the trash (who, when): hidden until restored, or until the customer writes again
+ *   goals[email]              the seller's monthly goal: paid orders and/or his share in € (he or Idan sets it)
  */
 export type Touch = { phone: string; at: string };
 export type SavedCustomer = { name?: string; note?: string; saved?: boolean; at: string };
@@ -26,12 +27,14 @@ export type LeadAssign = { seller: string; phone: string; at: string };
 export type AutoAssign = { seller: string; since: string };
 /** firstAt/lastAt like n8n's leads: "YYYY-MM-DD HH:mm", Israel time */
 export type ManualLead = { name: string; phone: string; note: string; status: string; by: string; firstAt: string; lastAt: string };
+export type Goal = { orders?: number; share?: number; at: string };
 export type SellerConfig = {
   sellers: Record<string, SellerData>; orders: Record<string, OrderOverride>;
   leads: Record<string, LeadAssign>; autoAssign?: AutoAssign;
   manualLeads: Record<string, ManualLead>;
   sellerList?: Seller[];
   trash: Record<string, { by: string; at: string }>;
+  goals?: Record<string, Goal>;
 };
 
 const JOB = "seller_config";
@@ -46,6 +49,7 @@ export async function readSellerConfig(db: SupabaseClient): Promise<SellerConfig
     sellers: obj<SellerData>(d.sellers), orders: obj<OrderOverride>(d.orders), leads: obj<LeadAssign>(d.leads),
     manualLeads: obj<ManualLead>(d.manualLeads),
     trash: obj<{ by: string; at: string }>(d.trash),
+    goals: obj<Goal>(d.goals),
     ...(Array.isArray(d.sellerList) ? { sellerList: d.sellerList } : {}),
     ...(d.autoAssign?.seller ? { autoAssign: d.autoAssign } : {}),
   };

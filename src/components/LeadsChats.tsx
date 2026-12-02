@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
 import EmailCustomer from "@/components/EmailCustomer";
+import { BUCKETS, BUCKET_LABEL, inBucket, type Bucket } from "@/lib/lead-buckets";
 
 /*
  * Leads & chats: every conversation with the bot, on the site chat and on
@@ -90,6 +91,17 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
   const [stage, setStage] = useState<string>("all");
   const [channel, setChannel] = useState<"all" | "web" | "whatsapp">("all");
   const [whose, setWhose] = useState<"all" | "mine" | "free">("all");
+  // ?f=hot etc. from the seller home: one of the lead groups (lib/lead-buckets)
+  const [bucket, setBucket] = useState<Bucket | null>(null);
+  useEffect(() => {
+    const f = new URLSearchParams(window.location.search).get("f");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (f && (BUCKETS as readonly string[]).includes(f)) setBucket(f as Bucket);
+  }, []);
+  const clearBucket = () => {
+    setBucket(null);
+    const u = new URL(window.location.href); u.searchParams.delete("f"); window.history.replaceState(null, "", u.toString());
+  };
   // "+ ליד חדש": a lead added by hand (a phone call, a referral)
   const [adding, setAdding] = useState(false);
   const [nl, setNl] = useState({ name: "", phone: "", note: "", seller: "" });
@@ -206,6 +218,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
   }, [leads, loadedAt]);
 
   const shown = (leads ?? []).filter(l =>
+    (!bucket || inBucket(l, bucket)) &&
     (stage === "all" || stageOf(l) === stage) &&
     (channel === "all" || l.channel === channel) &&
     (!team || whose === "all" || (whose === "mine" ? !!l.owner : !l.owner)) &&
@@ -293,7 +306,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
     <div className="p-4 md:p-8 max-w-[1400px]" dir="rtl">
       <div className="flex items-center md:items-end justify-between gap-3 mb-4 md:mb-5">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-gray-900">{team ? "הלידים שלי" : "לידים וצ׳אטים"}</h1>
+          <h1 className="font-display text-[22px] md:text-[26px] font-extrabold text-ink">{team ? "הלידים שלי" : "לידים וצ׳אטים"}</h1>
           <p className="hidden md:block text-sm text-gray-500 mt-1">{team ? "הלידים שלך וכל הלידים הפנויים. ליד פנוי עובר אליך ברגע שאתה עונה לו." : "כל השיחות עם הבוט, בצ׳אט באתר ובוואטסאפ, מהפנייה הראשונה ועד הסגירה."}</p>
         </div>
         <div className="flex items-center gap-3">
@@ -323,6 +336,12 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
         </form>
       )}
       {err && <p className="mb-3 text-sm font-bold text-red-600">{err}</p>}
+      {bucket && (
+        <div className="mb-3 flex items-center gap-2 text-sm">
+          <span className="text-gray-600">מסננים:</span>
+          <button type="button" onClick={clearBucket} className="h-9 px-3 rounded-full bg-gray-900 text-white font-bold flex items-center gap-2">{BUCKET_LABEL[bucket]}<span aria-hidden className="text-white/70">✕</span><span className="sr-only">ביטול הסינון</span></button>
+        </div>
+      )}
 
       {trashView && (
         <div className="rounded-2xl border border-gray-300 bg-gray-100 p-3 mb-4 flex items-center justify-between gap-3 text-sm">
