@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { authFetch } from "@/lib/auth-fetch";
 import { Brand } from "@/components/SiteHeader";
-import { IconCamp, IconChat, IconQuote, IconOrders, IconStar, IconCalendar, IconShuffle, IconMore, IconExit } from "@/components/seller/icons";
+import { IconCamp, IconChat, IconQuote, IconOrders, IconStar, IconCalendar, IconMore, IconExit } from "@/components/seller/icons";
 
 /*
  * The seller area (/seller): a salesperson from the sellers table, or Idan (who sees
@@ -12,7 +12,7 @@ import { IconCamp, IconChat, IconQuote, IconOrders, IconStar, IconCalendar, Icon
  * A light frame: a quiet sidebar on desktop, a tab bar at the bottom on phones.
  */
 const LINKS = [
-  { href: "/seller", label: "המחנה שלי", short: "המחנה", Icon: IconCamp, tab: true },
+  { href: "/seller", label: "ראשי", short: "ראשי", Icon: IconCamp, tab: true },
   { href: "/seller/chats", label: "לידים ושיחות", short: "שיחות", Icon: IconChat, tab: true },
   { href: "/seller/quotes", label: "הצעות מחיר", short: "הצעות", Icon: IconQuote, tab: true },
   { href: "/seller/orders", label: "הזמנות ורווח", short: "הזמנות", Icon: IconOrders, tab: true },
@@ -44,7 +44,8 @@ export default function SellerShell({ children }: { children: React.ReactNode })
     </div>
   );
 
-  const links = [...LINKS, ...(who.admin ? [{ href: "/seller/assign", label: "חלוקת לידים", short: "חלוקה", Icon: IconShuffle, tab: false }] : [])];
+  // lead assignment lives in the leads screen itself (the old /seller/assign page still works by its address)
+  const links = LINKS;
   const isActive = (href: string) => href === "/seller" ? pathname === "/seller" : pathname.startsWith(href);
   const extraActive = links.some(l => !l.tab && isActive(l.href));
 

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sellerAccess } from "@/lib/api-auth";
 import { createServerClient } from "@/lib/supabase-server";
 import { airbnbListings } from "@/lib/hostex-sync";
-import { N8N_UA } from "@/lib/airbnb-calendar";
+import { N8N_UA, getAirbnbCalendar } from "@/lib/airbnb-calendar";
 
 /*
  * The bookings calendar (/seller/calendar, sellers and admins): one row per apartment,
@@ -21,7 +21,12 @@ type Bar = {
   title: string; source: "site" | "airbnb" | "other"; channel: string;
   codes?: string[]; status?: string; guests?: number | null; clash?: boolean;
 };
-type Row = { id: string; title: string; hostex: boolean };
+/**
+ * price[i] / closed[i] for the night from + i: our nightly price (Airbnb's minus the
+ * commission, what the site sells at; null = no price) and whether Airbnb has the night
+ * closed (booked or blocked); guests = how many the apartment takes.
+ */
+type Row = { id: string; title: string; hostex: boolean; guests?: number | null; price?: (number | null)[]; closed?: boolean[] };
 
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const day = (s: string) => Date.parse(s.slice(0, 10) + "T12:00:00Z");
@@ -57,13 +62,14 @@ export async function GET(req: NextRequest) {
 
   const db = createServerClient();
   // check-out range for Hostex: stays that end inside the window, plus long ones ending up to 120 days later
-  const [cal, listings, ordersRes] = await Promise.all([
+  const [cal, listings, ordersRes, priceCal] = await Promise.all([
     hostexCalendar(from, iso(day(to) + 120 * 86400000)),
     airbnbListings(db),
     db.from("orders")
       .select("code, status, customer_name, apartment_id, extra_apartment_id, apartment_name, checkin, checkout, guests, group_id, created_at")
       .in("status", ["approved", "hold"]).lt("checkin", to).gt("checkout", from)
       .order("created_at", { ascending: true }),
+    getAirbnbCalendar(),
   ]);
 
   const rows: Row[] = [];
@@ -126,8 +132,26 @@ export async function GET(req: NextRequest) {
       for (let j = i + 1; j < list.length && list[j].start < list[i].end; j++) list[i].clash = list[j].clash = true;
   }
 
+  // nightly price and closed nights per row, from the same Airbnb calendar the site prices with
+  if (priceCal) {
+    const keep = 1 - priceCal.commission;
+    const off = Math.round((day(from) - day(priceCal.start)) / 86400000);
+    const capRes = await db.from("apartments").select("id, max_guests").in("id", priceCal.listings.map(l => l.apartmentId));
+    const cap = new Map((capRes.data ?? []).map(a => [a.id, Number(a.max_guests) || null]));
+    const byListing = new Map(priceCal.listings.map(l => [l.listingId, l]));
+    for (const r of rows) {
+      const p = (cal?.properties ?? []).find(x => `h${x.id}` === r.id);
+      const l = p?.listing_ids.map(id => byListing.get(id)).find(Boolean);
+      if (!l) continue;
+      const closed = new Set(l.closed);
+      r.guests = cap.get(l.apartmentId) ?? null;
+      r.price = Array.from({ length: days }, (_, i) => { const k = off + i; const v = k >= 0 && k < l.prices.length ? l.prices[k] : 0; return v > 0 ? Math.round(v * keep) : null; });
+      r.closed = Array.from({ length: days }, (_, i) => closed.has(off + i));
+    }
+  }
+
   return NextResponse.json({
-    ok: true, from, days, today: today(), hostex: !!cal,
+    ok: true, from, days, today: today(), hostex: !!cal, prices: !!priceCal,
     rows, bars,
   }, { headers: { "Cache-Control": "no-store" } });
 }

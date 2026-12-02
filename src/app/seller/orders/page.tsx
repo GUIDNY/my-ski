@@ -11,7 +11,7 @@ import { eur, dmy, dm, showPhone, ORDER_STATUS, Panel, Pill, StatRow, PageHead, 
 type Order = {
   code: string; customer: string; phone: string; apartment: string; checkin: string | null; checkout: string | null; guests: number;
   total: number; status: string; createdAt: string; owner: string | null; ownerBy: "auto" | "manual" | null;
-  profit: number | null; profitBy: "manual" | "proposal" | null; share: number | null; counts: boolean; proposalId: string | null;
+  profit: number | null; profitBy: "manual" | "proposal" | null; share: number | null; counts: boolean; proposalId: string | null; suggested?: string | null;
 };
 type Seller = { email: string; name: string; share: number };
 type Res = { ok: boolean; admin: boolean; seller?: Seller; sellers?: Seller[]; orders: Order[]; totals?: { orders: number; sales: number; profit: number; share: number; waitingProfit: number } };
@@ -43,7 +43,7 @@ export default function SellerOrders() {
   return (
     <div className="p-4 md:p-8 max-w-6xl" dir="rtl">
       <PageHead title={d?.admin ? "הזמנות ושיוך לאנשי מכירות" : "ההזמנות שלי"}
-        sub={d?.admin ? "של מי ההזמנה: אוטומטית (איש המכירות כתב ללקוח לפני ההזמנה) או לפי מה שתבחר. הרווח: מההצעה, או מה שתכתוב." : "לקוח שכתבת לו מאזור המכירות ומזמין אחר כך נרשם לך אוטומטית. החלק שלך נספר רק על הזמנה ששולמה."}>
+        sub={d?.admin ? "כל הזמנה ששולמה מעבירים לאיש המכירות שלה (גם ממסך ההזמנות בניהול). הרווח: מההצעה, או מה שתכתוב." : "כל עסקה ששילמה ועדן העביר אליך, עם הרווח והחלק שלך."}>
         <SearchBox value={q} onChange={setQ} placeholder="חיפוש קוד, שם, טלפון…" />
       </PageHead>
       {err && <p className="mb-3 text-sm font-bold text-danger">{err}</p>}
@@ -59,6 +59,33 @@ export default function SellerOrders() {
         </div>
       )}
 
+      {d && !d.admin ? (
+        shown.length === 0 ? (
+          <Panel>
+            <div className="py-8 text-center">
+              <div className="font-display text-xl font-extrabold text-ink">{q ? "לא נמצאו עסקאות בחיפוש הזה" : "בקרוב תיכנס כאן העסקה הראשונה שלך"}</div>
+              {!q && <p className="text-sm text-body mt-2 max-w-md mx-auto">כשלקוח שלך משלם, עדן מעביר אליך את ההזמנה. היא תופיע כאן עם הרווח והחלק שלך, ותיספר ליעד של החודש.</p>}
+            </div>
+          </Panel>
+        ) : (
+          <div className="space-y-3">
+            {shown.map(o => (
+              <div key={o.code} className="rounded-2xl bg-white border border-line p-4 md:p-5 grid md:grid-cols-[1fr_auto] gap-3 md:gap-6 items-center">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap"><span className="font-display font-extrabold text-lg text-ink">{o.customer || "לקוח"}</span><Pill cls={ORDER_STATUS[o.status]?.cls ?? "bg-soft"}>{ORDER_STATUS[o.status]?.label ?? o.status}</Pill><span className="text-[12px] text-muted">{o.code}</span></div>
+                  <div className="text-sm text-body mt-1 truncate">{o.apartment}{o.checkin ? <> · <span dir="ltr">{dm(o.checkin)}–{dm(o.checkout)}</span></> : null}{o.guests ? ` · ${o.guests} אנשים` : ""}</div>
+                  <div className="text-[12px] text-muted mt-0.5">שולם · {dmy(o.createdAt)}{o.proposalId && <> · <a href={`/p/${o.proposalId}`} target="_blank" rel="noreferrer" className="text-accent hover:underline">ההצעה</a></>}</div>
+                </div>
+                <div className="grid grid-cols-3 gap-4 md:gap-6 text-center md:text-left">
+                  <div><div className="text-[12px] font-bold text-muted">סכום העסקה</div><div className="font-display font-extrabold tabular-nums">{eur(o.total)}</div></div>
+                  <div><div className="text-[12px] font-bold text-muted">רווח</div><div className="font-display font-extrabold tabular-nums">{o.profit == null ? <span className="text-[13px] text-warn">בעדכון</span> : eur(o.profit)}</div></div>
+                  <div><div className="text-[12px] font-bold text-muted">החלק שלך</div><div className="font-display text-xl font-extrabold text-ok tabular-nums">{o.share == null ? <span className="text-[13px] text-warn">בעדכון</span> : eur(o.share)}</div></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
       <Panel pad={false}>
         {!d ? <p className="p-5 text-sm text-muted">…</p> : shown.length === 0 ? <div className="p-4"><Empty>{q ? "לא נמצאו הזמנות בחיפוש הזה." : "עוד אין הזמנות."}</Empty></div> : (
           <>
@@ -89,12 +116,12 @@ export default function SellerOrders() {
                 {d.admin ? (
                   <div>
                     <span className="md:hidden text-[12px] text-muted block">של מי</span>
-                    <select value={o.ownerBy === "manual" ? (o.owner ?? "") : "auto"} onChange={e => save(o.code, { seller: e.target.value })} aria-label={`של מי ההזמנה ${o.code}`}
+                    <select value={o.ownerBy === "manual" ? (o.owner ?? "") : ""} onChange={e => save(o.code, { seller: e.target.value })} aria-label={`של מי ההזמנה ${o.code}`}
                       className="w-full max-w-[180px] h-9 rounded-lg border border-line-strong px-2 text-sm bg-white">
-                      <option value="auto">אוטומטי{o.ownerBy === "auto" ? ` (${nameOf(o.owner)})` : " (אף אחד)"}</option>
-                      {d.sellers?.map(s => <option key={s.email} value={s.email}>{s.name}</option>)}
                       <option value="">אף אחד</option>
+                      {d.sellers?.map(s => <option key={s.email} value={s.email}>{s.name}</option>)}
                     </select>
+                    {!o.owner && o.suggested && <button type="button" onClick={() => save(o.code, { seller: o.suggested })} className="block text-[11px] font-bold text-accent hover:underline mt-1">הליד של {nameOf(o.suggested)}?</button>}
                     {o.owner && o.counts && o.profit != null && <div className="text-[11px] text-ok font-bold mt-1">לו: {eur(Math.round(o.profit * (d.sellers?.find(s => s.email === o.owner)?.share ?? 0)))}</div>}
                   </div>
                 ) : (
@@ -109,6 +136,7 @@ export default function SellerOrders() {
           </>
         )}
       </Panel>
+      )}
     </div>
   );
 }

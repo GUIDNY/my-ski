@@ -1,5 +1,6 @@
 "use client";
 import EmailCustomer from "@/components/EmailCustomer";
+import OrderSeller from "@/components/OrderSeller";
 import OrderMails, { type OrderMail } from "@/components/OrderMails";
 import OrderTransfer, { transferButton, type OrderTransferRow } from "@/components/OrderTransfer";
 import { useCallback, useEffect, useState } from "react";
@@ -905,6 +906,8 @@ export default function OrdersAdmin() {
                   <button onClick={() => remove(o)} className="text-red-500 hover:text-red-700 text-sm px-2">🗑</button>
                 </div>
                </div>
+
+                <OrderSeller code={o.code} paid={o.status === "approved" || o.status === "hold"} />
 
                 {typeof o.ops?.x_note === "string" && o.ops.x_note && (
                   <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 whitespace-pre-line"><b>הערה:</b> {o.ops.x_note}</p>

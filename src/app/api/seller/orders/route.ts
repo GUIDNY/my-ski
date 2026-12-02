@@ -5,8 +5,8 @@ import { sellersOf, updateSellerConfig } from "@/lib/seller-store";
 import { sellerOrders, totals } from "@/lib/seller-orders";
 
 /*
- * /seller/orders: a seller gets his own orders and his share; an admin gets every
- * recent order with its owner, and can change who it belongs to and its profit.
+ * /seller/orders: a seller gets the paid orders Idan gave him, with his share; an admin gets
+ * every recent order with its owner, and can change who it belongs to and its profit.
  */
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: true, admin: true, sellers: SELLERS, orders: orders.slice(0, 200), bySeller });
   }
   const me = access.seller!;
-  const mine = orders.filter(o => o.owner === me.email);
+  // a seller sees only paid orders Idan gave him (Idan, 2.12.2026)
+  const mine = orders.filter(o => o.owner === me.email && o.counts).map(o => ({ ...o, suggested: null }));
   return NextResponse.json({ ok: true, admin: false, seller: me, orders: mine, totals: totals(mine) });
 }
 

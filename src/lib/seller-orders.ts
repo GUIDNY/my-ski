@@ -6,9 +6,8 @@ import { apartmentsForProfit, profitFromData } from "@/lib/proposal-profit";
 
 /*
  * Whose order is it, and how much did we make on it.
- * - owner: Idan's choice when he set one (orders[code].seller: an email, or "" for nobody);
- *   otherwise automatic: the seller whose lead that phone is (lib/seller-leads: assigned,
- *   written to, or auto-assigned), when the order came after the conversation started.
+ * - owner: only Idan's choice (orders[code].seller: an email, or "" for nobody). The seller whose
+ *   lead that phone is (lib/seller-leads) is only a suggestion for him (suggested).
  * - profit: Idan's number when he set one; otherwise the estimate from the order's
  *   proposal (lib/proposal-profit); site orders without a proposal wait for his number.
  * - share: the seller's part of the profit (lib/sellers.ts), only for paid orders
@@ -20,6 +19,8 @@ export type SellerOrder = {
   owner: string | null; ownerBy: "auto" | "manual" | null;
   profit: number | null; profitBy: "manual" | "proposal" | null;
   share: number | null; counts: boolean; proposalId: string | null;
+  /** the seller the automatic rule would pick (Idan's hint; never counted) */
+  suggested: string | null;
 };
 
 const PAID = new Set(["approved", "hold"]);
@@ -48,11 +49,13 @@ export async function sellerOrders(db: SupabaseClient, cfg?: SellerConfig, leads
     const phone = phoneDigits(o.customer_phone) || phoneDigits(prop?.phone);
     const ov = conf.orders[o.code] ?? {};
 
-    let owner: string | null = null, ownerBy: SellerOrder["ownerBy"] = null;
+    // whose order: only what Idan set (Idan, 2.12.2026: he gives a paid order to its seller himself, from the orders screen).
+    // The automatic guess (a lead of his ordered after the conversation) is kept as a hint for Idan only.
+    let owner: string | null = null, ownerBy: SellerOrder["ownerBy"] = null, suggested: string | null = null;
     if (typeof ov.seller === "string") { owner = ov.seller || null; ownerBy = "manual"; }
     else {
       const t = phone ? owners.get(phone) : undefined;
-      if (t && (!t.since || Date.parse(t.since) <= Date.parse(String(o.created_at)))) { owner = t.seller; ownerBy = "auto"; }
+      if (t && (!t.since || Date.parse(t.since) <= Date.parse(String(o.created_at)))) suggested = t.seller;
     }
 
     let profit: number | null = null, profitBy: SellerOrder["profitBy"] = null;
@@ -70,7 +73,7 @@ export async function sellerOrders(db: SupabaseClient, cfg?: SellerConfig, leads
       status: String(o.status), createdAt: String(o.created_at),
       owner, ownerBy, profit, profitBy,
       share: seller && counts && profit != null ? Math.round(profit * seller.share) : null,
-      counts, proposalId: pid,
+      counts, proposalId: pid, suggested,
     } satisfies SellerOrder;
   });
   return { orders, cfg: conf };

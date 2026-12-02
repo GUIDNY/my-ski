@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
 import EmailCustomer from "@/components/EmailCustomer";
-import { BUCKETS, BUCKET_LABEL, inBucket, type Bucket } from "@/lib/lead-buckets";
+import { BUCKETS, BUCKET_LABEL, inBucket, leadAt, type Bucket } from "@/lib/lead-buckets";
 
 /*
  * Leads & chats: every conversation with the bot, on the site chat and on
@@ -91,12 +91,16 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
   const [stage, setStage] = useState<string>("all");
   const [channel, setChannel] = useState<"all" | "web" | "whatsapp">("all");
   const [whose, setWhose] = useState<"all" | "mine" | "free">("all");
+  // seller area: simple tabs — leads to grab first, then mine (this week only), and the older ones apart
+  const [tab, setTab] = useState<"grab" | "mine" | "old">("grab");
+  const tabPicked = useRef(false);
   // ?f=hot etc. from the seller home: one of the lead groups (lib/lead-buckets)
   const [bucket, setBucket] = useState<Bucket | null>(null);
   useEffect(() => {
     const f = new URLSearchParams(window.location.search).get("f");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (f && (BUCKETS as readonly string[]).includes(f)) setBucket(f as Bucket);
+    if (f === "old") { tabPicked.current = true; setTab("old"); }
   }, []);
   const clearBucket = () => {
     setBucket(null);
@@ -217,12 +221,29 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
     };
   }, [leads, loadedAt]);
 
+  const WEEK = 7 * 86400_000;
+  const isOld = (l: Lead) => !leadAt(l.lastAt) || loadedAt - leadAt(l.lastAt) > WEEK;
+  const tabCount = {
+    grab: (leads ?? []).filter(l => !l.owner && !isOld(l) && !l.order).length,
+    mine: (leads ?? []).filter(l => !!l.owner && !isOld(l)).length,
+    old: (leads ?? []).filter(isOld).length,
+  };
+  // nothing free to grab this week → open on "mine"
+  useEffect(() => {
+    if (!team || tabPicked.current || leads === null || bucket) return;
+    tabPicked.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!tabCount.grab && tabCount.mine) setTab("mine");
+  }, [team, leads, bucket, tabCount.grab, tabCount.mine]);
+  const hot = (l: Lead) => !!loadedAt && inBucket(l, "hot", loadedAt);
   const shown = (leads ?? []).filter(l =>
+    (!team || bucket ? true : tab === "old" ? isOld(l) : !isOld(l) && (tab === "grab" ? !l.owner && !l.order : !!l.owner)) &&
     (!bucket || inBucket(l, bucket)) &&
     (stage === "all" || stageOf(l) === stage) &&
     (channel === "all" || l.channel === channel) &&
     (!team || whose === "all" || (whose === "mine" ? !!l.owner : !l.owner)) &&
-    (!q || [l.name, l.phone, l.lastMessage, l.note, l.lastQuote].some(v => (v || "").toLowerCase().includes(q.toLowerCase()))));
+    (!q || [l.name, l.phone, l.lastMessage, l.note, l.lastQuote].some(v => (v || "").toLowerCase().includes(q.toLowerCase()))))
+    .sort((a, b) => team ? Number(hot(b)) - Number(hot(a)) || leadAt(b.lastAt) - leadAt(a.lastAt) : 0);
 
   // only leads on the screen right now: one hidden by a filter or the search is never moved
   const pickedShown = shown.filter(l => picked.has(l.lead)).map(l => l.lead);
@@ -367,7 +388,24 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
         ))}
       </div>}
 
-      {/* ── funnel / filters ── */}
+      {/* ── seller area: three plain tabs ── */}
+      {team && !bucket && !trashView && (
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <div className="inline-flex rounded-xl border border-gray-200 bg-white p-0.5" role="tablist">
+            {([["grab", "לתפוס"], ["mine", "שלי"], ["old", "לפני יותר משבוע"]] as const).map(([k, label]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { tabPicked.current = true; setTab(k); stopPicking(); }}
+                className={`h-10 px-3.5 rounded-[10px] text-sm font-bold whitespace-nowrap flex items-center gap-1.5 ${tab === k ? "bg-gray-900 text-white" : "text-gray-600"}`}>
+                {label}<span className={`tabular-nums text-[12px] ${tab === k ? "text-white/70" : "text-gray-400"}`}>{tabCount[k]}</span>
+              </button>
+            ))}
+          </div>
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש שם, טלפון, הודעה…"
+            className="w-full md:w-[240px] md:mr-auto h-11 rounded-xl border border-gray-200 bg-white px-4 text-[15px] md:text-sm focus:outline-none focus:border-blue-500" />
+          <p className="w-full text-[12px] text-gray-500">{tab === "grab" ? "לידים מהשבוע האחרון שעוד אין להם איש מכירות. החמים למעלה. מי שעונה ראשון, מקבל." : tab === "mine" ? "הלידים שלך מהשבוע האחרון. החמים למעלה." : "לידים ששקטים יותר משבוע. כאן מחליטים: לנסות שוב, או להעביר לפח."}</p>
+        </div>
+      )}
+      {/* ── funnel / filters (Idan's screen) ── */}
+      {!team && <>
       <div className="flex md:flex-wrap items-center gap-2 mb-2 md:mb-3 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button type="button" onClick={() => setStage("all")} className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-sm font-bold border ${stage === "all" ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-700 border-gray-200"}`}>הכל · {stats.total}</button>
         {STAGES.filter(s => stats.byStage[s.key] || stage === s.key).map(s => (
@@ -395,6 +433,11 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
         </div>
         </div>
       </div>
+      </>}
+      {team && bucket && (
+        <div className="mb-3"><input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש שם, טלפון, הודעה…"
+          className="w-full md:w-[240px] h-11 rounded-xl border border-gray-200 bg-white px-4 text-[15px] md:text-sm focus:outline-none focus:border-blue-500" /></div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4 lg:h-[calc(100dvh-330px)] lg:min-h-[560px]">
         {/* ── list ── */}
@@ -448,7 +491,8 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
                   {qq?.people && <span className="text-[11px] text-gray-500">{qq.people} אנשים · {qq.checkin ? `${dm(qq.checkin)}–${dm(qq.checkout!)}` : ""}</span>}
                   {(l.order?.total || l.lastTotal) > 0 && <span className="text-[11px] font-bold text-gray-700">{eur(l.order?.total || l.lastTotal)}</span>}
                   {l.note && <span className="text-[11px] text-amber-700">📝</span>}
-                  {team && !owners && <span className={`text-[11px] font-bold ${l.owner ? "text-indigo-700" : "text-emerald-700"}`}>{l.owner ? "👤 שלך" : "🟢 פנוי"}</span>}
+                  {team && hot(l) && <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700">חם</span>}
+                  {team && !owners && <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${l.owner ? "bg-blue-50 text-blue-700" : "bg-emerald-50 text-emerald-700"}`}>{l.owner ? "שלי" : "פנוי לתפוס"}</span>}
                   {owners && <span className={`text-[11px] font-bold ${owners.byLead[l.lead] ? "text-indigo-700" : "text-orange-600"}`}>{owners.byLead[l.lead] ? `👤 ${owners.sellers.find(x => x.email === owners.byLead[l.lead])?.name ?? ""}` : "לא משויך"}</span>}
                 </div>
               </button>

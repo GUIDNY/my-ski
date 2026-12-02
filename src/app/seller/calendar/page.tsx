@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
+import Availability from "@/components/seller/Availability";
 
 /*
  * Bookings calendar (/seller/calendar, sellers and admins). Read-only.
@@ -16,7 +17,7 @@ type Bar = {
 };
 type Row = { id: string; title: string; hostex: boolean };
 type Data = { ok: boolean; from: string; days: number; today: string; hostex: boolean; rows: Row[]; bars: Bar[] };
-type View = "board" | "month";
+type View = "avail" | "board" | "month";
 
 const DAY = 86400000;
 const t = (s: string) => Date.parse(s + "T12:00:00Z");
@@ -71,12 +72,12 @@ export default function CalendarPage() {
   const mobile = useIsMobile();
   const [today] = useState(parisToday);
   const [ym, setYm] = useState(ymOf(today));
-  const [view, setView] = useState<View>("board");
+  const [view, setView] = useState<View>("avail");
   const [apt, setApt] = useState<string>("all");
   const [sel, setSel] = useState<Bar | null>(null);
   const [selDay, setSelDay] = useState<string | null>(null);
   const viewPicked = useRef(false);
-  useEffect(() => { if (!viewPicked.current) setView(mobile ? "month" : "board"); }, [mobile]);
+  
   const pickView = (v: View) => { viewPicked.current = true; setView(v); };
 
   // the month grid starts on the Sunday on or before the 1st; 6 weeks cover any month (and the board's month)
@@ -104,13 +105,14 @@ export default function CalendarPage() {
           <p className="text-gray-500 text-sm mt-0.5">כל ההזמנות במקום אחד: Airbnb והאתר. לחיצה על הזמנה פותחת את כל הפרטים.</p>
         </div>
         <div className="flex items-center bg-gray-100 rounded-2xl p-1 text-sm font-bold">
-          {([["board", "לוח דירות"], ["month", "חודש"]] as [View, string][]).map(([v, l]) => (
+          {([["avail", "זמינות ומחירים"], ["board", "הזמנות"], ["month", "חודש"]] as [View, string][]).map(([v, l]) => (
             <button key={v} onClick={() => pickView(v)}
               className={`px-4 py-2 rounded-xl transition ${view === v ? "bg-white shadow text-gray-900" : "text-gray-500 hover:text-gray-800"}`}>{l}</button>
           ))}
         </div>
       </div>
 
+      {view === "avail" ? <Availability mobile={mobile} /> : <>
       {tData && <TodayStrip data={tData} today={today} onBar={setSel} onDay={d => { setYm(ymOf(d)); setSelDay(d); }} />}
 
       {/* month picker */}
@@ -161,6 +163,7 @@ export default function CalendarPage() {
 
       {sel && <StaySheet bar={sel} all={[...(data?.bars ?? []), ...(tData?.bars ?? [])]} aptName={aptTitle(sel.row)} today={today} onClose={() => setSel(null)} />}
       {selDay && data && !sel && <DaySheet day={selDay} data={data} rows={shownRows} today={today} onBar={b => setSel(b)} onClose={() => setSelDay(null)} />}
+      </>}
     </div>
   );
 }
