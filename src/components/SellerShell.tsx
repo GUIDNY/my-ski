@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { authFetch } from "@/lib/auth-fetch";
+import { Brand } from "@/components/SiteHeader";
 import { IconCamp, IconChat, IconQuote, IconOrders, IconStar, IconCalendar, IconShuffle, IconMore, IconExit } from "@/components/seller/icons";
 
 /*
@@ -52,13 +53,13 @@ export default function SellerShell({ children }: { children: React.ReactNode })
       {/* phones: a small top bar */}
       <header className="lg:hidden sticky top-0 z-30 h-14 bg-white/95 backdrop-blur border-b border-line flex items-center justify-between px-4">
         <Link href="/seller" className="flex items-center gap-2 font-display font-extrabold text-[17px]"><span className="text-accent"><IconCamp size={22} /></span>אזור המכירות</Link>
-        <img src="/skishare-logo.png" alt="SkiShare" className="h-6 w-auto" />
+        <Link href="/" aria-label="SkiShare"><Brand small /></Link>
       </header>
 
       {/* desktop: a quiet sidebar */}
       <aside className="hidden lg:flex w-60 fixed right-0 top-0 bottom-0 z-30 flex-col bg-white border-l border-line">
         <div className="px-5 pt-6 pb-5">
-          <Link href="/"><img src="/skishare-logo.png" alt="SkiShare" className="h-9 w-auto" /></Link>
+          <Link href="/" aria-label="SkiShare"><Brand /></Link>
           <div className="mt-4 text-[13px] text-muted">אזור המכירות</div>
           <div className="font-display font-extrabold text-lg leading-tight">{who.name}</div>
         </div>
