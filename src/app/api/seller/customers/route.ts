@@ -76,6 +76,8 @@ export async function POST(req: NextRequest) {
     const c = { ...(s.customers[phone] ?? { at: new Date().toISOString() }) };
     if (typeof b.name === "string") c.name = b.name.trim().slice(0, 80);
     if (typeof b.note === "string") c.note = b.note.trim().slice(0, 1000);
+    // a line added under what is already written (a quote linked from the deal page)
+    if (typeof b.appendNote === "string" && b.appendNote.trim()) c.note = [c.note, b.appendNote.trim()].filter(Boolean).join("\n").slice(-1000);
     if (typeof b.saved === "boolean") c.saved = b.saved;
     s.customers[phone] = c;
     cfg.sellers[email] = s;

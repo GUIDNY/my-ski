@@ -10,6 +10,10 @@ import { heroOf } from "@/components/ProposalDocument";
 import { BANK } from "@/lib/bank";
 import type { ProposalBlock, ProposalData } from "@/types";
 import { openPayment } from "@/lib/pay-frame";
+import type { Apartment } from "@/types";
+import LocationSection from "@/app/apartments/[id]/LocationSection";
+import { splitLocation } from "@/lib/apartment-location";
+import { aptShortName } from "@/lib/apartment-display";
 
 /*
  * A quote the bots made, as a page in the look of the site's own quote page:
@@ -121,6 +125,8 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
   const [pdfState, setPdfState] = useState<"" | "busy" | "link" | "error">("");
   const [mapHref, setMapHref] = useState<string | null>(null);
   const [aptHref, setAptHref] = useState<string | null>(null);
+  // the quote's apartment, for its "מיקום" section (the same one as on the apartment page)
+  const [placeApt, setPlaceApt] = useState<Apartment | null>(null);
   const [apts, setApts] = useState<{ id: string; name: string; images?: string[] | null; map_url?: string | null }[]>([]);
 
   const h = heroOf(data);
@@ -187,13 +193,17 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
     fetch("/api/apartments").then(r => (r.ok ? r.json() : [])).then((apts: { id: string; name: string; images?: string[] | null; map_url?: string | null }[]) => {
       if (!live || !Array.isArray(apts)) return;
       setApts(apts);
-      const a = apts.find(x => x.name && data.title.includes(x.name)) || apts.find(x => x.name && x.name.includes(data.title));
+      // by name, else by the quote's own photos (the title is often a description, not the name)
+      const photos = new Set(data.sections.flatMap(s => s.blocks).flatMap(b => (b.type === "gallery" ? b.urls : [])));
+      const a = apts.find(x => x.name && data.title.includes(x.name)) || apts.find(x => x.name && x.name.includes(data.title))
+        || apts.find(x => (x.images ?? []).some(u => photos.has(u)));
       if (!a) return;
       setAptHref(`/apartments/${a.id}`);
       setMapHref(mapLink(a.map_url));
+      setPlaceApt(a as Apartment);
     }).catch(() => {});
     return () => { live = false; };
-  }, [data.title]);
+  }, [data.title, data.sections]);
 
   const toggle = (i: number) => setOff(v => (v.includes(i) ? v.filter(x => x !== i) : [...v, i]));
   const changes = [
@@ -456,6 +466,11 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
               {aptHref && /על הדירה/.test(s.heading) && <Link href={aptHref} className={`${btn.link}`}>לדף הדירה באתר ‹</Link>}
             </section>
           ))}
+          {placeApt && (() => {
+            const mapEmbed = placeApt.map_url?.match(/src="(https:\/\/www\.google\.com\/maps\/embed\?[^"]+)"/)?.[1] ?? null;
+            const link = placeApt.map_url && !placeApt.map_url.includes("<") && /^https?:\/\//.test(placeApt.map_url) ? placeApt.map_url : null;
+            return <LocationSection apt={placeApt} lines={splitLocation(placeApt.description).lines} mapEmbed={mapEmbed} mapLink={link} title={aptShortName(placeApt)} />;
+          })()}
           {data.upgrades && data.upgrades.length > 0 && (
             <section className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">

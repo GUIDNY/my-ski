@@ -21,7 +21,10 @@ import CardPaymentButton from "@/components/CardPaymentButton";
 import TransferChooser from "@/components/TransferChooser";
 import { codeOf, type TransferOption } from "@/lib/transfer-options";
 import FlightDetailsModal, { EMPTY_FLIGHT, flightToString, flightFilled, type Flight } from "@/components/FlightDetailsModal";
+import { aptShortName } from "@/lib/apartment-display";
 import AdminProfitBadge from "@/components/AdminProfitBadge";
+import LocationSection from "@/app/apartments/[id]/LocationSection";
+import { splitLocation } from "@/lib/apartment-location";
 import { wrap, card, h1, h2, btn, chip, Crumbs, CheckList, Check, PerPerson, EmptyState } from "@/components/ui";
 import OpenChatButton from "@/components/OpenChatButton";
 import { helperWaHref } from "@/lib/helper-whatsapp";
@@ -701,6 +704,13 @@ export default function QuoteView({ q }: { q: QuoteData }) {
               <a href={mapHref} target="_blank" rel="noopener noreferrer" className={`${btn.link} self-start min-h-[44px]`}><span className="text-accent"><IcoPin /></span>המיקום במפה ‹</a>
             )}
           </section>
+
+          {/* where the apartment is: the same panel as on the apartment page */}
+          {apt && (
+            <LocationSection apt={apt} lines={splitLocation(apt.description).lines} title={aptShortName(apt)}
+              mapEmbed={apt.map_url?.match(/src="(https:\/\/www\.google\.com\/maps\/embed\?[^"]+)"/)?.[1] ?? null}
+              mapLink={apt.map_url && !apt.map_url.includes("<") && /^https?:\/\//.test(apt.map_url) ? apt.map_url : null} />
+          )}
 
           {/* the price, line by line: switches to take things out or add them */}
           <section id="extras" className="flex flex-col gap-4" aria-labelledby="extras-h">

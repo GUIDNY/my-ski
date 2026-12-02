@@ -29,6 +29,7 @@ import { aptDisplayName, aptShortName, aptParts } from "@/lib/apartment-display"
 import { oaiLead } from "@/lib/oai-pixel";
 import { splitLocation } from "@/lib/apartment-location";
 import LocationSection from "./LocationSection";
+import SellerDealPanel from "@/components/SellerDealPanel";
 
 const HE_MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const HE_DAYS = ["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
@@ -618,9 +619,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
   });
 
   /* ── Create a short shareable quote link, fall back to long URL ── */
-  const handleSendQuote = async () => {
-    setCreatingQuote(true);
-    oaiLead("quote");
+  const makeQuoteLink = async (): Promise<string> => {
     try {
       const res = await fetch("/api/quotes", {
         method: "POST",
@@ -635,13 +634,17 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
       });
       if (!res.ok) throw new Error("no table");
       const { id: shortId } = await res.json();
-      setQuoteUrl(`${SITE_URL}/q/${encodeURIComponent(nameSlug)}/${shortId}${quoteExtras ? `?x=${quoteExtras}` : ""}`);
+      return `${SITE_URL}/q/${encodeURIComponent(nameSlug)}/${shortId}${quoteExtras ? `?x=${quoteExtras}` : ""}`;
     } catch {
       // DB/table not ready → use the long URL so nothing breaks
-      setQuoteUrl(SITE_URL + buildQuoteUrl());
-    } finally {
-      setCreatingQuote(false);
+      return SITE_URL + buildQuoteUrl();
     }
+  };
+  const handleSendQuote = async () => {
+    setCreatingQuote(true);
+    oaiLead("quote");
+    setQuoteUrl(await makeQuoteLink());
+    setCreatingQuote(false);
   };
 
   const copyTo = (text: string, key: string) => {
@@ -1165,6 +1168,20 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
           </div>
         </Modal>
       )}
+
+      {/* ── The seller's corner: profit and a quote from this deal (staff only) ── */}
+      <SellerDealPanel
+        ready={canBook}
+        profitBody={{ apartment_id: id, apartment: apt.name, nights, aptTotal, flightQty: flightOn ? bookFlightQty : 0 }}
+        deal={{
+          title: shortName,
+          dates: hasDates ? `${fmtDate(checkin)} עד ${fmtDate(checkout)}` : `${nights} לילות`,
+          guests: maxGuests, total: grandTotal, perPerson,
+          items: ["דירה", skiOn ? "סקי פס" : "", transfer ? "הסעה" : "", equipment ? "ציוד" : "", flightOn ? "טיסה ישירה" : "", bagOn ? "מזוודה" : ""].filter(Boolean),
+        }}
+        makeQuote={makeQuoteLink}
+        onEdit={() => toSummary(true)}
+      />
 
       {/* ── Quote share popup ──────────────────────────────────── */}
       {quoteUrl && (
