@@ -16,6 +16,7 @@ type Row = { id: string; title: string; hostex: boolean; guests?: number | null;
 type Data = { ok: boolean; from: string; days: number; today: string; rows: Row[]; bars: Bar[]; prices?: boolean };
 
 const DAY = 86400000;
+const MONTHS_HE = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
 const t = (s: string) => Date.parse(s + "T12:00:00Z");
 const iso = (n: number) => new Date(n).toISOString().slice(0, 10);
 const add = (s: string, n: number) => iso(t(s) + n * DAY);
@@ -25,8 +26,6 @@ const WD = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 const dm = (s: string) => `${Number(s.slice(8, 10))}.${Number(s.slice(5, 7))}`;
 const eur = (n: number) => `€${Math.round(n).toLocaleString("en-US")}`;
 const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-/** the Saturday on or before a date */
-const satOf = (s: string) => add(s, -((wd(s) + 1) % 7));
 
 function useCal(from: string, days: number, on = true) {
   const [res, setRes] = useState<{ key: string; data: Data | null; err: string } | null>(null);
@@ -69,8 +68,11 @@ function cells(row: Row, bars: Bar[], from: string, n: number, dataFrom: string)
 
 export default function Availability({ mobile }: { mobile: boolean }) {
   const [today] = useState(parisToday);
-  const span = mobile ? 7 : 21;
-  const [start, setStart] = useState(() => satOf(parisToday()));
+  // a whole month at a time (Idan, 2.12.2026): this month and the next 4, one tap each
+  const months = useMemo(() => Array.from({ length: 5 }, (_, i) => { const d = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1 + i, 1)); return d.toISOString().slice(0, 7); }), [today]);
+  const [ym, setYm] = useState(() => parisToday().slice(0, 7));
+  const start = `${ym}-01`;
+  const span = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
   const { data, loading, err } = useCal(start, span);
   const rows = useMemo(() => (data?.rows ?? []).filter(r => r.hostex), [data]);
   const days = Array.from({ length: span }, (_, i) => add(start, i));
@@ -130,13 +132,13 @@ export default function Availability({ mobile }: { mobile: boolean }) {
       {/* ── the board ── */}
       <section className="rounded-2xl bg-white border border-line overflow-hidden">
         <div className="flex items-center justify-between gap-2 px-3 md:px-4 py-3 border-b border-line">
-          <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => setStart(add(start, -7))} aria-label="שבוע קודם" className="w-10 h-10 rounded-xl border border-line-strong text-lg font-bold hover:bg-soft">›</button>
-            <button type="button" onClick={() => setStart(add(start, 7))} aria-label="שבוע הבא" className="w-10 h-10 rounded-xl border border-line-strong text-lg font-bold hover:bg-soft">‹</button>
-            <button type="button" onClick={() => setStart(satOf(today))} className="h-10 px-3 rounded-xl border border-line-strong text-sm font-bold hover:bg-soft">השבוע</button>
+          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="חודש">
+            {months.map(m => (
+              <button key={m} type="button" role="tab" aria-selected={m === ym} onClick={() => setYm(m)}
+                className={`shrink-0 h-10 px-4 rounded-xl text-sm font-bold ${m === ym ? "bg-ink text-white" : "border border-line-strong text-ink hover:bg-soft"}`}>{MONTHS_HE[+m.slice(5, 7) - 1]}</button>
+            ))}
           </div>
-          <div className="font-display font-extrabold text-ink text-[15px] md:text-lg">{dm(days[0])}–{dm(add(days[days.length - 1], 1))}</div>
-          <input type="date" aria-label="קפיצה לתאריך" onChange={e => e.target.value && setStart(satOf(e.target.value))} className="hidden md:block h-10 rounded-xl border border-line-strong px-2 text-sm bg-white" />
+          <div className="hidden md:block font-display font-extrabold text-ink text-lg">{MONTHS_HE[+ym.slice(5, 7) - 1]} {ym.slice(0, 4)}</div>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 md:px-4 py-2 text-[12px] text-body border-b border-line bg-soft">
           <span className="flex items-center gap-1.5"><span className="w-4 h-3 rounded-sm bg-white border border-line-strong" />פנוי, המחיר ללילה</span>
@@ -147,13 +149,13 @@ export default function Availability({ mobile }: { mobile: boolean }) {
         </div>
         {err && !data ? <p className="p-4 text-sm font-bold text-danger">{err}</p> : !data ? <p className="p-6 text-sm text-muted">טוען…</p> : (
           <div className={`overflow-x-auto transition-opacity ${loading ? "opacity-50" : ""}`}>
-            <table className="border-collapse text-[12px] w-full" style={{ minWidth: mobile ? 0 : 180 + span * 52 }}>
+            <table className="border-collapse text-[11px] w-full" style={{ minWidth: 130 + span * (mobile ? 34 : 32) }}>
               <thead>
                 <tr>
-                  <th className="sticky right-0 z-10 bg-white text-right px-3 py-2 font-bold text-muted min-w-[120px] md:min-w-[170px] border-b border-line">דירה</th>
+                  <th className="sticky right-0 z-10 bg-white text-right px-2 md:px-3 py-2 font-bold text-muted min-w-[110px] md:min-w-[150px] border-b border-line">דירה</th>
                   {days.map(d => (
-                    <th key={d} className={`px-1 py-1.5 font-bold text-center border-b border-line ${wd(d) === 6 ? "border-r-2 border-r-ink/25" : ""} ${d === today ? "bg-accent-soft text-accent" : wd(d) === 6 ? "text-ink" : "text-muted"}`}>
-                      <div>{WD[wd(d)]}</div><div className="tabular-nums">{dm(d)}</div>
+                    <th key={d} className={`px-0 py-1.5 font-bold text-center border-b border-line ${wd(d) === 6 ? "border-r-2 border-r-ink/25" : ""} ${d === today ? "bg-accent-soft text-accent" : wd(d) === 6 ? "text-ink" : "text-muted"}`}>
+                      <div className="text-[10px] font-normal">{WD[wd(d)]}</div><div className="tabular-nums text-[12px]">{Number(d.slice(8, 10))}</div>
                     </th>
                   ))}
                 </tr>
@@ -167,17 +169,17 @@ export default function Availability({ mobile }: { mobile: boolean }) {
                     </th>
                     {cells(r, data.bars, start, span, data.from).map((c, i, all) => {
                       const at = add(start, all.slice(0, i).reduce((n, x) => n + (x.kind === "free" ? 1 : x.span), 0));
-                      if (c.kind === "free" && at < today) return <td key={i} className="p-0.5 h-12"><div className="h-full rounded-md bg-soft" /></td>;
+                      if (c.kind === "free" && at < today) return <td key={i} className="p-[1.5px] h-10"><div className="h-full rounded-[5px] bg-soft" /></td>;
                       if (c.kind === "free") return (
-                        <td key={i} className="p-0.5 h-12"><div className="h-full rounded-md border border-line bg-white flex items-center justify-center font-bold tabular-nums text-ink">{c.price != null ? c.price : <span className="text-muted">—</span>}</div></td>
+                        <td key={i} className="p-[1.5px] h-10"><div className="h-full rounded-[5px] border border-line bg-white flex items-center justify-center font-bold tabular-nums text-ink text-[11px]">{c.price != null ? c.price : <span className="text-muted">—</span>}</div></td>
                       );
                       if (c.kind === "blocked") return (
-                        <td key={i} colSpan={c.span} className="p-0.5 h-12"><div className="h-full rounded-md bg-[repeating-linear-gradient(135deg,#CBD5E3_0_3px,#EEF2F7_3px_7px)] flex items-center justify-center text-[11px] font-bold text-muted">{c.span > 1 ? "חסום" : ""}</div></td>
+                        <td key={i} colSpan={c.span} className="p-[1.5px] h-10"><div className="h-full rounded-md bg-[repeating-linear-gradient(135deg,#CBD5E3_0_3px,#EEF2F7_3px_7px)] flex items-center justify-center text-[11px] font-bold text-muted">{c.span > 1 ? "חסום" : ""}</div></td>
                       );
                       const site = c.bar.source === "site";
                       return (
-                        <td key={i} colSpan={c.span} className="p-0.5 h-12">
-                          <div title={`${c.bar.title} · ${dm(c.bar.start)}–${dm(c.bar.end)}`} className={`h-full rounded-md px-2 flex items-center justify-center text-white text-[12px] font-bold overflow-hidden whitespace-nowrap ${site ? "bg-ok" : "bg-accent"}`}>
+                        <td key={i} colSpan={c.span} className="p-[1.5px] h-10">
+                          <div title={`${c.bar.title} · ${dm(c.bar.start)}–${dm(c.bar.end)}`} className={`h-full rounded-[5px] px-1.5 flex items-center justify-center text-white text-[11px] font-bold overflow-hidden whitespace-nowrap ${site ? "bg-ok" : "bg-accent"}`}>
                             <span className="truncate">{c.span > 1 ? c.bar.title : ""}</span>
                           </div>
                         </td>
