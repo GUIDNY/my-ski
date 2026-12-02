@@ -11,5 +11,5 @@ export async function GET(req: NextRequest) {
   const user = await sessionUser(req);
   if (!user) return NextResponse.json({ ok: true, admin: false, seller: null });
   const seller = sellerIn(sellersOf(await readSellerConfig(createServerClient())), user.email);
-  return NextResponse.json({ ok: true, admin: isAdminUser(user), seller });
+  return NextResponse.json({ ok: true, admin: isAdminUser(user) && !(seller && req.headers.get("x-seller-view") === "1"), seller });
 }

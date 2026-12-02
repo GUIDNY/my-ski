@@ -50,8 +50,9 @@ export type SellerAccess = { user: User; isAdmin: boolean; seller: Seller | null
 export async function sellerAccess(req: NextRequest): Promise<SellerAccess | NextResponse> {
   const user = await sessionUser(req);
   if (!user) return NextResponse.json({ error: "login required" }, { status: 401 });
-  const isAdmin = isAdminUser(user);
   const seller = sellerIn(sellersOf(await readSellerConfig(createServerClient())), user.email);
+  // from the sales area, an admin who is also a seller is just a seller there (the admin area keeps his admin powers)
+  const isAdmin = isAdminUser(user) && !(seller && req.headers.get("x-seller-view") === "1");
   if (!isAdmin && !seller) return NextResponse.json({ error: "sellers only" }, { status: 403 });
   return { user, isAdmin, seller };
 }

@@ -51,8 +51,7 @@ const more: L[] = [
   { href: "/admin/hostel", label: "הוסטל מאיירהופן", icon: <IconHome size={18} /> },
   { href: "/admin/proposals", label: "הצעות מחיר (PDF)", icon: <IconDoc size={18} /> },
   { href: "/admin/quote-builder", label: "בונה הצעות (קבוצות)", icon: <IconDoc size={18} /> },
-  { href: "/seller", label: "אנשי מכירות", icon: <IconBriefcase size={18} /> },
-  { href: "/seller/assign", label: "חלוקת לידים", icon: <IconChat size={18} /> },
+  { href: "/admin/sellers", label: "אנשי מכירות ויעדים", icon: <IconBriefcase size={18} /> },
   { href: "/admin/coupons", label: "קופונים", icon: <IconDoc size={18} /> },
   { href: "/admin/transfers", label: "הסעות", icon: <IconBus size={18} /> },
 ];

@@ -17,5 +17,7 @@ export async function authFetch(input: string, init: RequestInit = {}): Promise<
   }
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  // in the sales area an admin who is also a seller works as a seller (Idan, 2.12.2026); the server checks it
+  if (ownApi && typeof window !== "undefined" && window.location.pathname.startsWith("/seller")) headers.set("x-seller-view", "1");
   return fetch(input, { ...init, headers });
 }

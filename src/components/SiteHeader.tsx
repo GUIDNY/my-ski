@@ -63,7 +63,7 @@ export default function SiteHeader() {
   // the email the server says is a seller (the sellers table lives on the server)
   const [sellerOf, setSellerOf] = useState<string | null>(null);
   useEffect(() => {
-    if (!user?.email || isAdminEmail(user.email)) return;
+    if (!user?.email) return;
     let on = true;
     authFetch("/api/seller/me").then(r => r.json()).then(j => { if (on && j?.seller) setSellerOf(user.email ?? null); }).catch(() => {});
     return () => { on = false; };
@@ -111,7 +111,8 @@ export default function SiteHeader() {
   if (HIDDEN.some(h => pathname === h || pathname.startsWith(h + "/"))) return null;
 
   const isAdmin = isAdminEmail(user?.email) || user?.app_metadata?.role === "admin";
-  const isSeller = !isAdmin && sellerOf === user?.email;
+  // an admin who is also a seller gets both buttons
+  const isSeller = !!user?.email && sellerOf === user.email;
   const openChat = () => { setMenu(false); window.dispatchEvent(new Event(OPEN_CHAT_EVENT)); };
   const login = () => { setMenu(false); setShowAuth(true); };
 
