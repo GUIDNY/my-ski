@@ -97,7 +97,7 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
     apt: a, rules: rulesMap?.get(apartmentId) ?? [], passes: (passes ?? []) as SkiPass[],
     checkin, checkout, guests, extras, cancel, service, flight: direct, groupFlight, transferPick,
   });
-  // a special price an admin set for this quote (the seller corner): on the apartment's price
+  // a special price the staff set for this quote (the seller corner): on the apartment's price
   const adjust = Math.round(Number((saved?.data as { price_adjust?: number } | null | undefined)?.price_adjust)) || 0;
   const siteAptTotal = calc.aptTotal;
   const applied = adjust && calc.aptTotal + adjust > 0 ? adjust : 0;

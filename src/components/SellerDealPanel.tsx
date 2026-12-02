@@ -20,7 +20,7 @@ const digits = (v: string) => v.replace(/\D/g, "").replace(/^0(?=5)/, "972");
 /**
  * On a deal page: `makeQuote` makes the link. Inside a quote (/q): `link` is the quote itself
  * and `quoteId` lets an admin change its price. `apt` is the apartment's price on the site,
- * which only an admin can change for the quote (a special price, saved on the quote).
+ * which the staff can change for the quote (a special price, saved on the quote).
  */
 export default function SellerDealPanel({ profitBody, deal, ready, makeQuote, link: given, quoteId, apt, onEdit, editHref }: {
   profitBody: Record<string, unknown> & { aptTotal: number }; deal: DealSummary; ready: boolean;
@@ -61,7 +61,7 @@ export default function SellerDealPanel({ profitBody, deal, ready, makeQuote, li
   // what the admin typed, against what the page already shows
   const shownApt = apt ? apt.site + apt.adjust : profitBody.aptTotal;
   const typed = Math.round(Number(priceText));
-  const delta = admin && priceText.trim() && Number.isFinite(typed) && typed > 0 ? typed - shownApt : 0;
+  const delta = priceText.trim() && Number.isFinite(typed) && typed > 0 ? typed - shownApt : 0;
   const total = deal.total + delta, perPerson = Math.round(total / Math.max(deal.guests, 1));
   const key = JSON.stringify({ ...profitBody, aptTotal: profitBody.aptTotal + delta });
   useEffect(() => {
@@ -189,10 +189,10 @@ export default function SellerDealPanel({ profitBody, deal, ready, makeQuote, li
                 {onEdit && <button type="button" onClick={() => { setOpen(false); onEdit(); }} className="mt-3 text-[14px] font-bold text-accent hover:underline">לשנות תאריכים, אנשים ותוספות ‹</button>}
                 {editHref && <a href={editHref} className="mt-3 inline-block text-[14px] font-bold text-accent hover:underline">לשנות תאריכים, אנשים ותוספות (בדף הדירה) ‹</a>}
 
-                {admin && (apt || makeQuote) && (
+                {(apt || makeQuote) && (
                   <div className="mt-3 rounded-2xl border border-line p-3">
                     <label className="block text-[14px] font-bold text-ink" htmlFor="sdp-price">מחיר הדירה בהצעה הזו</label>
-                    <p className="text-[12px] text-muted mt-0.5">מחיר האתר: {eur(apt ? apt.site : profitBody.aptTotal)}. אפשר לכתוב מחיר אחר רק להצעה הזו. רק מנהל יכול לשנות.</p>
+                    <p className="text-[12px] text-muted mt-0.5">מחיר האתר: {eur(apt ? apt.site : profitBody.aptTotal)}. אפשר לכתוב מחיר אחר רק להצעה הזו.</p>
                     <div className="flex items-center gap-2 mt-2">
                       <span className="text-body font-bold">€</span>
                       <input id="sdp-price" type="number" inputMode="numeric" min={1} value={priceText} onChange={e => { setPriceText(e.target.value); setPriceSaved(false); }} placeholder={String(apt ? apt.site : profitBody.aptTotal)} dir="ltr" className={`${inputCls} w-32 tabular-nums`} />
