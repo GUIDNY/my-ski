@@ -14,7 +14,17 @@ type Order = { owner?: string | null; counts: boolean; createdAt: string; share:
 type GoalsData = { sellers?: { email: string; name: string }[]; orders: Order[] };
 
 export function GoalStrip({ month, goal, paid, share, loaded }: { month: string; goal: Goal | null; paid: number; share: number; loaded: boolean }) {
-  if (!loaded || !goal || (!goal.orders && !goal.share)) return null;
+  if (!loaded) return null;
+  // no goal set yet: still show the month's progress, so the bar is always there
+  if (!goal || (!goal.orders && !goal.share)) return (
+    <section className="rounded-2xl bg-white border border-line px-4 md:px-5 py-3.5 mb-4 md:mb-5 flex flex-wrap items-center justify-between gap-3">
+      <span className="flex items-center gap-2.5">
+        <span className="w-10 h-10 rounded-xl bg-ok-soft text-ok flex items-center justify-center shrink-0"><IconGift size={20} /></span>
+        <span className="font-display font-extrabold text-ink text-[15px] md:text-[17px]">{month}: <span className="tabular-nums">{paid}</span> עסקאות · <span className="text-ok tabular-nums">{eur(share)}</span> בשבילך</span>
+      </span>
+      <span className="text-[13px] text-muted">עוד אין יעד לחודש הזה</span>
+    </section>
+  );
   const pct = (v: number, m: number) => `${Math.max(3, Math.min(100, Math.round((v / m) * 100)))}%`;
   return (
     <section className="rounded-2xl bg-white border border-line px-4 md:px-5 py-3.5 mb-4 md:mb-5 grid md:grid-cols-2 gap-3 md:gap-8 items-center">

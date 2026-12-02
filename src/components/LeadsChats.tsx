@@ -106,6 +106,26 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
   // seller area: simple tabs — leads to grab first, then mine (this week only), and the older ones apart
   const [tab, setTab] = useState<"grab" | "mine" | "old">("grab");
   const tabPicked = useRef(false);
+  // the cheapest week soon, ready to drop into a message ("דיל חם")
+  const [hotDeal, setHotDeal] = useState<string>("");
+  useEffect(() => {
+    if (!team) return;
+    let on = true;
+    authFetch("/api/seller/deals").then(r => r.json()).then(j => {
+      if (!on || !j?.ok || !Array.isArray(j.deals)) return;
+      type G = { people: number; perPerson: number };
+      type D = { week: string; end: string; groups: G[]; flight: { dest: string } | null };
+      const until = new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10);
+      const pp = (x: D) => x.groups.find(g => g.people === 4)?.perPerson ?? x.groups[x.groups.length - 1]?.perPerson ?? 1e9;
+      const best = (j.deals as D[]).filter(x => x.week <= until).sort((a, b) => pp(a) - pp(b))[0];
+      if (!best) return;
+      const d2 = (s: string) => `${Number(s.slice(8, 10))}.${Number(s.slice(5, 7))}`;
+      const n = best.groups[best.groups.length - 1]?.people ?? 4;
+      const link = `https://skisharebook.com/search?${new URLSearchParams({ checkin: best.week, checkout: best.end, guests: String(n), ...(best.flight ? { flight: "1" } : {}) })}`;
+      setHotDeal(`יש לי דיל חם לשבוע ${d2(best.week)}–${d2(best.end)} (שבת עד שבת): ${best.flight ? `דירה, טיסה ישירה ל${best.flight.dest === "LYS" ? "ליון" : "ז׳נבה"} וסקי פס` : "דירה וסקי פס"}, ${best.groups.map(g => `${g.people} אנשים מ-€${g.perPerson} לאדם`).join(", ")}. לפרטים: ${link}`);
+    }).catch(() => {});
+    return () => { on = false; };
+  }, [team]);
   // ?f=hot etc. from the seller home: one of the lead groups (lib/lead-buckets)
   const [bucket, setBucket] = useState<Bucket | null>(null);
   useEffect(() => {
@@ -353,10 +373,10 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
 
   return (
     <div className="p-4 md:p-8 max-w-[1400px]" dir="rtl">
-      <div className="flex items-center md:items-end justify-between gap-3 mb-4 md:mb-5">
+      <div className={`flex items-center md:items-end justify-between gap-3 ${team ? "mb-3" : "mb-4 md:mb-5"}`}>
         <div>
-          <h1 className="font-display text-[22px] md:text-[26px] font-extrabold text-ink">{team ? "הלידים שלי" : "לידים וצ׳אטים"}</h1>
-          <p className="hidden md:block text-sm text-gray-500 mt-1">{team ? "הלידים שלך וכל הלידים הפנויים. ליד פנוי עובר אליך ברגע שאתה עונה לו." : "כל השיחות עם הבוט, בצ׳אט באתר ובוואטסאפ, מהפנייה הראשונה ועד הסגירה."}</p>
+          <h1 className="font-display text-[22px] md:text-[26px] font-extrabold text-ink">{team ? "לידים ושיחות" : "לידים וצ׳אטים"}</h1>
+          <p className={`${team ? "hidden" : "hidden md:block"} text-sm text-gray-500 mt-1`}>{team ? "הלידים שלך וכל הלידים הפנויים. ליד פנוי עובר אליך ברגע שאתה עונה לו." : "כל השיחות עם הבוט, בצ׳אט באתר ובוואטסאפ, מהפנייה הראשונה ועד הסגירה."}</p>
         </div>
         <div className="flex items-center gap-3">
           <button type="button" onClick={loadList} aria-label="רענון" className="w-10 h-10 md:w-auto md:h-auto flex items-center justify-center rounded-xl border border-gray-200 md:border-0 bg-white md:bg-transparent text-blue-600 text-sm font-bold hover:underline"><span className="md:hidden text-lg leading-none">↻</span><span className="hidden md:inline">רענון</span></button>
@@ -429,7 +449,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
           </div>
           <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש שם, טלפון, הודעה…"
             className="w-full md:w-[240px] md:mr-auto h-11 rounded-xl border border-gray-200 bg-white px-4 text-[15px] md:text-sm focus:outline-none focus:border-blue-500" />
-          <p className="w-full text-[12px] text-gray-500">{tab === "grab" ? "לידים מהשבוע האחרון שעוד אין להם איש מכירות. החמים למעלה. מי שעונה ראשון, מקבל." : tab === "mine" ? "הלידים שלך מהשבוע האחרון. החמים למעלה." : "לידים ששקטים יותר משבוע. כאן מחליטים: לנסות שוב, או להעביר לפח."}</p>
+          <p className="hidden">{tab === "grab" ? "לידים מהשבוע האחרון שעוד אין להם איש מכירות. החמים למעלה. מי שעונה ראשון, מקבל." : tab === "mine" ? "הלידים שלך מהשבוע האחרון. החמים למעלה." : "לידים ששקטים יותר משבוע. כאן מחליטים: לנסות שוב, או להעביר לפח."}</p>
         </div>
       )}
       {/* ── funnel / filters (Idan's screen) ── */}
@@ -467,7 +487,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
           className="w-full md:w-[240px] h-11 rounded-xl border border-gray-200 bg-white px-4 text-[15px] md:text-sm focus:outline-none focus:border-blue-500" /></div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-4 lg:h-[calc(100dvh-330px)] lg:min-h-[560px]">
+      <div className={`grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-4 lg:min-h-[560px] ${team ? "lg:h-[calc(100dvh-200px)]" : "lg:h-[calc(100dvh-330px)]"}`}>
         {/* ── list ── */}
         <div className={`rounded-2xl border border-gray-200 bg-white max-lg:overflow-clip lg:overflow-y-auto ${sel ? "hidden lg:block" : ""}`}>
           {shown.length > 0 || pickInfo ? (
@@ -501,10 +521,10 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
             const st = stageInfo(stageOf(l));
             const qq = parseQuote(l.lastQuote);
             return (
-              <div key={l.lead} className={`border-b border-gray-100 last:border-b-0 ${(picking ? picked.has(l.lead) : sel === l.lead) ? "bg-blue-50" : ""}`}>
+              <div key={l.lead} className={`relative border-b border-gray-100 last:border-b-0 ${(picking ? picked.has(l.lead) : sel === l.lead) ? "bg-blue-50" : ""}`}>
               <button type="button" onClick={() => picking ? togglePick(l.lead) : open(l)}
                 {...(picking ? { role: "checkbox", "aria-checked": picked.has(l.lead) } : {})}
-                className={`relative w-full text-right py-3.5 hover:bg-gray-50/70 active:bg-gray-100 ${picking ? "pr-12 pl-4" : "px-4"}`}>
+                className={`relative w-full text-right ${team ? "py-2.5" : "py-3.5"} hover:bg-gray-50/70 active:bg-gray-100 ${picking ? "pr-12 pl-4" : "px-4"}`}>
                 {picking && <span className="absolute right-4 top-4"><PickBox on={picked.has(l.lead)} /></span>}
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 min-w-0">
@@ -515,8 +535,8 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
                   <span className="text-[11px] text-gray-400 shrink-0">{ago(l.lastAt)}</span>
                 </div>
                 <div className="text-[13px] text-gray-600 truncate mt-1">{l.lastMessage}</div>
-                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${st.cls}`}>{st.label}</span>
+                <div className={`flex flex-wrap items-center gap-1.5 mt-1.5 ${team && !picking && !trashView ? "pl-[150px]" : ""}`}>
+                  {!team && <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${st.cls}`}>{st.label}</span>}
                   {qq?.people && <span className="text-[11px] text-gray-500">{qq.people} אנשים · {qq.checkin ? `${dm(qq.checkin)}–${dm(qq.checkout!)}` : ""}</span>}
                   {(l.order?.total || l.lastTotal) > 0 && <span className="text-[11px] font-bold text-gray-700">{eur(l.order?.total || l.lastTotal)}</span>}
                   {l.note && <span className="text-[11px] text-amber-700">📝</span>}
@@ -527,12 +547,12 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
               </button>
               {/* quick actions without opening the lead */}
               {team && !picking && !trashView && (
-                <div className="flex items-center gap-1.5 px-4 pb-3 -mt-1.5">
-                  {!owners && !l.owner && <button type="button" onClick={() => claimLead(l)} disabled={busy} className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-[12px] font-bold disabled:opacity-50">תפוס</button>}
+                <div className="absolute left-3 bottom-2 flex items-center gap-1.5">
+                  {!owners && !l.owner && <button type="button" onClick={() => claimLead(l)} disabled={busy} className="h-8 px-2.5 rounded-lg bg-emerald-600 text-white text-[12px] font-bold disabled:opacity-50">תפוס</button>}
                   {String(l.phone || "").replace(/\D/g, "").length >= 9 && (
-                    <a href={`https://wa.me/${String(l.phone).replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="h-8 px-3 rounded-lg bg-green-50 text-green-700 text-[12px] font-bold flex items-center gap-1" aria-label={`וואטסאפ פרטי ל${l.name || "הלקוח"}`}>
+                    <a href={`https://wa.me/${String(l.phone).replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="h-8 px-2.5 rounded-lg bg-green-50 text-green-700 text-[12px] font-bold flex items-center gap-1" aria-label={`וואטסאפ פרטי ל${l.name || "הלקוח"}`}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z" /></svg>
-                      וואטסאפ פרטי
+                      פרטי
                     </a>
                   )}
                 </div>
@@ -556,7 +576,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
                     <div className="font-bold text-gray-900 truncate">{cur.name?.trim() || (cur.channel === "web" ? "גולש באתר" : showPhone(cur.phone))}</div>
                     <div className="text-xs text-gray-500">{cur.channel === "manual" ? "ליד שנוסף ידנית" : <>{thread?.live ? "אתה עונה בשיחה הזו, הבוט שותק" : "הבוט עונה בשיחה הזו"} · {cur.channel === "web" ? "צ׳אט באתר" : "WhatsApp"}</>}</div>
                   </div>
-                  {team && !owners && !cur.owner && <button type="button" onClick={() => claim(true)} disabled={busy} className="hidden md:inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-50">📌 קח את הליד</button>}
+                  {team && !owners && !cur.owner && <button type="button" onClick={() => claim(true)} disabled={busy} className="hidden md:inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-50">קח את הליד</button>}
                   {thread?.live && <button type="button" onClick={release} disabled={busy} className="hidden md:inline-flex px-3 py-2 rounded-xl border border-gray-300 text-sm font-bold text-gray-700 disabled:opacity-50">להחזיר לבוט</button>}
                   {/* phones: call / WhatsApp / details right in the top bar */}
                   {cur.phone && <a href={`tel:+${cur.phone}`} aria-label="התקשרות" className="lg:hidden w-10 h-10 shrink-0 flex items-center justify-center rounded-full text-gray-700 hover:bg-gray-100">
@@ -572,7 +592,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
                 {(thread?.live || (team && !owners && !cur.owner)) && (
                   <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2 bg-emerald-50 border-b border-emerald-100 text-[13px]">
                     <span className="font-bold text-emerald-800">{thread?.live ? "אתה עונה, הבוט שותק" : "ליד פנוי"}</span>
-                    {team && !owners && !cur.owner && <button type="button" onClick={() => claim(true)} disabled={busy} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">📌 קח את הליד</button>}
+                    {team && !owners && !cur.owner && <button type="button" onClick={() => claim(true)} disabled={busy} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">קח את הליד</button>}
                     {thread?.live && <button type="button" onClick={release} disabled={busy} className="px-2.5 py-1 rounded-lg border border-emerald-300 bg-white text-emerald-800 font-bold">להחזיר לבוט</button>}
                   </div>
                 )}
@@ -600,6 +620,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
                   {info && <p className="text-xs text-gray-600 mb-2 px-1">{info}</p>}
                   {team && (
                     <div className="flex gap-1.5 mb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {hotDeal && <button type="button" onClick={() => setText(v => v.trim() ? `${v.trim()}\n${hotDeal}` : hotDeal)} className="shrink-0 h-8 px-3 rounded-full bg-orange-50 border border-orange-200 text-[12px] font-bold text-orange-800 hover:border-orange-400">דיל חם</button>}
                       {quickReplies(cur).map(([label, t]) => (
                         <button key={label} type="button" onClick={() => setText(v => v.trim() ? `${v.trim()} ${t}` : t)} className="shrink-0 h-8 px-3 rounded-full border border-gray-200 bg-white text-[12px] font-bold text-gray-700 hover:border-blue-400 hover:text-blue-700">{label}</button>
                       ))}
@@ -655,12 +676,10 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
                   </div>
                 </div>
 
-                {team && !owners && (
-                  <div className={`rounded-xl border p-3 text-sm flex items-center justify-between gap-2 ${cur.owner ? "border-indigo-200 bg-indigo-50" : "border-emerald-200 bg-emerald-50"}`}>
-                    <span className={`font-bold ${cur.owner ? "text-indigo-800" : "text-emerald-800"}`}>{cur.owner ? "👤 הליד שלך" : "🟢 ליד פנוי"}</span>
-                    {cur.owner
-                      ? <button type="button" onClick={() => { if (confirm("לשחרר את הליד? הוא יחזור להיות פנוי לכל אנשי המכירות.")) claim(false); }} disabled={busy} className="text-xs font-bold text-indigo-700 hover:underline">שחרור</button>
-                      : <button type="button" onClick={() => claim(true)} disabled={busy} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">📌 קח את הליד</button>}
+                {team && !owners && cur.owner && (
+                  <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm flex items-center justify-between gap-2">
+                    <span className="font-bold text-blue-800">הליד שלך</span>
+                    <button type="button" onClick={() => { if (confirm("לשחרר את הליד? הוא יחזור להיות פנוי לכל אנשי המכירות.")) claim(false); }} disabled={busy} className="text-xs font-bold text-blue-700 hover:underline">שחרור</button>
                   </div>
                 )}
                 {cur.order && (
