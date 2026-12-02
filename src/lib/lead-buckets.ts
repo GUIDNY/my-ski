@@ -10,7 +10,10 @@
  *   needs     the bot asked for a person (or a person is in the chat now), in the last 5 days
  *   followup  got a quote, last wrote 2–5 days ago and hasn't ordered: time to check in
  */
-export type BucketLead = { status: string; live?: boolean; order?: unknown; quotes?: number; firstAt?: string; lastAt?: string; owner?: string | null };
+export type BucketLead = { status: string; live?: boolean; order?: unknown; quotes?: number; firstAt?: string; lastAt?: string; owner?: string | null; lastMessage?: string };
+/** the customer's last words say no ("לצערי לא תודה"): never hot, never a task */
+const DECLINED = /לא\s*תודה|לא\s*רלוונטי|ירד\s*מהפרק|כבר\s*(סגרנו|הזמנו)|סגרנו\s*(עם|במקום)|no\s*thanks|not\s*interested/i;
+export const declined = (l: BucketLead) => DECLINED.test(String(l.lastMessage || ""));
 export const BUCKETS = ["mine", "free", "new", "open", "recent", "old", "hot", "cold", "needs", "followup"] as const;
 export type Bucket = (typeof BUCKETS)[number];
 export const BUCKET_LABEL: Record<Bucket, string> = {
@@ -30,6 +33,7 @@ const DAY = 864e5;
 export const RECENT_DAYS = 5;
 
 export const isOpen = (l: BucketLead) => !l.order && l.status !== "won" && l.status !== "lost";
+const live = (l: BucketLead) => isOpen(l) && !declined(l);
 
 export function inBucket(l: BucketLead, b: Bucket, now = Date.now()): boolean {
   const last = leadAt(l.lastAt);
@@ -40,9 +44,9 @@ export function inBucket(l: BucketLead, b: Bucket, now = Date.now()): boolean {
     case "open": return isOpen(l);
     case "recent": return !!last && now - last <= RECENT_DAYS * DAY;
     case "old": return isOpen(l) && !!last && now - last > 7 * DAY;
-    case "hot": return isOpen(l) && !!last && now - last <= 3 * DAY && ((l.quotes ?? 0) > 0 || l.status === "needs_idan" || !!l.live);
+    case "hot": return live(l) && !!last && now - last <= 3 * DAY && ((l.quotes ?? 0) > 0 || l.status === "needs_idan" || !!l.live);
     case "cold": return isOpen(l) && !!last && now - last > 7 * DAY;
-    case "needs": return isOpen(l) && (l.status === "needs_idan" || !!l.live) && !!last && now - last <= RECENT_DAYS * DAY;
-    case "followup": return isOpen(l) && (l.quotes ?? 0) > 0 && !!last && now - last >= 2 * DAY && now - last <= RECENT_DAYS * DAY;
+    case "needs": return live(l) && (l.status === "needs_idan" || !!l.live) && !!last && now - last <= RECENT_DAYS * DAY;
+    case "followup": return live(l) && (l.quotes ?? 0) > 0 && !!last && now - last >= 2 * DAY && now - last <= RECENT_DAYS * DAY;
   }
 }

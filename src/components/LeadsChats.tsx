@@ -78,6 +78,18 @@ function PickBox({ on }: { on: boolean }) {
   );
 }
 
+/** ready answers a seller drops into the message box (and edits before sending) */
+function quickReplies(l: Lead): [string, string][] {
+  const first = (l.name || "").trim().split(/\s+/)[0];
+  const hi = /^[\u0590-\u05FFA-Za-z]{2,}$/.test(first) ? `היי ${first}!` : "היי!";
+  return [
+    ["שאלות על ההצעה?", `${hi} ראיתי שקיבלתם את ההצעה. יש שאלות? אשמח לעזור ולסגור לכם הכל.`],
+    ["עוד רלוונטי?", `${hi} עוד מתכננים לנסוע? יש לי עכשיו כמה דילים טובים לתאריכים שלכם.`],
+    ["להתקשר?", "אפשר להתקשר אליך לכמה דקות? ככה נסגור הכל הכי מהר."],
+    ["כמה אנשים ומתי?", "כדי שאכין לכם את ההצעה הכי טובה: כמה אנשים אתם, ובאיזה תאריכים?"],
+  ];
+}
+
 /**
  * api: /api/admin/chats (Idan) or /api/seller/chats (a seller: the same leads and
  * actions; what he writes makes the lead his). A link like ?lead=<id> opens that lead.
@@ -163,7 +175,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
   const loadThread = useCallback(async (lead: string) => {
     const r = await authFetch(`${api}?lead=${encodeURIComponent(lead)}`);
     const j = await r.json().catch(() => null);
-    if (r.ok && j?.ok) setThread(j as Thread);
+    if (r.ok && j?.ok) setThread({ ...(j as Thread), messages: Array.isArray(j.messages) ? j.messages : [] });
   }, [api]);
 
   useEffect(() => {
@@ -179,7 +191,7 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
     const t = setInterval(() => loadThread(sel), 6000);
     return () => clearInterval(t);
   }, [sel, loadThread]);
-  const count = thread?.messages.length ?? 0;
+  const count = thread?.messages?.length ?? 0;
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [count, sel]);
 
   const cur = leads?.find(l => l.lead === sel) ?? null;
@@ -244,6 +256,16 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
     (!team || whose === "all" || (whose === "mine" ? !!l.owner : !l.owner)) &&
     (!q || [l.name, l.phone, l.lastMessage, l.note, l.lastQuote].some(v => (v || "").toLowerCase().includes(q.toLowerCase()))))
     .sort((a, b) => team ? Number(hot(b)) - Number(hot(a)) || leadAt(b.lastAt) - leadAt(a.lastAt) : 0);
+
+  // seller area, desktop: open the first lead instead of an empty pane
+  const firstShown = shown[0]?.lead ?? null;
+  useEffect(() => {
+    if (!team || sel || picking || !firstShown || !window.matchMedia("(min-width: 1024px)").matches) return;
+    if (new URLSearchParams(window.location.search).get("lead")) return;
+    const l = (leads ?? []).find(x => x.lead === firstShown);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (l) { setThread(null); setSel(l.lead); setNote(l.note || ""); }
+  }, [team, sel, picking, firstShown, leads]);
 
   // only leads on the screen right now: one hidden by a filter or the search is never moved
   const pickedShown = shown.filter(l => picked.has(l.lead)).map(l => l.lead);
@@ -314,6 +336,12 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
     const done = Number(j?.count) || 0;
     const doneText = done === 1 ? "ליד אחד" : `${done} לידים`;
     setPickInfo(trashView ? `${doneText} חזרו לרשימה`.replace("אחד חזרו", "אחד חזר") : `${doneText} הועברו לפח`.replace("אחד הועברו", "אחד הועבר"));
+    await loadList();
+  };
+  // "תפוס" straight from the list
+  const claimLead = async (l: Lead) => {
+    const { ok } = await post({ action: "claim", lead: l.lead });
+    setInfo(ok ? "הליד עכשיו שלך" : "לא הצליח, נסה שוב");
     await loadList();
   };
   const release = async () => { if (!cur) return; await post({ action: "release", lead: cur.lead }); loadThread(cur.lead); loadList(); };
@@ -473,9 +501,10 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
             const st = stageInfo(stageOf(l));
             const qq = parseQuote(l.lastQuote);
             return (
-              <button key={l.lead} type="button" onClick={() => picking ? togglePick(l.lead) : open(l)}
+              <div key={l.lead} className={`border-b border-gray-100 last:border-b-0 ${(picking ? picked.has(l.lead) : sel === l.lead) ? "bg-blue-50" : ""}`}>
+              <button type="button" onClick={() => picking ? togglePick(l.lead) : open(l)}
                 {...(picking ? { role: "checkbox", "aria-checked": picked.has(l.lead) } : {})}
-                className={`relative w-full text-right py-3.5 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 active:bg-gray-100 ${picking ? "pr-12 pl-4" : "px-4"} ${(picking ? picked.has(l.lead) : sel === l.lead) ? "bg-blue-50" : ""}`}>
+                className={`relative w-full text-right py-3.5 hover:bg-gray-50/70 active:bg-gray-100 ${picking ? "pr-12 pl-4" : "px-4"}`}>
                 {picking && <span className="absolute right-4 top-4"><PickBox on={picked.has(l.lead)} /></span>}
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 min-w-0">
@@ -496,6 +525,19 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
                   {owners && <span className={`text-[11px] font-bold ${owners.byLead[l.lead] ? "text-indigo-700" : "text-orange-600"}`}>{owners.byLead[l.lead] ? `👤 ${owners.sellers.find(x => x.email === owners.byLead[l.lead])?.name ?? ""}` : "לא משויך"}</span>}
                 </div>
               </button>
+              {/* quick actions without opening the lead */}
+              {team && !picking && !trashView && (
+                <div className="flex items-center gap-1.5 px-4 pb-3 -mt-1.5">
+                  {!owners && !l.owner && <button type="button" onClick={() => claimLead(l)} disabled={busy} className="h-8 px-3 rounded-lg bg-emerald-600 text-white text-[12px] font-bold disabled:opacity-50">תפוס</button>}
+                  {String(l.phone || "").replace(/\D/g, "").length >= 9 && (
+                    <a href={`https://wa.me/${String(l.phone).replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="h-8 px-3 rounded-lg bg-green-50 text-green-700 text-[12px] font-bold flex items-center gap-1" aria-label={`וואטסאפ פרטי ל${l.name || "הלקוח"}`}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z" /></svg>
+                      וואטסאפ פרטי
+                    </a>
+                  )}
+                </div>
+              )}
+              </div>
             );
           })}
         </div>
@@ -556,8 +598,15 @@ export default function LeadsChats({ api, ordersHref, team = false, assign = fal
                 ) : (
                 <div className="p-2 md:p-3 border-t border-gray-100 bg-white pb-[max(env(safe-area-inset-bottom),8px)] lg:pb-3">
                   {info && <p className="text-xs text-gray-600 mb-2 px-1">{info}</p>}
+                  {team && (
+                    <div className="flex gap-1.5 mb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {quickReplies(cur).map(([label, t]) => (
+                        <button key={label} type="button" onClick={() => setText(v => v.trim() ? `${v.trim()} ${t}` : t)} className="shrink-0 h-8 px-3 rounded-full border border-gray-200 bg-white text-[12px] font-bold text-gray-700 hover:border-blue-400 hover:text-blue-700">{label}</button>
+                      ))}
+                    </div>
+                  )}
                   <div className="flex items-end gap-2">
-                    <textarea value={text} onChange={e => setText(e.target.value)} rows={1} placeholder={cur.channel === "web" ? "כתוב ללקוח בצ׳אט באתר…" : "כתוב ללקוח בוואטסאפ…"}
+                    <textarea value={text} onChange={e => setText(e.target.value)} rows={1} aria-label="הודעה ללקוח" placeholder={cur.channel === "web" ? "כתוב ללקוח בצ׳אט באתר…" : "כתוב ללקוח בוואטסאפ…"}
                       onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
                       className="flex-1 resize-none rounded-2xl border border-gray-300 px-3.5 py-2.5 text-[16px] md:text-[15px] max-h-32 md:min-h-[64px] focus:outline-none focus:border-blue-500" />
                     <button type="button" onClick={send} disabled={busy || !text.trim()} aria-label="שליחה" className="h-11 w-11 md:w-auto md:px-5 shrink-0 flex items-center justify-center rounded-full md:rounded-xl bg-blue-600 text-white font-bold disabled:opacity-40">

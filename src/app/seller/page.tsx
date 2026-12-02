@@ -18,7 +18,7 @@ import { IconGift } from "@/components/seller/icons";
 type Order = { code: string; phone?: string; total: number; status: string; createdAt: string; share: number | null; counts: boolean; owner?: string | null };
 type Seller = { email: string; name: string; share: number };
 type OrdersRes = { ok: boolean; admin: boolean; seller?: Seller; sellers?: Seller[]; orders: Order[] };
-type Lead = { lead: string; name: string; phone: string; channel: string; firstAt: string; lastAt: string; lastMessage: string; status: string; live: boolean; lastIdanAt: string; quotes: number; lastTotal: number; order: unknown; owner?: string | null };
+type Lead = { lead: string; name: string; phone: string; channel: string; firstAt: string; lastAt: string; lastMessage: string; status: string; live: boolean; lastIdanAt: string; quotes: number; lastTotal: number; order: unknown; owner?: string | null; note?: string; lastQuote?: string; messages?: number };
 type Goal = { orders?: number; share?: number; bonus?: number };
 type Group = { people: number; apartment: number; name: string; fits: number; perPerson: number; withFlight: boolean; estimate: boolean };
 type Deal = { week: string; end: string; open: number; groups: Group[]; image?: string | null; flight: { price: number; dest: string; airline: string; checkedAt: string } | null };
@@ -44,12 +44,14 @@ export default function SellerHome() {
   const [goals, setGoals] = useState<Record<string, Goal>>({});
   const [err, setErr] = useState("");
   const [party, setParty] = useState("");
+  const [loadedAt, setLoadedAt] = useState(0);
 
   const load = useCallback(async () => {
     const get = (u: string) => authFetch(u).then(r => r.json()).catch(() => null);
     const [a, c, g, x] = await Promise.all([get("/api/seller/orders"), get("/api/seller/chats"), get("/api/seller/goal"), get("/api/seller/deals")]);
     if (a?.ok) setD(a); else setErr("לא הצלחתי לטעון את הנתונים. נסו לרענן.");
     setLeads(c?.ok ? c.chats : []);
+    setLoadedAt(Date.now());
     setDeals(x?.ok ? x.deals : []);
     if (g?.ok) { setGoal(g.goal ?? null); setGoals(g.goals ?? {}); }
   }, []);
@@ -91,14 +93,18 @@ export default function SellerHome() {
     const seen = new Set<string>();
     const out: Task[] = [];
     const push = (l: Lead, kind: Task["kind"], why: string) => { if (!seen.has(l.lead)) { seen.add(l.lead); out.push({ l, kind, why }); } };
-    const pool = L;
-    pool.filter(l => inBucket(l, "needs")).sort(byHeat).forEach(l => push(l, "answer", "מחכה שאדם יענה"));
-    pool.filter(l => inBucket(l, "new") && !l.quotes).sort(byHeat).forEach(l => push(l, "deal", "נכנס היום, עוד לא קיבל הצעה"));
-    pool.filter(l => inBucket(l, "followup")).sort(byHeat).forEach(l => push(l, "follow", `קיבל הצעה${l.lastTotal ? ` של ${eur(l.lastTotal)}` : ""} ועוד לא הזמין`));
-    pool.filter(l => inBucket(l, "hot")).sort(byHeat).forEach(l => push(l, "answer", "חם עכשיו"));
+    // the hottest and newest first (Idan, 2.12): fresh "needs a person", hot, new today; older follow-ups last
+    const newest = (a: Lead, b: Lead) => leadAt(b.lastAt) - leadAt(a.lastAt);
+    const fresh2 = (l: Lead) => loadedAt - leadAt(l.lastAt) <= 2 * 864e5;
+    L.filter(l => inBucket(l, "needs") && fresh2(l)).sort(newest).forEach(l => push(l, "answer", "מחכה שאדם יענה"));
+    L.filter(l => inBucket(l, "hot")).sort(newest).forEach(l => push(l, "answer", l.lastTotal ? `חם · קיבל הצעה של ${eur(l.lastTotal)}` : "חם · כתב לאחרונה"));
+    L.filter(l => inBucket(l, "new") && !l.quotes).sort(newest).forEach(l => push(l, "deal", "נכנס היום, עוד לא קיבל הצעה"));
+    L.filter(l => inBucket(l, "needs")).sort(newest).forEach(l => push(l, "answer", "מחכה שאדם יענה"));
+    L.filter(l => inBucket(l, "followup")).sort(newest).forEach(l => push(l, "follow", `קיבל הצעה${l.lastTotal ? ` של ${eur(l.lastTotal)}` : ""} ועוד לא הזמין`));
     return out;
-  }, [L]);
+  }, [L, loadedAt]);
   const ACTION = { answer: "לענות", follow: "לחזור אליו", deal: "לשלוח דיל" } as const;
+  const [openTask, setOpenTask] = useState<string | null>(null);
 
   return (
     <div className="p-4 md:p-8 max-w-6xl" dir="rtl">
@@ -122,22 +128,44 @@ export default function SellerHome() {
             <div className="px-4 md:px-5 pb-5"><Empty>אין היום מי שמחכה. זה הזמן לשלוח דיל חם ללקוחות ישנים.</Empty></div>
           ) : (
             <ol className="border-t border-line divide-y divide-line">
-              {plan.slice(0, 5).map((x, i) => (
-                <li key={x.l.lead} className="flex items-center gap-3 px-4 md:px-5 py-3">
-                  <span className={`w-7 h-7 shrink-0 rounded-full font-display font-extrabold text-[14px] flex items-center justify-center ${i === 0 ? "bg-[#E8651A] text-white" : "bg-soft text-ink"}`}>{i + 1}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-bold text-ink truncate">{leadName(x.l)}</span>
-                      {!admin && !x.l.owner && <Pill cls="bg-ok-soft text-ok-text">פנוי לתפוס</Pill>}
-                    </span>
-                    <span className="block text-[13px] text-body truncate">{x.why} · {ago(x.l.lastAt)}</span>
-                  </span>
-                  <a href={`/seller/chats?lead=${encodeURIComponent(x.l.lead)}`} className={`shrink-0 h-10 px-4 rounded-xl text-sm font-bold flex items-center ${x.kind === "answer" ? "bg-accent text-white hover:bg-accent-hover" : x.kind === "deal" ? "bg-ink text-white" : "border border-line-strong text-ink hover:bg-soft"}`}>{ACTION[x.kind]}</a>
+              {plan.slice(0, 6).map((x, i) => {
+                const opened = openTask === x.l.lead;
+                const phone = String(x.l.phone || "").replace(/\D/g, "");
+                return (
+                <li key={x.l.lead}>
+                  <div className="flex items-center gap-2 md:gap-3 px-3 md:px-5 py-3">
+                    <span className={`w-7 h-7 shrink-0 rounded-full font-display font-extrabold text-[14px] flex items-center justify-center ${i === 0 ? "bg-[#E8651A] text-white" : "bg-soft text-ink"}`}>{i + 1}</span>
+                    <button type="button" onClick={() => setOpenTask(opened ? null : x.l.lead)} aria-expanded={opened} className="min-w-0 flex-1 text-right">
+                      <span className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-ink truncate">{leadName(x.l)}</span>
+                        {!admin && !x.l.owner && <Pill cls="bg-ok-soft text-ok-text">פנוי לתפוס</Pill>}
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" className={`text-muted transition-transform ${opened ? "rotate-180" : ""}`} aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+                      </span>
+                      <span className="block text-[13px] text-body truncate">{x.why} · {ago(x.l.lastAt)}</span>
+                    </button>
+                    {phone.length >= 9 && (
+                      <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" aria-label={`וואטסאפ פרטי ל${leadName(x.l)}`} title="וואטסאפ מהטלפון שלך"
+                        className="shrink-0 h-10 w-10 md:w-auto md:px-3 rounded-xl bg-ok-soft text-ok-text text-sm font-bold flex items-center justify-center gap-1.5 hover:bg-[#D5EEDF]">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z" /></svg>
+                        <span className="hidden md:inline">פרטי</span>
+                      </a>
+                    )}
+                    <a href={`/seller/chats?lead=${encodeURIComponent(x.l.lead)}`} className={`shrink-0 h-10 px-3 md:px-4 rounded-xl text-sm font-bold flex items-center ${x.kind === "answer" ? "bg-accent text-white hover:bg-accent-hover" : x.kind === "deal" ? "bg-ink text-white" : "border border-line-strong text-ink hover:bg-soft"}`}>{ACTION[x.kind]}</a>
+                  </div>
+                  {opened && (
+                    <div className="mx-3 md:mx-5 mb-3 rounded-xl bg-soft px-3.5 py-3 text-[13px] text-body space-y-1.5">
+                      {x.l.lastMessage && <p><b className="text-ink">ההודעה האחרונה:</b> {x.l.lastMessage}</p>}
+                      {x.l.lastTotal > 0 && <p><b className="text-ink">הצעה אחרונה:</b> {eur(x.l.lastTotal)}{x.l.quotes > 1 ? ` (${x.l.quotes} הצעות)` : ""}</p>}
+                      <p><b className="text-ink">הערות:</b> {x.l.note?.trim() || "אין עדיין. אפשר לכתוב הערה במסך השיחה."}</p>
+                      <p className="text-muted">{x.l.channel === "web" ? "צ׳אט באתר" : "WhatsApp"} · פנייה ראשונה {ago(x.l.firstAt)}{x.l.messages ? ` · ${x.l.messages} הודעות` : ""}</p>
+                    </div>
+                  )}
                 </li>
-              ))}
+                );
+              })}
             </ol>
           )}
-          {plan.length > 5 && <a href="/seller/chats" className="block px-4 md:px-5 py-3 border-t border-line text-sm font-bold text-accent">עוד {plan.length - 5} משימות</a>}
+          {plan.length > 6 && <a href="/seller/chats" className="block px-4 md:px-5 py-3 border-t border-line text-sm font-bold text-accent">עוד {plan.length - 6} משימות</a>}
         </Panel>
         <HotDeals deals={deals} />
       </div>
@@ -145,6 +173,20 @@ export default function SellerHome() {
       {/* ── 2. the goal, one line ── */}
       {!admin && <GoalStrip month={MONTHS[now.getMonth()]} goal={goal} paid={paidMonth.length} share={monthShare} loaded={!!d} />}
       {admin && d && <GoalsTable d={d} goals={goals} reload={load} />}
+      {admin && d && (d.sellers ?? []).some(s => goals[s.email]?.orders || goals[s.email]?.share) && (
+        <section className="mb-4 md:mb-5">
+          <h2 className="font-display font-extrabold text-[17px] text-ink mb-2">כך היעדים נראים אצל אנשי המכירות</h2>
+          {(d.sellers ?? []).filter(s => goals[s.email]?.orders || goals[s.email]?.share).map(s => {
+            const mine = d.orders.filter(o => o.owner === s.email && o.counts && new Date(o.createdAt) >= monthStart);
+            return (
+              <div key={s.email}>
+                <div className="text-[13px] font-bold text-muted mb-1 px-1">{s.name}</div>
+                <GoalStrip month={MONTHS[now.getMonth()]} goal={goals[s.email]} paid={mine.length} share={mine.reduce((t, o) => t + (o.share ?? 0), 0)} loaded />
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       {/* ── 3. hot leads of the last days ── */}
       <div className="grid lg:grid-cols-[1.1fr_1fr] gap-4 md:gap-5 mb-4 md:mb-5">
@@ -200,7 +242,7 @@ const dealLink = (x: Deal, n: number) => `/search?${new URLSearchParams({ checki
 /** the WhatsApp text a seller pastes to a customer */
 const dealText = (x: Deal) => {
   const lines = x.groups.map(g => `${g.people} אנשים: מ-${eur(g.perPerson)} לאדם`);
-  return `דיל חם לואל טורנס ⛷️\n${dm(x.week)}–${dm(x.end)} (שבת עד שבת)\n${x.flight ? `דירה + טיסה ישירה ל${x.flight.dest === "LYS" ? "ליון" : "ז׳נבה"}` : "דירה לשבוע"}\n${lines.join("\n")}\nלפרטים והזמנה: ${SITE_URL}${dealLink(x, x.groups[x.groups.length - 1]?.people ?? 4)}`;
+  return `דיל חם לואל טורנס ⛷️\n${dm(x.week)}–${dm(x.end)} (שבת עד שבת)\n${x.flight ? `דירה + טיסה ישירה ל${x.flight.dest === "LYS" ? "ליון" : "ז׳נבה"} + סקי פס 6 ימים` : "דירה לשבוע + סקי פס 6 ימים"}\n${lines.join("\n")}\nלפרטים והזמנה: ${SITE_URL}${dealLink(x, x.groups[x.groups.length - 1]?.people ?? 4)}`;
 };
 
 /** the 3 cheapest weeks in the next ~6 weeks, ready to send */
@@ -228,7 +270,7 @@ function HotDeals({ deals }: { deals: Deal[] | null }) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-display font-extrabold text-ink">{dm(x.week)}–{dm(x.end)} <span className="text-[12px] font-bold text-muted">שבת עד שבת</span></div>
-                    <div className="text-[13px] text-body mt-0.5">{x.flight ? "כולל טיסה ישירה" : "דירה בלבד"} · {x.open} דירות פנויות</div>
+                    <div className="text-[13px] text-body mt-0.5">{x.flight ? "דירה, טיסה ישירה וסקי פס" : "דירה וסקי פס, בלי טיסה"} · {x.open} דירות פנויות</div>
                   </div>
                   <div className="text-left shrink-0">
                     <div className="font-display text-xl font-extrabold text-ink tabular-nums">מ־<bdi>{eur(g4.perPerson)}</bdi></div>
@@ -245,7 +287,7 @@ function HotDeals({ deals }: { deals: Deal[] | null }) {
           })}
         </ul>
       )}
-      <p className="text-[12px] text-muted mt-2.5">״שלח ללקוח״ מעתיק הודעה מוכנה עם המחירים והקישור. בלי סקי פס, הסעה וציוד. המחיר יכול להשתנות.</p>
+      <p className="text-[12px] text-muted mt-2.5">המחיר לאדם כולל דירה, טיסה ישירה וסקי פס 6 ימים, בלי הסעה וציוד. ״שלח ללקוח״ מעתיק הודעה מוכנה עם המחירים והקישור. המחיר יכול להשתנות.</p>
     </Panel>
   );
 }
@@ -315,12 +357,12 @@ function Deals({ deals }: { deals: Deal[] | null }) {
                       </a>
                     ))}
                   </div>
-                  <div className="text-[12px] text-body mt-2">{x.flight ? `דירה + טיסה ישירה ל${x.flight.dest === "LYS" ? "ליון" : "ז׳נבה"} (${eur(x.flight.price)}, נבדק ${dm(x.flight.checkedAt)})` : "דירה בלבד. טיסה לאותו שבוע עוד לא נבדקה"}</div>
+                  <div className="text-[12px] text-body mt-2">{x.flight ? `דירה + טיסה ישירה ל${x.flight.dest === "LYS" ? "ליון" : "ז׳נבה"} (${eur(x.flight.price)}, נבדק ${dm(x.flight.checkedAt)})` : "דירה וסקי פס. טיסה לאותו שבוע עוד לא נבדקה"} · כולל סקי פס 6 ימים</div>
                 </li>
               ))}
             </ul>
           )}
-          <p className="text-[12px] text-muted mt-3">בלי סקי פס, הסעה וציוד. ״להצעה״ פותח את החופשה המלאה באתר לאותו שבוע ומספר אנשים, ושם מכינים הצעה.</p>
+          <p className="text-[12px] text-muted mt-3">המחיר המלא לאדם: דירה, טיסה ישירה וסקי פס 6 ימים. בלי הסעה וציוד. ״להצעה״ פותח את החופשה באתר לאותו שבוע ומספר אנשים, ושם מכינים הצעה.</p>
         </>
       )}
     </Panel>
