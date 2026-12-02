@@ -104,6 +104,14 @@ export default function SellerHome() {
   }, [L, loadedAt]);
   const ACTION = { answer: "לענות", follow: "לחזור אליו", deal: "לשלוח דיל" } as const;
   const [openTask, setOpenTask] = useState<string | null>(null);
+  // "שייך אליי": a free lead becomes the seller's, straight from the plan
+  const [claiming, setClaiming] = useState("");
+  const claim = async (lead: string) => {
+    setClaiming(lead);
+    const r = await authFetch("/api/seller/chats", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "claim", lead }) }).then(x => x.json()).catch(() => null);
+    setClaiming("");
+    if (r?.ok) await load(); else setErr("השיוך לא הצליח, נסו שוב.");
+  };
 
   return (
     <div className="p-4 md:p-8 max-w-6xl" dir="rtl">
@@ -142,6 +150,10 @@ export default function SellerHome() {
                       </span>
                       <span className="block text-[13px] text-body truncate">{x.why} · {ago(x.l.lastAt)}</span>
                     </button>
+                    {!admin && !x.l.owner && (
+                      <button type="button" onClick={() => claim(x.l.lead)} disabled={claiming === x.l.lead}
+                        className="shrink-0 h-10 px-3 rounded-xl border-2 border-ok text-ok-text text-sm font-bold hover:bg-ok-soft disabled:opacity-50">{claiming === x.l.lead ? "…" : "שייך אליי"}</button>
+                    )}
                     {phone.length >= 9 && (
                       <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" aria-label={`וואטסאפ פרטי ל${leadName(x.l)}`} title="וואטסאפ מהטלפון שלך"
                         className="shrink-0 h-10 w-10 md:w-auto md:px-3 rounded-xl bg-ok-soft text-ok-text text-sm font-bold flex items-center justify-center gap-1.5 hover:bg-[#D5EEDF]">
