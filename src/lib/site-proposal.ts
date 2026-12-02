@@ -34,7 +34,7 @@ function describe(desc: string): ProposalBlock[] {
 
 
 
-export async function buildSiteProposal(one: (k: string) => string): Promise<{ data: ProposalData; payUrl: string; guests: number; profitHints: { aptTotal: number; nights: number; flightQty: number; flightMargin: number } } | null> {
+export async function buildSiteProposal(one: (k: string) => string): Promise<{ data: ProposalData; payUrl: string; guests: number; profitHints: { aptTotal: number; nights: number; flightQty: number; flightMargin: number; total: number; perPerson: number; adjust: number; siteAptTotal: number } } | null> {
   const apartmentId = one("apartment_id");
   // a two-apartment booking (/combo): the second apartment is priced the same way and added
   const apartmentId2 = /^[0-9a-f-]{36}$/i.test(one("apartment_id2")) && one("apartment_id2") !== apartmentId ? one("apartment_id2") : "";
@@ -58,7 +58,7 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
     db.from("ski_passes").select("*").eq("available", true),
     db.from("flight_price_cache").select("*").eq("origin", "TLV").in("dest", ["GVA", "LYS"]).eq("checkin", checkin).eq("checkout", checkout),
     // when this very quote was made (an id of another stay doesn't count)
-    quoteId ? db.from("quotes").select("created_at").eq("id", quoteId).eq("apartment_id", apartmentId).eq("checkin", checkin).eq("checkout", checkout).maybeSingle() : null,
+    quoteId ? db.from("quotes").select("created_at, price_adjust").eq("id", quoteId).eq("apartment_id", apartmentId).eq("checkin", checkin).eq("checkout", checkout).maybeSingle() : null,
   ]);
   if (!apt) return null;
   const a = apt as Apartment;
@@ -97,6 +97,16 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
     apt: a, rules: rulesMap?.get(apartmentId) ?? [], passes: (passes ?? []) as SkiPass[],
     checkin, checkout, guests, extras, cancel, service, flight: direct, groupFlight, transferPick,
   });
+  // a special price an admin set for this quote (the seller corner): on the apartment's price
+  const adjust = Math.round(Number((saved?.data as { price_adjust?: number } | null | undefined)?.price_adjust)) || 0;
+  const siteAptTotal = calc.aptTotal;
+  const applied = adjust && calc.aptTotal + adjust > 0 ? adjust : 0;
+  if (applied) {
+    calc.lines[0] = { ...calc.lines[0], amount: calc.lines[0].amount + adjust, sub: undefined };
+    calc.aptTotal += adjust;
+    calc.total += adjust;
+    calc.perPerson = Math.round(calc.total / Math.max(guests, 1));
+  }
   if (b) {
     // the second apartment's stay, right after the first one's, both named
     const cb = quoteLines({ apt: b, rules: rulesMap?.get(b.id) ?? [], passes: [], checkin, checkout, guests, extras: {}, cancel: "regular", service: "human", flight: null });
@@ -207,6 +217,6 @@ export async function buildSiteProposal(one: (k: string) => string): Promise<{ d
   };
 
   // for the admin-only profit badge on /q pages
-  const profitHints = { aptTotal: calc.aptTotal, nights: calc.nights, flightQty: flightLine ? flightQty : 0, flightMargin: flightMargin(flightQty, groupFlight) };
+  const profitHints = { aptTotal: calc.aptTotal, nights: calc.nights, flightQty: flightLine ? flightQty : 0, flightMargin: flightMargin(flightQty, groupFlight), total: calc.total, perPerson: calc.perPerson, adjust: applied, siteAptTotal };
   return { data, payUrl, guests, profitHints };
 }

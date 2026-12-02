@@ -9,7 +9,7 @@ export default function QuoteManualFlight({ quoteId, checkin, checkout, current 
   const [open, setOpen] = useState(false);
   if (!admin) return null;
   return (
-    <div dir="rtl" className="fixed bottom-36 left-4 z-[81] w-[min(360px,calc(100vw-2rem))] flex flex-col items-end">
+    <div dir="rtl" className="fixed bottom-[190px] left-4 z-[81] w-[min(360px,calc(100vw-2rem))] flex flex-col items-end">
       {open && (
         <div className="w-full max-h-[65vh] overflow-y-auto rounded-2xl bg-white shadow-2xl">
           <ManualFlight quoteId={quoteId} checkin={checkin} checkout={checkout} current={current} onChange={() => window.location.reload()} />

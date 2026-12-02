@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ProposalView from "@/app/p/[id]/ProposalView";
 import QuoteManualFlight from "@/components/QuoteManualFlight";
-import AdminProfitBadge from "@/components/AdminProfitBadge";
+import SellerDealPanel from "@/components/SellerDealPanel";
 import { createServerClient } from "@/lib/supabase-server";
 import { buildSiteProposal } from "@/lib/site-proposal";
 import { quoteChoices, shortName } from "@/lib/quotes";
@@ -52,7 +52,9 @@ export default async function ShortQuotePage({ params, searchParams }: Props) {
   const db = createServerClient();
   const { data: q } = await db.from("quotes").select("*").eq("id", id).maybeSingle();
   if (!q) notFound();
-  const choices = quoteChoices(q, id, extrasOf(await searchParams));
+  const x = extrasOf(await searchParams);
+  const choices = quoteChoices(q, id, x);
+  const dm = (iso: string) => { const d = new Date(iso + "T12:00:00"); return `${d.getDate()}.${d.getMonth() + 1}`; };
   const r = await buildSiteProposal(k => choices[k] || "");
   if (!r) notFound();
   const pdfHref = `/api/quote-pdf?${new URLSearchParams({ ...Object.fromEntries(Object.entries(choices).filter(([, v]) => v)), name: String(q.apartment_name || "") }).toString()}`;
@@ -61,8 +63,19 @@ export default async function ShortQuotePage({ params, searchParams }: Props) {
       <ProposalView id={id} data={r.data} number={id} clientName={null} pdfHref={pdfHref} />
       {/* admin-only: a flight typed in by hand, saved on this quote */}
       <QuoteManualFlight quoteId={id} checkin={choices.checkin} checkout={choices.checkout} current={!!q.manual_flight} />
-      {/* admin-only: the profit behind this quote (nothing renders for customers) */}
-      <AdminProfitBadge quoteId={id} body={{ apartment_id: String(q.apartment_id || ""), apartment: String(q.apartment_name || ""), nights: r.profitHints.nights, aptTotal: r.profitHints.aptTotal, flightQty: r.profitHints.flightQty, flightMargin: r.profitHints.flightMargin }} />
+      {/* staff only: the seller corner (profit, link to a lead, send; an admin can also set a special price) */}
+      <SellerDealPanel ready quoteId={id}
+        link={`https://skisharebook.com/q/${(await params).slug.map(encodeURIComponent).join("/")}${x ? `?x=${x}` : ""}`}
+        profitBody={{ apartment_id: String(q.apartment_id || ""), apartment: String(q.apartment_name || ""), nights: r.profitHints.nights, aptTotal: r.profitHints.aptTotal, flightQty: r.profitHints.flightQty, flightMargin: r.profitHints.flightMargin }}
+        apt={q.extra_apartment_id ? undefined : { site: r.profitHints.siteAptTotal, adjust: r.profitHints.adjust }}
+        deal={{
+          title: String(q.apartment_name || "").split(" + ").map(shortName).join(" + "),
+          dates: `${dm(choices.checkin)} עד ${dm(choices.checkout)}`,
+          guests: r.guests, total: r.profitHints.total, perPerson: r.profitHints.perPerson,
+          items: (r.data.hero?.included ?? ["apartment"]).map(k => ({ apartment: "דירה", skipass: "סקי פס", transfer: "הסעה", equipment: "ציוד", flight: "טיסה ישירה" } as Record<string, string>)[k] ?? k),
+        }}
+        editHref={q.apartment_id && !q.extra_apartment_id ? `/apartments/${q.apartment_id}?checkin=${choices.checkin}&checkout=${choices.checkout}&guests=${r.guests}` : undefined}
+      />
     </>
   );
 }
