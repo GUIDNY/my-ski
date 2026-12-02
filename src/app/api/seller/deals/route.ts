@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const [{ data: apts, error }, { data: flights }] = await Promise.all([
     db.from("apartments").select("name, max_guests, available_weeks").eq("source", "la_cime").eq("available", true),
     db.from("flight_price_cache").select("dest, checkin, checkout, price_eur, airline, checked_at")
-      .eq("nonstop", true).eq("origin", "TLV").gte("checkin", from).lte("checkin", to).limit(500),
+      .eq("nonstop", true).eq("origin", "TLV").in("dest", ["LYS", "GVA"]).gte("checkin", from).lte("checkin", to).limit(500),
   ]);
   if (error) return NextResponse.json({ ok: false }, { status: 502 });
 
