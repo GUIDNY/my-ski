@@ -8,7 +8,7 @@ import puppeteer, { type ElementHandle, type Page } from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
 
 export const runtime = "nodejs";
-export const maxDuration = 150; // Ignav (up to 25s), then Google
+export const maxDuration = 150; // Ignav (up to 12s), then Google
 
 // Both legs of the cheapest nonstop round trip, for the quote PDF.
 //

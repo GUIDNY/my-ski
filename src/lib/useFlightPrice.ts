@@ -89,8 +89,8 @@ function useManualFlight(id: string, checkin: string, checkout: string): { statu
 
 /**
  * A flight is only ever offered when it is direct both ways, at its real
- * price. Waits for both airports before choosing, so the offer doesn't jump
- * from Geneva to Lyon after someone already picked it. A flight an admin
+ * price. The first airport with a direct flight is shown at once; if the other
+ * one later has a cheaper direct flight, the offer moves to it. A flight an admin
  * typed in (manualId, from the link) comes instead of asking Google.
  */
 export function useDirectFlight(checkin: string, checkout: string, manualId = ""): DirectFlightState {
@@ -100,8 +100,6 @@ export function useDirectFlight(checkin: string, checkout: string, manualId = ""
   const lys = useFlightPrice("TLV", "LYS", ask ? checkin : "", ask ? checkout : "");
   if (!checkin || !checkout) return { status: "idle", flight: null };
   if (manual.status === "found" || manual.status === "loading" || manual.status === "error") return { status: manual.status, flight: manual.flight };
-  if (gva.loading || lys.loading) return { status: "loading", flight: null };
-
   const options = ([["GVA", gva], ["LYS", lys]] as const)
     .filter(([, s]) => s.nonstop && s.price !== null)
     .map(([airport, s]): DirectFlight => ({
@@ -109,7 +107,10 @@ export function useDirectFlight(checkin: string, checkout: string, manualId = ""
       airline: s.airline, url: s.url, departTime: s.departTime, arriveTime: s.arriveTime,
     }))
     .sort((a, b) => a.price - b.price);
+  // a direct flight is shown as soon as one airport has it (2.12.2026: Geneva rarely has a
+  // direct flight, and checking that it doesn't took 30-40 s while Lyon's was ready)
   if (options.length) return { status: "found", flight: options[0] };
+  if (gva.loading || lys.loading) return { status: "loading", flight: null };
   return { status: gva.failed || lys.failed ? "error" : "none", flight: null };
 }
 

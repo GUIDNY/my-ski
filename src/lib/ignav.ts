@@ -14,7 +14,8 @@ export const MAX_FARE_EUR = 1000;
 /** when Ignav went live: an older saved "no direct flight" was only Google's answer */
 export const IGNAV_SINCE = "2026-12-01T17:01:00Z";
 /** all the tries together: Google may still have to be asked after it */
-const TOTAL_MS = 25_000;
+// (2.12.2026: 25 s made a visitor wait 30-40 s when Ignav had nothing and Google was asked after it)
+const TOTAL_MS = 12_000;
 export type IgnavLeg = { departTime: string; arriveTime: string; airline: string | null };
 export type IgnavDirect = { price: number; outbound: IgnavLeg; ret: IgnavLeg };
 export type IgnavTrip = { origin: string; dest: string; checkin: string; checkout: string };
@@ -99,7 +100,7 @@ async function search(t: IgnavTrip): Promise<IgnavDirect[]> {
       // network problems only: a full answer we could not rely on was already billed
       again = e instanceof TypeError;
     }
-    if (!again || attempt >= 1 || left() < 8000) throw new Error(problem);
+    if (!again || attempt >= 1 || left() < 5000) throw new Error(problem);
     await new Promise(r => setTimeout(r, 1500));
   }
 }

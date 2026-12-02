@@ -7,7 +7,7 @@ import puppeteer, { type Page } from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
 
 export const runtime = "nodejs";
-export const maxDuration = 150; // Ignav (up to 25s), then Google
+export const maxDuration = 150; // Ignav (up to 12s), then Google
 
 const CACHE_HOURS = 6;
 // a direct flight seen in the last day is shown (its price may have moved a little)
