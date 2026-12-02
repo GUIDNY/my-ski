@@ -26,14 +26,14 @@ export async function GET(req: NextRequest) {
   const from = new Date(now + 2 * 864e5).toISOString().slice(0, 10);
   const to = new Date(now + 160 * 864e5).toISOString().slice(0, 10);
   const [{ data: apts, error }, { data: flights }] = await Promise.all([
-    db.from("apartments").select("name, max_guests, available_weeks").eq("source", "la_cime").eq("available", true),
+    db.from("apartments").select("name, max_guests, available_weeks, images").eq("source", "la_cime").eq("available", true),
     db.from("flight_price_cache").select("dest, checkin, checkout, price_eur, airline, checked_at")
       .eq("nonstop", true).eq("origin", "TLV").in("dest", ["LYS", "GVA"]).gte("checkin", from).lte("checkin", to).limit(1000),
   ]);
   if (error) return NextResponse.json({ ok: false }, { status: 502 });
 
   // week → people → the cheapest apartment that takes them
-  const best = new Map<string, Map<number, { price: number; name: string; guests: number }>>();
+  const best = new Map<string, Map<number, { price: number; name: string; guests: number; image: string | null }>>();
   const openCount = new Map<string, number>();
   for (const a of apts ?? []) {
     const cap = Number(a.max_guests) || 0;
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
       for (const n of GROUPS) {
         if (cap < n) continue;
         const cur = m.get(n);
-        if (!cur || w.price < cur.price) m.set(n, { price: w.price, name: String(a.name || ""), guests: cap });
+        if (!cur || w.price < cur.price) m.set(n, { price: w.price, name: String(a.name || ""), guests: cap, image: Array.isArray(a.images) && typeof a.images[0] === "string" ? a.images[0] : null });
       }
       best.set(w.week, m);
     }
@@ -63,8 +63,9 @@ export async function GET(req: NextRequest) {
         perPerson: Math.round(apt.price / n + (ticket ?? 0)), withFlight: ticket != null, estimate: ticket != null && isGroupFlight(n),
       };
     });
+    const pic = (m.get(4) ?? m.get(3) ?? m.get(2))?.image ?? null;
     return {
-      week, end, open: openCount.get(week) ?? 0, groups,
+      week, end, open: openCount.get(week) ?? 0, groups, image: pic,
       flight: f && sell != null ? { price: sell, dest: f.dest, airline: f.airline || "", checkedAt: f.checked_at } : null,
     };
   }).filter(d => d.groups.length).sort((a, b) => a.week.localeCompare(b.week));

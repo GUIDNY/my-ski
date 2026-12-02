@@ -1,18 +1,18 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
-import { eur, dm, Panel, Pill, PageHead, Empty, Segmented } from "@/components/seller-ui";
+import { eur, dm, Panel, Pill, Empty, Segmented } from "@/components/seller-ui";
 import { inBucket, leadAt, RECENT_DAYS, type Bucket } from "@/lib/lead-buckets";
-import { IconArrow, IconFlag } from "@/components/seller/icons";
+import { IconGift } from "@/components/seller/icons";
 
 /*
  * The seller's home, in Idan's order (2.12.2026):
- *   1. the hot leads of the last days (free ones first, ready to take) and his goals
- *      (Idan sets: deals this month + the € bonus at the goal, and his share in €;
- *      fireworks once when he reaches one)
- *   2. today's plan (only the last 5 days) next to the cheapest weeks to offer, with
- *      the price per person for 2, 3 and 4 people and a link to price the full package
- *   3. lower down, all the leads of all time, for a quiet day
+ *   1. above the fold: today's plan (numbered tasks with one action each: answer, follow
+ *      up, send a deal) next to the hot deals (the 3 cheapest weeks soon, per person for
+ *      2/3/4, "שלח ללקוח" copies a ready WhatsApp text) — sales-psychology rules from ChatGPT
+ *   2. the month's goal in one line (Idan sets: deals + € gift, and € share; fireworks once)
+ *   3. the hot leads of the last days, and the deals by month
+ *   4. lower down, all the leads of all time, for a quiet day
  * Idan also gets every seller's goals to set.
  */
 type Order = { code: string; phone?: string; total: number; status: string; createdAt: string; share: number | null; counts: boolean; owner?: string | null };
@@ -21,7 +21,7 @@ type OrdersRes = { ok: boolean; admin: boolean; seller?: Seller; sellers?: Selle
 type Lead = { lead: string; name: string; phone: string; channel: string; firstAt: string; lastAt: string; lastMessage: string; status: string; live: boolean; lastIdanAt: string; quotes: number; lastTotal: number; order: unknown; owner?: string | null };
 type Goal = { orders?: number; share?: number; bonus?: number };
 type Group = { people: number; apartment: number; name: string; fits: number; perPerson: number; withFlight: boolean; estimate: boolean };
-type Deal = { week: string; end: string; open: number; groups: Group[]; flight: { price: number; dest: string; airline: string; checkedAt: string } | null };
+type Deal = { week: string; end: string; open: number; groups: Group[]; image?: string | null; flight: { price: number; dest: string; airline: string; checkedAt: string } | null };
 
 const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
 const ago = (s: string) => {
@@ -83,24 +83,75 @@ export default function SellerHome() {
   const freeFresh = fresh.filter(l => !l.owner), mineFresh = fresh.filter(l => l.owner);
   const top = admin ? fresh.slice(0, 7) : [...freeFresh, ...mineFresh].slice(0, 7);
   const count = (b: Bucket) => L.filter(l => inBucket(l, b)).length;
-  const list = (b: Bucket, n = 3) => L.filter(l => inBucket(l, b)).sort(byHeat).slice(0, n);
   const loading = leads === null;
+
+  // today's plan: numbered tasks, the most urgent first, one clear action each
+  type Task = { l: Lead; kind: "answer" | "follow" | "deal"; why: string };
+  const plan = useMemo<Task[]>(() => {
+    const seen = new Set<string>();
+    const out: Task[] = [];
+    const push = (l: Lead, kind: Task["kind"], why: string) => { if (!seen.has(l.lead)) { seen.add(l.lead); out.push({ l, kind, why }); } };
+    const pool = L;
+    pool.filter(l => inBucket(l, "needs")).sort(byHeat).forEach(l => push(l, "answer", "מחכה שאדם יענה"));
+    pool.filter(l => inBucket(l, "new") && !l.quotes).sort(byHeat).forEach(l => push(l, "deal", "נכנס היום, עוד לא קיבל הצעה"));
+    pool.filter(l => inBucket(l, "followup")).sort(byHeat).forEach(l => push(l, "follow", `קיבל הצעה${l.lastTotal ? ` של ${eur(l.lastTotal)}` : ""} ועוד לא הזמין`));
+    pool.filter(l => inBucket(l, "hot")).sort(byHeat).forEach(l => push(l, "answer", "חם עכשיו"));
+    return out;
+  }, [L]);
+  const ACTION = { answer: "לענות", follow: "לחזור אליו", deal: "לשלוח דיל" } as const;
 
   return (
     <div className="p-4 md:p-8 max-w-6xl" dir="rtl">
       {party && <Fireworks text={party} onDone={() => setParty("")} />}
-      <PageHead title={`${hello()}${d?.seller ? `, ${d.seller.name}` : ""}`}
-        sub={now.toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", weekday: "long", day: "numeric", month: "long" })}>
-        <a href="/seller/chats" className="h-11 px-4 rounded-xl bg-accent hover:bg-accent-hover text-white text-sm font-bold flex items-center gap-2">לכל הלידים <IconArrow size={17} /></a>
-      </PageHead>
+      {/* a quiet mountain strip with the title */}
+      <div className="relative rounded-2xl overflow-hidden mb-4 md:mb-5 h-[92px] md:h-[110px] bg-[#C6DDF4]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/hero-vt.webp" alt="" className="absolute inset-0 w-full h-full object-cover object-[center_38%]" />
+        <div className="absolute inset-0 bg-gradient-to-l from-white/90 via-white/55 to-white/0" />
+        <div className="relative h-full flex flex-col justify-center px-4 md:px-6">
+          <h1 className="font-display text-[24px] md:text-[30px] font-extrabold text-ink leading-tight">היום שלי{d?.seller ? `, ${d.seller.name}` : ""}</h1>
+          <p className="text-[13px] md:text-sm text-body">{hello()} · {now.toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", weekday: "long", day: "numeric", month: "long" })}</p>
+        </div>
+      </div>
       {err && <p className="mb-3 text-sm font-bold text-danger">{err}</p>}
 
-      {/* ── 1. hot leads of the last days + goals ── */}
-      <div className={`grid gap-4 md:gap-5 mb-4 md:mb-5 ${admin ? "" : "lg:grid-cols-[1.35fr_1fr]"}`}>
+      {/* ── 1. today's plan + the hot deals, above the fold ── */}
+      <div className="grid lg:grid-cols-[1.1fr_1fr] gap-4 md:gap-5 mb-4 md:mb-5">
+        <Panel title="התוכנית להיום" action={!loading && plan.length > 0 && <span className="text-[13px] text-muted">{plan.length} משימות</span>} pad={false}>
+          {loading ? <p className="px-5 pb-5 text-sm text-muted">…</p> : plan.length === 0 ? (
+            <div className="px-4 md:px-5 pb-5"><Empty>אין היום מי שמחכה. זה הזמן לשלוח דיל חם ללקוחות ישנים.</Empty></div>
+          ) : (
+            <ol className="border-t border-line divide-y divide-line">
+              {plan.slice(0, 5).map((x, i) => (
+                <li key={x.l.lead} className="flex items-center gap-3 px-4 md:px-5 py-3">
+                  <span className={`w-7 h-7 shrink-0 rounded-full font-display font-extrabold text-[14px] flex items-center justify-center ${i === 0 ? "bg-[#E8651A] text-white" : "bg-soft text-ink"}`}>{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-bold text-ink truncate">{leadName(x.l)}</span>
+                      {!admin && !x.l.owner && <Pill cls="bg-ok-soft text-ok-text">פנוי לתפוס</Pill>}
+                    </span>
+                    <span className="block text-[13px] text-body truncate">{x.why} · {ago(x.l.lastAt)}</span>
+                  </span>
+                  <a href={`/seller/chats?lead=${encodeURIComponent(x.l.lead)}`} className={`shrink-0 h-10 px-4 rounded-xl text-sm font-bold flex items-center ${x.kind === "answer" ? "bg-accent text-white hover:bg-accent-hover" : x.kind === "deal" ? "bg-ink text-white" : "border border-line-strong text-ink hover:bg-soft"}`}>{ACTION[x.kind]}</a>
+                </li>
+              ))}
+            </ol>
+          )}
+          {plan.length > 5 && <a href="/seller/chats" className="block px-4 md:px-5 py-3 border-t border-line text-sm font-bold text-accent">עוד {plan.length - 5} משימות</a>}
+        </Panel>
+        <HotDeals deals={deals} />
+      </div>
+
+      {/* ── 2. the goal, one line ── */}
+      {!admin && <GoalStrip month={MONTHS[now.getMonth()]} goal={goal} paid={paidMonth.length} share={monthShare} loaded={!!d} />}
+      {admin && d && <GoalsTable d={d} goals={goals} reload={load} />}
+
+      {/* ── 3. hot leads of the last days ── */}
+      <div className="grid lg:grid-cols-[1.1fr_1fr] gap-4 md:gap-5 mb-4 md:mb-5">
         <Panel title={`לידים חמים מ-${RECENT_DAYS} הימים האחרונים`}
-          action={!loading && <span className="text-[13px] text-muted">{count("hot")} חמים · {fresh.length} פתוחים</span>} pad={false}>
+          action={<a href="/seller/chats" className="text-sm font-bold text-accent">לכל הלידים</a>} pad={false}>
           {loading ? <p className="px-5 pb-5 text-sm text-muted">…</p> : top.length === 0 ? (
-            <div className="px-4 md:px-5 pb-5"><Empty>אין לידים חדשים בימים האחרונים. אפשר לעבור על הלידים הישנים למטה, או להציע את הדילים הזולים.</Empty></div>
+            <div className="px-4 md:px-5 pb-5"><Empty>אין לידים חדשים בימים האחרונים.</Empty></div>
           ) : (
             <ul className="border-t border-line divide-y divide-line">
               {top.map(l => {
@@ -125,57 +176,11 @@ export default function SellerHome() {
               })}
             </ul>
           )}
-          {fresh.length > top.length && <a href="/seller/chats" className="block px-4 md:px-5 py-3 border-t border-line text-sm font-bold text-accent">עוד {fresh.length - top.length} מהימים האחרונים</a>}
-        </Panel>
-
-        {!admin && <GoalBox month={MONTHS[now.getMonth()]} goal={goal} paid={paidMonth.length} share={monthShare} loaded={!!d} />}
-      </div>
-
-      {admin && d && <GoalsTable d={d} goals={goals} reload={load} />}
-
-      {/* ── 2. today's plan + cheapest weeks ── */}
-      <div className="grid lg:grid-cols-[1fr_1.15fr] gap-4 md:gap-5 mb-4 md:mb-5">
-        <Panel title="הלו״ז להיום">
-          {loading ? <p className="text-sm text-muted">…</p> : (
-            <div className="space-y-4">
-              {([
-                ["needs", "מחכים שתענו", "הבוט העביר לאדם, בימים האחרונים"],
-                ["new", "נכנסו היום", "לידים חדשים מהיום"],
-                ["followup", "לחזור אליהם", "קיבלו הצעה לפני כמה ימים ועוד לא הזמינו"],
-              ] as [Bucket, string, string][]).map(([b, title, hint]) => {
-                const n = count(b), items = list(b);
-                return (
-                  <div key={b}>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2"><span className="font-bold text-ink">{title}</span><span className={`min-w-6 h-6 px-1.5 rounded-full text-[12px] font-extrabold flex items-center justify-center ${n ? (b === "needs" ? "bg-danger text-white" : "bg-ink text-white") : "bg-soft text-muted"}`}>{n}</span></div>
-                      {n > 3 && <a href={`/seller/chats?f=${b}`} className="text-[13px] font-bold text-accent">לכולם</a>}
-                    </div>
-                    <div className="text-[12px] text-muted mb-1.5">{hint}</div>
-                    {items.length > 0 && (
-                      <ul className="rounded-xl border border-line divide-y divide-line">
-                        {items.map(l => (
-                          <li key={l.lead}>
-                            <a href={`/seller/chats?lead=${encodeURIComponent(l.lead)}`} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-soft">
-                              <span className="min-w-0">
-                                <span className="font-bold text-[14px] text-ink truncate block">{leadName(l)}</span>
-                                {l.lastMessage && <span className="block text-[13px] text-body truncate">{l.lastMessage}</span>}
-                              </span>
-                              <span className="text-[12px] text-muted shrink-0">{ago(l.lastAt)}</span>
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </Panel>
         <Deals deals={deals} />
       </div>
 
-      {/* ── 3. all the leads, for a quiet day ── */}
+      {/* ── 4. all the leads, for a quiet day ── */}
       <Panel title="כל הלידים מכל הזמנים" action={<a href="/seller/chats?f=old" className="text-sm font-bold text-accent">לרשימה</a>}>
         {loading ? <p className="text-sm text-muted">…</p> : (
           <div className="flex flex-wrap gap-2">
@@ -190,6 +195,91 @@ export default function SellerHome() {
   );
 }
 
+const SITE_URL = "https://skisharebook.com";
+const dealLink = (x: Deal, n: number) => `/search?${new URLSearchParams({ checkin: x.week, checkout: x.end, guests: String(n), ...(x.flight ? { flight: "1" } : {}) })}`;
+/** the WhatsApp text a seller pastes to a customer */
+const dealText = (x: Deal) => {
+  const lines = x.groups.map(g => `${g.people} אנשים: מ-${eur(g.perPerson)} לאדם`);
+  return `דיל חם לואל טורנס ⛷️\n${dm(x.week)}–${dm(x.end)} (שבת עד שבת)\n${x.flight ? `דירה + טיסה ישירה ל${x.flight.dest === "LYS" ? "ליון" : "ז׳נבה"}` : "דירה לשבוע"}\n${lines.join("\n")}\nלפרטים והזמנה: ${SITE_URL}${dealLink(x, x.groups[x.groups.length - 1]?.people ?? 4)}`;
+};
+
+/** the 3 cheapest weeks in the next ~6 weeks, ready to send */
+function HotDeals({ deals }: { deals: Deal[] | null }) {
+  const [until] = useState(() => new Date(Date.now() + 45 * 864e5).toISOString().slice(0, 10));
+  const [copied, setCopied] = useState("");
+  const pp = (x: Deal) => x.groups.find(g => g.people === 4)?.perPerson ?? x.groups[x.groups.length - 1]?.perPerson ?? 1e9;
+  const hot = (deals ?? []).filter(x => x.week <= until).sort((a, b) => pp(a) - pp(b)).slice(0, 3);
+  const copy = async (x: Deal) => {
+    try { await navigator.clipboard.writeText(dealText(x)); setCopied(x.week); setTimeout(() => setCopied(""), 2500); } catch { setCopied(""); }
+  };
+  return (
+    <Panel title="הדילים החמים השבוע" action={<span className="text-[12px] text-muted">הכי זול עכשיו</span>}>
+      {deals === null ? <p className="text-sm text-muted">…</p> : hot.length === 0 ? <Empty>אין כרגע שבועות פנויים בשבועות הקרובים.</Empty> : (
+        <ul className="space-y-2.5">
+          {hot.map(x => {
+            const g4 = x.groups.find(g => g.people === 4) ?? x.groups[x.groups.length - 1];
+            return (
+              <li key={x.week} className="rounded-xl border border-line p-3 flex gap-3">
+                {x.image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={x.image} alt="" loading="lazy" className="w-[72px] h-[72px] md:w-[84px] md:h-[84px] rounded-lg object-cover shrink-0 bg-soft" />
+                )}
+                <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-display font-extrabold text-ink">{dm(x.week)}–{dm(x.end)} <span className="text-[12px] font-bold text-muted">שבת עד שבת</span></div>
+                    <div className="text-[13px] text-body mt-0.5">{x.flight ? "כולל טיסה ישירה" : "דירה בלבד"} · {x.open} דירות פנויות</div>
+                  </div>
+                  <div className="text-left shrink-0">
+                    <div className="font-display text-xl font-extrabold text-ink tabular-nums">מ־<bdi>{eur(g4.perPerson)}</bdi></div>
+                    <div className="text-[11px] text-body">לאדם ל-{g4.people}{g4.estimate ? " · משוער" : ""}</div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+                  <button type="button" onClick={() => copy(x)} className="h-9 px-3 rounded-lg bg-ok text-white text-[13px] font-bold">{copied === x.week ? "הועתק, להדביק בוואטסאפ" : "שלח ללקוח"}</button>
+                  {x.groups.map(g => <a key={g.people} href={dealLink(x, g.people)} target="_blank" rel="noreferrer" className="h-9 px-2.5 rounded-lg border border-line-strong text-[12px] font-bold text-ink flex items-center hover:bg-soft">{g.people}: {eur(g.perPerson)}</a>)}
+                </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="text-[12px] text-muted mt-2.5">״שלח ללקוח״ מעתיק הודעה מוכנה עם המחירים והקישור. בלי סקי פס, הסעה וציוד. המחיר יכול להשתנות.</p>
+    </Panel>
+  );
+}
+
+function GoalStrip({ month, goal, paid, share, loaded }: { month: string; goal: Goal | null; paid: number; share: number; loaded: boolean }) {
+  if (!loaded || !goal || (!goal.orders && !goal.share)) return null;
+  const pct = (v: number, m: number) => `${Math.max(3, Math.min(100, Math.round((v / m) * 100)))}%`;
+  return (
+    <section className="rounded-2xl bg-white border border-line px-4 md:px-5 py-3.5 mb-4 md:mb-5 grid md:grid-cols-2 gap-3 md:gap-8 items-center">
+      {goal.orders ? (
+        <div>
+          <div className="flex items-baseline justify-between gap-2 mb-1.5">
+            <span className="flex items-center gap-2.5">
+              <span className="w-10 h-10 rounded-xl bg-ok-soft text-ok flex items-center justify-center shrink-0"><IconGift size={20} /></span>
+              <span className="font-display font-extrabold text-ink text-[15px] md:text-[17px]">{paid >= goal.orders ? <span className="text-ok">הגעת ליעד של {month}!{goal.bonus ? ` ${eur(goal.bonus)} מתנה` : ""}</span> : <><span dir="ltr" className="tabular-nums">{paid}</span> מתוך <span className="tabular-nums">{goal.orders}</span> עסקאות · <span className="text-ok">עוד {goal.orders - paid}{goal.bonus ? ` ל-${eur(goal.bonus)} מתנה` : " ליעד"}</span></>}</span>
+            </span>
+          </div>
+          <div className="h-2.5 rounded-full bg-soft-2 overflow-hidden"><div className={`h-full rounded-full ${paid >= goal.orders ? "bg-ok" : "bg-accent"}`} style={{ width: pct(paid, goal.orders) }} /></div>
+        </div>
+      ) : <div />}
+      {goal.share ? (
+        <div>
+          <div className="flex items-baseline justify-between gap-2 mb-1.5">
+            <span className="font-bold text-ink">הכסף שלך: <span dir="ltr" className="tabular-nums">{eur(share)} / {eur(goal.share)}</span></span>
+            <span className="text-[13px] font-bold">{share >= goal.share ? <span className="text-ok">הגעת ליעד!</span> : <span className="text-body">עוד {eur(goal.share - share)}</span>}</span>
+          </div>
+          <div className="h-2.5 rounded-full bg-soft-2 overflow-hidden"><div className={`h-full rounded-full ${share >= goal.share ? "bg-ok" : "bg-ok/70"}`} style={{ width: pct(share, goal.share) }} /></div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** every week by month, for a customer who asks for a specific month */
 function Deals({ deals }: { deals: Deal[] | null }) {
   // "הכי קרוב" + each month that has weeks
   const months = useMemo(() => [...new Set((deals ?? []).map(x => x.week.slice(0, 7)))], [deals]);
@@ -200,7 +290,7 @@ function Deals({ deals }: { deals: Deal[] | null }) {
     : deals.filter(x => x.week.startsWith(pick)).sort((a, b) => (a.groups[0]?.perPerson ?? 1e9) - (b.groups[0]?.perPerson ?? 1e9)).slice(0, 4);
   const link = (x: Deal, n: number) => `/search?${new URLSearchParams({ checkin: x.week, checkout: x.end, guests: String(n), ...(x.flight ? { flight: "1" } : {}) })}`;
   return (
-    <Panel title="הדילים הכי זולים">
+    <Panel title="הדילים לפי חודש">
       {deals === null ? <p className="text-sm text-muted">…</p> : deals.length === 0 ? <Empty>אין כרגע שבועות פנויים בדירות הסוכנות.</Empty> : (
         <>
           <div className="-mx-1 mb-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -232,39 +322,6 @@ function Deals({ deals }: { deals: Deal[] | null }) {
           )}
           <p className="text-[12px] text-muted mt-3">בלי סקי פס, הסעה וציוד. ״להצעה״ פותח את החופשה המלאה באתר לאותו שבוע ומספר אנשים, ושם מכינים הצעה.</p>
         </>
-      )}
-    </Panel>
-  );
-}
-
-function GoalBox({ month, goal, paid, share, loaded }: { month: string; goal: Goal | null; paid: number; share: number; loaded: boolean }) {
-  const bar = (v: number, max: number) => (
-    <div className="h-3 rounded-full bg-soft-2 overflow-hidden" role="progressbar" aria-valuenow={v} aria-valuemax={max}><div className={`h-full rounded-full transition-all ${v >= max ? "bg-ok" : "bg-accent"}`} style={{ width: `${Math.max(3, Math.min(100, Math.round((v / max) * 100)))}%` }} /></div>
-  );
-  return (
-    <Panel title={<span className="flex items-center gap-2"><IconFlag size={18} className="text-accent" />היעדים של {month}</span>}>
-      {!loaded ? <p className="text-sm text-muted">…</p> : !goal ? (
-        <Empty>עדן עוד לא הציב יעדים לחודש הזה.</Empty>
-      ) : (
-        <div className="space-y-5">
-          {goal.orders ? (
-            <div>
-              <div className="flex items-baseline justify-between mb-1.5"><span className="font-bold text-ink">עסקאות שנסגרו</span><span className="font-display text-xl font-extrabold tabular-nums" dir="ltr">{paid} / {goal.orders}</span></div>
-              {bar(paid, goal.orders)}
-              <div className="text-[13px] mt-1.5">{paid >= goal.orders
-                ? <b className="text-ok">הגעת ליעד!{goal.bonus ? ` מגיעה לך מתנה של ${eur(goal.bonus)}` : ""}</b>
-                : <span className="text-body">עוד {goal.orders - paid} {goal.orders - paid === 1 ? "עסקה" : "עסקאות"}{goal.bonus ? <> ומקבלים <b className="text-ok">{eur(goal.bonus)} מתנה</b></> : " ליעד"}</span>}</div>
-            </div>
-          ) : null}
-          {goal.share ? (
-            <div>
-              <div className="flex items-baseline justify-between mb-1.5"><span className="font-bold text-ink">הכסף שלך החודש</span><span className="font-display text-xl font-extrabold tabular-nums" dir="ltr">{eur(share)} / {eur(goal.share)}</span></div>
-              {bar(share, goal.share)}
-              <div className="text-[13px] text-body mt-1.5">{share >= goal.share ? <b className="text-ok">הגעת ליעד!</b> : `עוד ${eur(goal.share - share)} ליעד`}</div>
-            </div>
-          ) : null}
-          <p className="text-[12px] text-muted">נספרות רק עסקאות ששולמו ועדן העביר אליך.</p>
-        </div>
       )}
     </Panel>
   );
