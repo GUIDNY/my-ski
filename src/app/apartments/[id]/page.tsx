@@ -6,6 +6,7 @@ import { PUBLIC_APARTMENT_COLUMNS } from "@/lib/apartment-fields";
 import { aptDisplayName, aptShortName, withListedSize } from "@/lib/apartment-display";
 import { ORG_ID, VAL_THORENS, breadcrumbLd, ldJson } from "@/lib/site";
 import type { Apartment, SkiPass } from "@/types";
+import { galleryThumbs } from "@/lib/gallery-thumbs";
 import ApartmentClient from "./ApartmentClient";
 
 type Props = {
@@ -81,6 +82,7 @@ export default async function ApartmentPage({ params, searchParams }: Props) {
       initialApt={a}
       initialRules={rules?.get(id) ?? []}
       initialPasses={(passes ?? []) as SkiPass[]}
+      thumbs={galleryThumbs(a.images)}
     />
     </>
   );

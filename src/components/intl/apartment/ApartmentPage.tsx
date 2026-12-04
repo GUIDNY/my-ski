@@ -1,3 +1,4 @@
+import { galleryThumbs } from "@/lib/gallery-thumbs";
 import { SITE, ORG_ID, VAL_THORENS, ldJson } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -149,7 +150,7 @@ export default async function ApartmentPage({ lang, id: segment }: { lang: Lang;
           <h1 className={h1}>{text.name}</h1>
           <p className="text-[15px] md:text-[17px] text-muted">{meta}</p>
         </div>
-        <Photos lang={lang} images={images} name={text.name} />
+        <Photos lang={lang} images={images} thumbs={galleryThumbs(apt.images)} name={text.name} />
       </div>
 
       <div className={`${wrap} pt-7 md:pt-9 pb-12 md:pb-24 flex flex-col lg:flex-row gap-10 lg:gap-12 items-start`}>

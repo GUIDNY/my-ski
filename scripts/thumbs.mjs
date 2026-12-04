@@ -17,10 +17,15 @@ import path from "node:path";
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const OUT_DIR = path.join(ROOT, "public", "thumbs");
 const MANIFEST = path.join(ROOT, "src", "lib", "thumbs.json");
+// the 2nd and 3rd photo: the apartment page shows three at once on a computer.
+// Their own list, read only on the server (src/lib/gallery-thumbs.ts), so the
+// list the cards carry to the browser stays small.
+const GALLERY_MANIFEST = path.join(ROOT, "src", "lib", "gallery-thumbs.json");
 const WIDTHS = [480, 960];
 
-async function writeManifest(map) {
+async function writeManifest(map, gallery = {}) {
   await writeFile(MANIFEST, JSON.stringify(map, null, 0) + "\n");
+  await writeFile(GALLERY_MANIFEST, JSON.stringify(gallery, null, 0) + "\n");
 }
 
 async function main() {
@@ -36,14 +41,18 @@ async function main() {
   });
   if (!res.ok) { console.log(`thumbs: database answered ${res.status}, skipped`); return writeManifest({}); }
   const rows = await res.json();
-  const firsts = [...new Set(rows.map(r => Array.isArray(r.images) ? r.images[0] : null).filter(u => typeof u === "string" && /^https:\/\//.test(u)))];
+  const ok = u => typeof u === "string" && /^https:\/\//.test(u);
+  const firsts = [...new Set(rows.map(r => Array.isArray(r.images) ? r.images[0] : null).filter(ok))];
+  const isFirst = new Set(firsts);
+  const more = [...new Set(rows.flatMap(r => Array.isArray(r.images) ? r.images.slice(1, 3) : []).filter(ok))].filter(u => !isFirst.has(u));
 
   await rm(OUT_DIR, { recursive: true, force: true });
   await mkdir(OUT_DIR, { recursive: true });
   const map = {};
+  const gallery = {};
   let made = 0;
   // a few at a time, so a slow photo doesn't hold up the rest
-  const queue = [...firsts];
+  const queue = [...firsts, ...more];
   async function worker() {
     for (let src = queue.shift(); src; src = queue.shift()) {
       try {
@@ -57,7 +66,7 @@ async function main() {
           await writeFile(path.join(OUT_DIR, `${name}-${w}.webp`), out);
           entry[w] = `/thumbs/${name}-${w}.webp`;
         }
-        map[src] = entry;
+        (isFirst.has(src) ? map : gallery)[src] = entry;
         made++;
       } catch (e) {
         console.log(`thumbs: skipped one photo (${e?.message ?? e})`);
@@ -65,8 +74,8 @@ async function main() {
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker));
-  await writeManifest(map);
-  console.log(`thumbs: ${made} of ${firsts.length} photos`);
+  await writeManifest(map, gallery);
+  console.log(`thumbs: ${made} of ${firsts.length + more.length} photos`);
 }
 
 main().catch(async e => {

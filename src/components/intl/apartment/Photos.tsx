@@ -1,4 +1,5 @@
 "use client";
+import { photoProps, type PhotoThumbs } from "@/lib/photo-props";
 import { useEffect, useRef, useState } from "react";
 import { IconChevronLeft, IconX } from "@/components/Icons";
 import type { Lang } from "@/lib/intl/config";
@@ -67,7 +68,7 @@ function Lightbox({ lang, images, start, name, onClose }: { lang: Lang; images: 
             <button key={j} type="button" onClick={() => setI(j)} aria-label={t.photoN(j + 1)} aria-current={j === i ? "true" : undefined}
               className={`shrink-0 w-16 h-12 rounded-lg overflow-hidden border-2 transition-opacity ${j === i ? "border-white opacity-100" : "border-transparent opacity-55 hover:opacity-90"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" className="w-full h-full object-cover" />
+              <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
             </button>
           ))}
         </div>
@@ -76,7 +77,7 @@ function Lightbox({ lang, images, start, name, onClose }: { lang: Lang; images: 
   );
 }
 
-export default function Photos({ lang, images, name }: { lang: Lang; images: string[]; name: string }) {
+export default function Photos({ lang, images, thumbs, name }: { lang: Lang; images: string[]; thumbs?: PhotoThumbs; name: string }) {
   const t = DICT[lang].apt;
   const [open, setOpen] = useState<number | null>(null);
   const [idx, setIdx] = useState(0);
@@ -90,7 +91,7 @@ export default function Photos({ lang, images, name }: { lang: Lang; images: str
   const tile = (src: string, i: number, cls: string) => (
     <button key={i} type="button" onClick={() => setOpen(i)} aria-label={t.openPhoto(i + 1, n)} className={`relative overflow-hidden bg-soft-2 group ${cls}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={t.photoAlt(name, i + 1)} loading={i === 0 ? "eager" : "lazy"}
+      <img {...photoProps(thumbs, src, i === 0 ? "(max-width: 1100px) 66vw, 730px" : "(max-width: 1100px) 33vw, 360px")} alt={t.photoAlt(name, i + 1)} loading={i === 0 ? "eager" : "lazy"}
         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
     </button>
   );
@@ -103,7 +104,7 @@ export default function Photos({ lang, images, name }: { lang: Lang; images: str
           {images.map((src, i) => (
             <button key={i} type="button" onClick={() => setOpen(i)} aria-label={t.openPhoto(i + 1, n)} className="snap-center shrink-0 w-full h-[290px] bg-soft-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={t.photoAlt(name, i + 1)} loading={i === 0 ? "eager" : "lazy"} className="w-full h-full object-cover" />
+              <img {...photoProps(thumbs, src, "100vw")} alt={t.photoAlt(name, i + 1)} loading={i === 0 ? "eager" : "lazy"} className="w-full h-full object-cover" />
             </button>
           ))}
         </div>

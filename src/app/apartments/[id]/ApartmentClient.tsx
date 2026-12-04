@@ -1,4 +1,5 @@
 "use client";
+import { photoProps, type PhotoThumbs } from "@/lib/photo-props";
 import SkiLoader from "@/components/SkiLoader";
 import { Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -210,7 +211,7 @@ function Lightbox({ images, start, name, onClose }: { images: string[]; start: n
             <button key={j} type="button" onClick={() => setI(j)} aria-label={`תמונה ${j + 1}`} aria-current={j === i ? "true" : undefined}
               className={`shrink-0 w-16 h-12 rounded-lg overflow-hidden border-2 transition-opacity ${j === i ? "border-white opacity-100" : "border-transparent opacity-55 hover:opacity-90"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" className="w-full h-full object-cover" />
+              <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
             </button>
           ))}
         </div>
@@ -220,7 +221,7 @@ function Lightbox({ images, start, name, onClose }: { images: string[]; start: n
 }
 
 /* ── Photos: swipe on the phone, one big + two small on desktop ─ */
-function Photos({ images, name, onOpen }: { images: string[]; name: string; onOpen: (i: number) => void }) {
+function Photos({ images, thumbs, name, onOpen }: { images: string[]; thumbs?: PhotoThumbs; name: string; onOpen: (i: number) => void }) {
   const [idx, setIdx] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
   const n = images.length;
@@ -232,7 +233,7 @@ function Photos({ images, name, onOpen }: { images: string[]; name: string; onOp
   const img = (src: string, i: number, cls: string) => (
     <button key={i} type="button" onClick={() => onOpen(i)} className={`relative overflow-hidden bg-soft-2 group ${cls}`} aria-label={`להגדלת התמונה ${i + 1} מתוך ${n}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={`${name}, תמונה ${i + 1} מתוך ${n}`} loading={i === 0 ? "eager" : "lazy"} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
+      <img {...photoProps(thumbs, src, i === 0 ? "(max-width: 1100px) 66vw, 730px" : "(max-width: 1100px) 33vw, 360px")} alt={`${name}, תמונה ${i + 1} מתוך ${n}`} loading={i === 0 ? "eager" : "lazy"} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
     </button>
   );
 
@@ -244,7 +245,7 @@ function Photos({ images, name, onOpen }: { images: string[]; name: string; onOp
           {images.map((src, i) => (
             <button key={i} type="button" onClick={() => onOpen(i)} className="snap-center shrink-0 w-full h-[290px] bg-soft-2" aria-label={`להגדלת התמונה ${i + 1} מתוך ${n}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`${name}, תמונה ${i + 1} מתוך ${n}`} loading={i === 0 ? "eager" : "lazy"} className="w-full h-full object-cover" />
+              <img {...photoProps(thumbs, src, "100vw")} alt={`${name}, תמונה ${i + 1} מתוך ${n}`} loading={i === 0 ? "eager" : "lazy"} className="w-full h-full object-cover" />
             </button>
           ))}
         </div>
@@ -372,9 +373,9 @@ function Modal({ title, onClose, children }: { title: ReactNode; onClose: () => 
 }
 
 /* ── Main page ───────────────────────────────────────────── */
-type Initial = { initialApt: Apartment; initialRules: PricingRule[]; initialPasses: SkiPass[] };
+type Initial = { initialApt: Apartment; initialRules: PricingRule[]; initialPasses: SkiPass[]; thumbs?: PhotoThumbs };
 
-function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
+function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Initial) {
   const { id: segment } = useParams<{ id: string }>();
   const id         = aptIdOf(decodeURIComponent(segment)) ?? segment;
   const params     = useSearchParams();
@@ -766,7 +767,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses }: Initial) {
             </button>
           </div>
         </div>
-        <Photos images={images} name={displayName} onOpen={setLightbox} />
+        <Photos images={images} thumbs={thumbs} name={displayName} onOpen={setLightbox} />
       </div>
 
       <div className={`${wrap} pt-6 md:pt-8 pb-12 md:pb-24 flex flex-col lg:flex-row gap-10 lg:gap-12 items-start`}>

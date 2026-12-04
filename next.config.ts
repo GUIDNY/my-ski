@@ -10,7 +10,21 @@ const NEXT_DEFAULT_HTML_LIMITED =
 const SEARCH_AND_AI_BOTS =
   String.raw`Googlebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|Perplexity-User|ClaudeBot|Claude-SearchBot|Claude-User|CCBot|Amazonbot|meta-externalagent|meta-externalfetcher|Bytespider|DuckAssistBot|MistralAI-User|cohere-ai|YouBot|Diffbot|TelegramBot`;
 
+// Sent with every page. No full Content-Security-Policy on purpose: the site
+// loads payment, maps and several measuring tags, and a strict list would
+// break one of them the day it changes. `frame-ancestors` alone already
+// stops other sites from showing ours inside a frame (our own pages may).
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // nothing on the site uses these
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   htmlLimitedBots: new RegExp(`${NEXT_DEFAULT_HTML_LIMITED}|${SEARCH_AND_AI_BOTS}`, "i"),
   // @sparticuz/chromium's compressed binaries (bin/*.br) are loaded from a
   // computed path at runtime, so Next's static file tracer misses them —
@@ -58,6 +72,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
       {
         // serve the Apple App Site Association as JSON (Universal Links)
         source: "/.well-known/apple-app-site-association",
