@@ -175,6 +175,8 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
   const changed = off.length > 0 || addEquip || lines.some(l => l.perHead && qtyOf(l) !== l.baseQty);
   const kinds = new Set(lines.filter(l => !off.includes(l.i)).map(l => l.kind).filter(Boolean) as string[]);
   if (addEquip) kinds.add("equipment");
+  // a quote whose stay line already holds the flight ("לינה 7 לילות, טיסות ישירות ... ומזוודה"): the flight is included
+  if (lines.some(l => !l.kind && !off.includes(l.i) && /טיס/.test(l.label))) kinds.add("flight");
   const inc: [string, string, boolean][] = [["apartment", "דירה", true], ...(["skipass", "transfer", "equipment", "flight"] as const).map(k => [k, KIND_LABEL[k], kinds.has(k)] as [string, string, boolean])];
   // the PDF is printed with the customer's choices (items taken out, how many people, equipment added)
   const choiceParam = changed ? encodeChoices({ off, qty, eq: addEquip ? Math.min(Math.max(equipQty, 1), guests) : 0 }) : "";
