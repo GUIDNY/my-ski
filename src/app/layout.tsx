@@ -15,7 +15,6 @@ import MetaPixel from "@/components/MetaPixel";
 import GoogleAdsTag from "@/components/GoogleAdsTag";
 import ClarityTag from "@/components/ClarityTag";
 import Attribution from "@/components/Attribution";
-import PayFrame from "@/components/PayFrame";
 import { SITE_LD, ldJson } from "@/lib/site";
 
 const montserrat = Montserrat({
@@ -118,7 +117,6 @@ export default function RootLayout({
         <MetaPixel />
         <ClarityTag />
         <Attribution />
-        <PayFrame />
       </body>
     </html>
   );

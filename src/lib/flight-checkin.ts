@@ -45,6 +45,14 @@ export function cleanFlight(v: unknown): FlightInfo | null {
 
 export const airlineOf = (key: string) => AIRLINES.find(a => a.key === key);
 export const checkinUrl = (f: FlightInfo) => f.url || airlineOf(f.airline)?.url || "";
+/** the sites /go/flight may send a guest to: the airlines above and their subdomains, nothing else */
+const AIRLINE_HOSTS = AIRLINES.filter(a => a.url).map(a => new URL(a.url).hostname.replace(/^www\./, ""));
+export function isAirlineUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && AIRLINE_HOSTS.some(h => u.hostname === h || u.hostname.endsWith("." + h));
+  } catch { return false; }
+}
 export const airlineName = (f: FlightInfo) => airlineOf(f.airline)?.name || f.airline || "חברת התעופה";
 
 /** what the guest sees (no reminder bookkeeping) */
