@@ -540,12 +540,28 @@ export default function OrdersAdmin() {
     }
     return out;
   };
+  // A phone is a must: one per order, and for a split payment one in the whole group is enough
+  const realPhone = (v: unknown) => String(v || "").replace(/\D/g, "").length >= 7;
+  const phoneOf = (o: Order) => realPhone(o.customer_phone) || realPhone((o.ops && typeof o.ops.x_checkin === "object" ? o.ops.x_checkin as { phone?: string } : null)?.phone);
+  const withPhone = new Set(orders.filter(phoneOf).map(o => shareKey(o) || o.id));
+  const noPhone = (o: Order) => !withPhone.has(shareKey(o) || o.id);
+  const missingPhone = (() => {
+    const seen = new Set<string>(); const out: Order[] = [];
+    for (const o of orders) {
+      const k = shareKey(o) || o.id;
+      const d = daysTo(o.checkin);
+      if (o.status === "cancelled" || o.status === "awaiting" || d == null || d < 0 || !noPhone(o) || seen.has(k)) continue;
+      seen.add(k); out.push(o);
+    }
+    return out.sort((x, y) => String(x.checkin).localeCompare(String(y.checkin)));
+  })();
   // What the collapsed row says about an order: only things that wait for Idan, most urgent first
   const needsOf = (o: Order): { text: string; tone: "red" | "amber" | "gray" }[] => {
     if (o.status === "cancelled") return [];
     const out: { text: string; tone: "red" | "amber" | "gray" }[] = [];
     const d = daysTo(o.checkin);
     const soon = d != null && d >= 0 && d <= 14;
+    if (noPhone(o)) out.push({ text: "חסר טלפון", tone: "red" });
     if (o.status === "hold") out.push({ text: "פיקדון לאישור", tone: "amber" });
     if (o.status === "awaiting") out.push({ text: "לא שילם עדיין", tone: "gray" });
     if (o.status === "approved" || o.status === "hold") {
@@ -587,6 +603,7 @@ export default function OrdersAdmin() {
               <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-violet-100 text-violet-800">{paid.length} תשלומים{f.guests ? ` מתוך ${f.guests} אנשים` : ""}</span>
               <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${approved === live.length ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{approved === live.length ? "✓ כולם אושרו" : `אושרו ${approved}/${live.length}`}</span>
               {d != null && d >= 0 && <span className="text-xs font-bold bg-gray-900 text-white px-2.5 py-1 rounded-full">{d === 0 ? "מגיעים היום" : d === 1 ? "מגיעים מחר" : `בעוד ${d} ימים`}</span>}
+              {noPhone(f) && <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700">חסר טלפון בקבוצה</span>}
             </div>
             <p className="text-sm text-gray-600">{(f.apartment_name || "").replace(/ · החלק של אדם אחד/, "")}{f.extra_apartment_name ? ` + ${f.extra_apartment_name}` : ""} · {fmt(f.checkin)}–{fmt(f.checkout)} · {f.guests} אורחים · {f.nights} לילות</p>
             <p className="text-xs text-gray-500 mt-0.5"><b className="text-sm text-gray-800">€{total.toLocaleString()}</b> שולם עד עכשיו{f.customer_phone ? ` · ${f.customer_phone}` : ""}</p>
@@ -863,6 +880,19 @@ export default function OrdersAdmin() {
         </div>
       ) : (
         <div>
+          {missingPhone.length > 0 && (
+            <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+              <p className="text-sm font-bold text-red-800">{missingPhone.length === 1 ? "להזמנה אחת שעוד לא הגיעה אין אף טלפון" : `ל-${missingPhone.length} הזמנות שעוד לא הגיעו אין אף טלפון`}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {missingPhone.map(o => (
+                  <button key={o.id} onClick={() => { setQ(o.code); setExp(p => ({ ...p, [o.id]: true })); }}
+                    className="rounded-md border border-red-200 bg-white px-2.5 py-1 text-[13px] font-medium text-red-800 hover:bg-red-100">
+                    {(o.customer_name || "לקוח/ה").split(",")[0].trim()} · {fmt(o.checkin)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {groups.map(g => (
             <section key={g.label || "list"} className="mb-8">
               <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -905,7 +935,7 @@ export default function OrdersAdmin() {
                   <span className={`text-[10px] text-slate-400 transition-transform ${isOpen ? "-rotate-90" : ""}`}>◀</span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">{o.customer_name || "לקוח/ה"}</p>
-                    <p className="font-mono text-[11px] text-slate-400">{o.code}</p>
+                    <p className="truncate text-[11px] text-slate-400"><span className="font-mono">{o.code}</span>{o.customer_phone ? <> · <span dir="ltr">{o.customer_phone}</span></> : noPhone(o) ? <> · <span className="font-semibold text-red-700">אין טלפון</span></> : null}</p>
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm text-slate-800">{fmt(o.checkin)} – {fmt(o.checkout)}</p>
@@ -936,27 +966,83 @@ export default function OrdersAdmin() {
                </div>
                {isOpen && (
                <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-4">
-               <div className="flex flex-col md:flex-row md:items-center gap-4">
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-gray-500 mb-0.5">{st.label} · {it.bkey ? "קוד תשלום" : "קוד"} <span className="font-mono">{o.code}</span></p>
-                  <p className="text-sm text-gray-600">{o.apartment_name} · {fmt(o.checkin)}–{fmt(o.checkout)} · {o.guests} אורחים · {o.nights} לילות</p>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    <b className="text-sm text-gray-800">{eur0(incomeOf(o))}</b>
-                    {hasReceipts(o) && <span className="text-emerald-700"> לפי קבלות{Math.round(incomeOf(o)) !== Math.round(Number(o.total_eur) || 0) ? ` (בהזמנה €${Number(o.total_eur).toLocaleString()})` : ""}</span>}
-                    {expensesOf(o) > 0 && <> · הוצאות <span className="text-red-600 font-bold">{eur0(expensesOf(o))}</span> · רווח <span className={`font-bold ${incomeOf(o) - expensesOf(o) >= 0 ? "text-emerald-700" : "text-red-600"}`}>{eur0(incomeOf(o) - expensesOf(o))}</span></>}
-                    {o.customer_email && <> · {o.customer_email}</>}
-                    {o.customer_phone && <> · {o.customer_phone}</>}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2 md:flex-shrink-0">
+               {(() => {
+                 const L = "text-[11px] font-semibold tracking-wide text-slate-400";
+                 const CARD = "rounded-lg border border-slate-200 bg-white p-3.5";
+                 const K = "shrink-0 text-slate-400";
+                 const income = incomeOf(o), spent = expensesOf(o);
+                 const rows = Array.isArray(o.ops?.x_payments) ? (o.ops!.x_payments as { receipt?: unknown }[]) : [];
+                 const got = rows.filter(r => r.receipt).length;
+                 const phoneDigits = String(o.customer_phone || "").replace(/[^\d+]/g, "");
+                 const extras: [string, string, boolean][] = []; // label, detail, needs attention
+                 if (o.transfer) extras.push(["הסעה", o.transfer_details || "ללא פרטי טיסה", !o.transfer_details]);
+                 if (o.ski_pass) extras.push(["סקי פס", "", false]);
+                 if (o.equipment) extras.push(["השכרת ציוד", "", false]);
+                 if (o.flight) extras.push(["טיסה", `לתפעל ידנית${o.flight_price ? ` · €${o.flight_price}` : ""}`, false]);
+                 if (o.extra_apartment_name) extras.push(["דירה נוספת", o.extra_apartment_name, false]);
+                 if (o.group_id) extras.push(["תשלום מפוצל", String(o.shares_total ?? ""), false]);
+                 return (
+                 <>
+                 <div className="grid gap-3 lg:grid-cols-3">
+                   <section className={CARD}>
+                     <p className={L}>לקוח</p>
+                     <p className="mt-1.5 text-sm font-semibold leading-snug text-slate-900">{o.customer_name || "לקוח/ה"}</p>
+                     <dl className="mt-2 space-y-1.5 text-[13px]">
+                       <div className="flex gap-2"><dt className={K}>טלפון</dt>
+                         <dd className="min-w-0">{o.customer_phone
+                           ? <a href={`tel:${phoneDigits}`} dir="ltr" className="font-medium text-slate-800 hover:underline">{o.customer_phone}</a>
+                           : <span className={`font-semibold ${noPhone(o) ? "text-red-700" : "text-slate-500"}`}>{noPhone(o) ? "חסר טלפון" : "אין כאן, יש לחבר אחר בקבוצה"}</span>}
+                           {!o.customer_phone && <button onClick={() => startEdit(o)} className="mr-2 text-[13px] font-medium text-blue-700 hover:underline">להוסיף</button>}
+                         </dd></div>
+                       <div className="flex gap-2"><dt className={K}>מייל</dt><dd className="min-w-0 break-all text-slate-700">{o.customer_email || <span className="text-slate-400">אין</span>}</dd></div>
+                     </dl>
+                     <OrderSeller code={o.code} paid={o.status === "approved" || o.status === "hold"} />
+                   </section>
+                   <section className={CARD}>
+                     <p className={L}>שהייה</p>
+                     <p className="mt-1.5 text-sm font-semibold leading-snug text-slate-900">{o.apartment_name}</p>
+                     <p className="mt-0.5 text-[13px] text-slate-600">{fmt(o.checkin)} – {fmt(o.checkout)} · {o.nights} לילות · {o.guests} אורחים{daysLabel(dTo) ? ` · ${daysLabel(dTo)}` : ""}</p>
+                     <dl className="mt-2 space-y-1.5 text-[13px]">
+                       {extras.map(([k, v, warn]) => (
+                         <div key={k} className="flex gap-2"><dt className={K}>{k}</dt><dd className={`min-w-0 ${warn ? "font-semibold text-amber-700" : "text-slate-700"}`}>{v || "כלול"}</dd></div>
+                       ))}
+                       <div className="flex gap-2"><dt className={K}>ביטול</dt><dd className="text-slate-700">{CANCEL_LABEL[o.cancel] || o.cancel}</dd></div>
+                       <div className="flex gap-2"><dt className={K}>שירות</dt><dd className="text-slate-700">{o.service === "ai" ? "AI" : "אנושי"}</dd></div>
+                       <div className="flex gap-2"><dt className={K}>{it.bkey ? "קוד תשלום" : "קוד"}</dt><dd className="font-mono text-slate-700">{o.code}</dd></div>
+                     </dl>
+                   </section>
+                   <section className={CARD}>
+                     <p className={L}>כסף</p>
+                     <p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-slate-900">{eur0(income)}</p>
+                     <p className="text-xs text-slate-500">
+                       {hasReceipts(o) ? "לפי קבלות" : "לפי ההזמנה"}
+                       {hasReceipts(o) && Math.round(income) !== Math.round(Number(o.total_eur) || 0) ? ` · בהזמנה €${Number(o.total_eur).toLocaleString()}` : ""}
+                     </p>
+                     <dl className="mt-2 space-y-1.5 text-[13px]">
+                       {spent > 0 && <div className="flex justify-between gap-2"><dt className={K}>הוצאות</dt><dd className="tabular-nums text-slate-700">{eur0(spent)}</dd></div>}
+                       {spent > 0 && <div className="flex justify-between gap-2"><dt className={K}>רווח</dt><dd className={`font-semibold tabular-nums ${income - spent >= 0 ? "text-emerald-700" : "text-red-700"}`}>{eur0(income - spent)}</dd></div>}
+                       {rows.length > 0 && <div className="flex justify-between gap-2"><dt className={K}>קבלות</dt><dd className={`tabular-nums ${got === rows.length ? "text-slate-700" : "font-semibold text-amber-700"}`}>{got} מתוך {rows.length}</dd></div>}
+                     </dl>
+                     <div className="mt-3 flex flex-wrap gap-2">
+                       <button onClick={() => openPayments(o)} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">קבלות ותשלומים</button>
+                       <button onClick={() => openExpenses(o)} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">הוצאות</button>
+                     </div>
+                   </section>
+                 </div>
+
+                 {typeof o.ops?.x_note === "string" && o.ops.x_note && (
+                   <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3">
+                     <p className="text-[11px] font-semibold tracking-wide text-amber-700">הערה</p>
+                     <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-amber-950">{o.ops.x_note}</p>
+                   </div>
+                 )}
+
+                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {o.status !== "approved" && (
                     <button onClick={() => approve(o)} disabled={busy === o.id}
                       className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-sm px-4 py-2 rounded-xl transition">
                       {busy === o.id ? "מעבד…" : (o.payplus_transaction_uid ? "אשר וחייב פיקדון" : "אשר ושלח מייל")}
                     </button>
-                  )}
-                  {o.status !== "cancelled" && (
-                    <button onClick={() => setStatus(o, "cancelled")} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">בטל</button>
                   )}
                   {(!o.apartment_id || /SK-\d{4}-/.test(o.apartment_name || "")) && !(o.ops && o.ops.x_proposal) && (
                     <button onClick={() => fillFromProposal(o)} disabled={busy === o.id} className="border border-violet-200 text-violet-700 hover:bg-violet-50 font-medium text-sm px-3 py-2 rounded-xl transition">השלם מההצעה</button>
@@ -964,7 +1050,6 @@ export default function OrdersAdmin() {
                   {((o.transfer && o.status === "approved") || transferOf[o.id]) && (
                     <button onClick={() => setTransferOrder(o)} className={`border font-bold text-sm px-3 py-2 rounded-xl transition ${transferButton(transferOf[o.id]).cls}`}>{transferButton(transferOf[o.id]).label}</button>
                   )}
-                  <button onClick={() => openPayments(o)} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">קבלות ותשלומים</button>
                   {o.ops && typeof o.ops.x_gear === "object" && (
                     <button onClick={async () => {
                       if (!confirm(`לשלוח שוב את מייל הציוד ל-${o.customer_email || "הלקוח"}?`)) return;
@@ -973,44 +1058,21 @@ export default function OrdersAdmin() {
                       alert(r.ok ? "✓ נשלח" : `לא נשלח: ${j.error || r.status}`);
                     }} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">מייל ציוד</button>
                   )}
-                  <button onClick={() => openExpenses(o)} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">הוצאות</button>
                   <EmailCustomer to={o.customer_email || ""} name={o.customer_name || ""} phone={o.customer_phone || ""} />
                   {waBookingLink(o) && (
                     <a href={waBookingLink(o)} target="_blank" rel="noreferrer" title="פותח וואטסאפ עם פרטי ההזמנה מוכנים — השליחה ידנית"
                       className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">שלח בוואטסאפ</a>
                   )}
                   <button onClick={() => startEdit(o)} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">עריכה</button>
-                  <button onClick={() => remove(o)} className="text-slate-400 hover:text-red-600 text-sm px-2">מחיקה</button>
-                </div>
-               </div>
-
-                <OrderSeller code={o.code} paid={o.status === "approved" || o.status === "hold"} />
-
-                {typeof o.ops?.x_note === "string" && o.ops.x_note && (
-                  <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 whitespace-pre-line"><b>הערה:</b> {o.ops.x_note}</p>
-                )}
-
-                {/* add-ons summary chips */}
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  {o.transfer && <span className="text-xs font-semibold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full">🚐 הסעה{o.transfer_details ? ` · ${o.transfer_details}` : " · ללא פרטי טיסה"}</span>}
-                  {o.ski_pass && <span className="text-xs font-semibold bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full">🎿 סקי פס</span>}
-                  {o.equipment && <span className="text-xs font-semibold bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full">🎿 השכרת ציוד</span>}
-                  {o.flight && <span className="text-xs font-semibold bg-sky-50 text-sky-700 px-2.5 py-1 rounded-full">✈️ טיסה — לתפעל ידנית{o.flight_price ? ` · €${o.flight_price}` : ""}</span>}
-                  <span className="text-xs font-semibold bg-gray-50 text-gray-600 px-2.5 py-1 rounded-full">🛡️ {CANCEL_LABEL[o.cancel] || o.cancel}</span>
-                  <span className="text-xs font-semibold bg-gray-50 text-gray-600 px-2.5 py-1 rounded-full">{o.service === "ai" ? "🤖 AI" : "👤 שירות אנושי"}</span>
-                  {o.group_id && <span className="text-xs font-semibold bg-violet-50 text-violet-700 px-2.5 py-1 rounded-full">👥 תשלום מפוצל ({o.shares_total})</span>}
-                  {o.extra_apartment_name && <span className="text-xs font-semibold bg-violet-50 text-violet-700 px-2.5 py-1 rounded-full">+ {o.extra_apartment_name}</span>}
-                  {(() => {
-                    const rows = Array.isArray(o.ops?.x_payments) ? (o.ops!.x_payments as { method?: string; receipt?: unknown }[]) : [];
-                    if (!rows.length) return null;
-                    const got = rows.filter(r => r.receipt).length;
-                    return (
-                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${got === rows.length ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                        🧾 קבלות {got}/{rows.length}
-                      </span>
-                    );
-                  })()}
-                </div>
+                   <span className="flex-1" />
+                   {o.status !== "cancelled" && (
+                     <button onClick={() => setStatus(o, "cancelled")} className="px-2 py-2 text-[13px] font-medium text-slate-500 hover:text-slate-900">ביטול הזמנה</button>
+                   )}
+                   <button onClick={() => remove(o)} className="px-2 py-2 text-[13px] font-medium text-slate-400 hover:text-red-600">מחיקה</button>
+                 </div>
+                 </>
+                 );
+               })()}
 
                 {(() => {
                   const ci = o.ops && typeof o.ops.x_checkin === "object" ? o.ops.x_checkin as { guests?: string[]; arrival?: string; phone?: string; notes?: string; at?: string } : null;
