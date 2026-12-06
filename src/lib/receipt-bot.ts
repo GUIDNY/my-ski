@@ -16,7 +16,7 @@ import { receiptDraftFromOrder } from "@/lib/receipt-build";
 export type BotState = {
   name?: string; amount?: number; currency?: "ILS" | "EUR"; method?: string;
   orderId?: string; orderLabel?: string; noOrder?: boolean;
-  candidates?: { id: string; label: string }[];
+  candidates?: { id: string; label: string; customers?: string }[];
   step?: "ready";
 };
 export type BotIn = { text?: string; button?: string; image?: { base64: string; mime: string }; state?: BotState | null };
@@ -29,6 +29,19 @@ const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g,
 const orderLabel = (o: OrderRow) => `${String(o.customer_name || "לקוח/ה").split(",")[0].trim()} · ${String(o.apartment_name || "").slice(0, 28)} · ${dm(o.checkin)}–${dm(o.checkout)} · ${o.code}`;
 const methodLabel = (k?: string) => PAY_METHODS.find(m => m.key === k)?.label || "";
 const money = (s: BotState) => `${s.currency === "EUR" ? "€" : "₪"}${Number(s.amount).toLocaleString("en-US")}`;
+
+/** A currency counts only when it is written: the model likes to guess shekels. A screenshot may show it instead. */
+function saidCurrency(input: BotIn): "ILS" | "EUR" | undefined {
+  const t = String(input.text || "");
+  if (/₪|שקל|ש"ח|ש״ח|\bשח\b|\bnis\b|\bils\b/i.test(t)) return "ILS";
+  if (/€|יורו|אירו|\beur(o|os)?\b/i.test(t)) return "EUR";
+  return undefined;
+}
+/** "יובל" on the order of "יובל דיין, אריאל לזימי" becomes "יובל דיין". */
+function fullName(name: string, customers: unknown): string {
+  const hit = String(customers || "").split(",").map(x => x.trim()).find(x => x && x !== name && x.split(/\s+/).includes(name));
+  return hit || name;
+}
 
 /** What the message (and the screenshot) says, as fields. Unknown = null. */
 async function read(input: BotIn, s: BotState): Promise<{ name?: string; amount?: number; currency?: "ILS" | "EUR"; method?: string; orderCode?: string; noOrder?: boolean; pick?: number }> {
@@ -59,7 +72,7 @@ ${s.candidates?.length ? `הוצגה לו רשימת הזמנות ממוספרת
     return {
       name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 80) : undefined,
       amount: amount > 0 && amount < 500_000 ? Math.round(amount * 100) / 100 : undefined,
-      currency: raw.currency === "ILS" || raw.currency === "EUR" ? raw.currency : undefined,
+      currency: saidCurrency(input) ?? (input.image && (raw.currency === "ILS" || raw.currency === "EUR") ? raw.currency : undefined),
       method: PAY_METHODS.some(m => m.key === raw.method) ? String(raw.method) : undefined,
       orderCode: typeof raw.orderCode === "string" && /^[a-z0-9]{5,8}$/i.test(raw.orderCode.trim()) ? raw.orderCode.trim().toLowerCase() : undefined,
       noOrder: raw.noOrder === true,
@@ -133,7 +146,7 @@ export async function receiptBot(input: BotIn): Promise<BotOut> {
     if (got.currency) s.currency = got.currency;
     if (got.method) s.method = got.method;
     if (got.noOrder) { s.noOrder = true; s.candidates = undefined; }
-    if (got.pick && s.candidates?.[got.pick - 1]) { const c = s.candidates[got.pick - 1]; s.orderId = c.id; s.orderLabel = c.label; s.candidates = undefined; s.noOrder = false; }
+    if (got.pick && s.candidates?.[got.pick - 1]) { const c = s.candidates[got.pick - 1]; s.orderId = c.id; s.orderLabel = c.label; s.candidates = undefined; s.noOrder = false; if (s.name) s.name = fullName(s.name, c.customers); }
     if (got.orderCode && !s.orderId) {
       const { data } = await db.from("orders").select("*").eq("code", got.orderCode).maybeSingle();
       if (data) { const o = data as OrderRow; s.orderId = o.id; s.orderLabel = orderLabel(o); s.candidates = undefined; s.noOrder = false; if (!s.name) s.name = String(o.customer_name || "").split(",")[0].trim() || undefined; }
@@ -146,8 +159,8 @@ export async function receiptBot(input: BotIn): Promise<BotOut> {
   if (!s.orderId && !s.noOrder) {
     if (!s.candidates) {
       const found = await findOrders(s.name);
-      if (found.length === 1) { s.orderId = found[0].id; s.orderLabel = orderLabel(found[0]); }
-      else if (found.length > 1) s.candidates = found.map(o => ({ id: o.id, label: orderLabel(o) }));
+      if (found.length === 1) { s.orderId = found[0].id; s.orderLabel = orderLabel(found[0]); s.name = fullName(s.name, found[0].customer_name); }
+      else if (found.length > 1) s.candidates = found.map(o => ({ id: o.id, label: orderLabel(o), customers: String(o.customer_name || "").slice(0, 200) }));
       else return { text: `לא מצאתי הזמנה על השם <b>${esc(s.name)}</b>.\nשלח קוד הזמנה, או לחץ "בלי הזמנה" לקבלה שלא קשורה להזמנה.`, buttons: NO_ORDER, state: s };
     }
     if (s.candidates) return { text: `מצאתי כמה הזמנות על השם <b>${esc(s.name)}</b>. לאיזו הקבלה? ענה במספר:\n${s.candidates.map((c, i) => `${i + 1}. ${esc(c.label)}`).join("\n")}`, buttons: NO_ORDER, state: s };
