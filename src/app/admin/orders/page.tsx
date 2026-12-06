@@ -109,6 +109,7 @@ export default function OrdersAdmin() {
   const [busy, setBusy] = useState<string | null>(null);
   const [openB, setOpenB] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [exp, setExp] = useState<Record<string, boolean>>({}); // which order rows are open
   const [apartments, setApartments] = useState<Apartment[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [newOrder, setNewOrder] = useState(EMPTY_NEW_ORDER);
@@ -539,6 +540,35 @@ export default function OrdersAdmin() {
     }
     return out;
   };
+  // What the collapsed row says about an order: only things that wait for Idan, most urgent first
+  const needsOf = (o: Order): { text: string; tone: "red" | "amber" | "gray" }[] => {
+    if (o.status === "cancelled") return [];
+    const out: { text: string; tone: "red" | "amber" | "gray" }[] = [];
+    const d = daysTo(o.checkin);
+    const soon = d != null && d >= 0 && d <= 14;
+    if (o.status === "hold") out.push({ text: "פיקדון לאישור", tone: "amber" });
+    if (o.status === "awaiting") out.push({ text: "לא שילם עדיין", tone: "gray" });
+    if (o.status === "approved" || o.status === "hold") {
+      const st = o.ops && typeof o.ops.x_stay === "object" ? o.ops.x_stay as { address?: string; ref?: string } : null;
+      if (soon && !(st && (st.address || st.ref))) out.push({ text: "חסרים פרטי הגעה", tone: d! <= 3 ? "red" : "amber" });
+      if (o.transfer && !o.transfer_details) out.push({ text: "הסעה בלי פרטי טיסה", tone: soon ? "amber" : "gray" });
+      const rows = Array.isArray(o.ops?.x_payments) ? (o.ops!.x_payments as { receipt?: unknown }[]) : [];
+      const got = rows.filter(r => r.receipt).length;
+      if (rows.length && got < rows.length) out.push({ text: `קבלות ${got}/${rows.length}`, tone: "amber" });
+      const items = checklistFor(o);
+      const left = items.filter(it => !(o.ops && o.ops[it.key])).length;
+      if (left > 0) out.push({ text: `צ׳ק-ליסט ${items.length - left}/${items.length}`, tone: "gray" });
+    }
+    const rank = { red: 0, amber: 1, gray: 2 };
+    return out.sort((a, b) => rank[a.tone] - rank[b.tone]);
+  };
+  const TONE = { red: "text-red-700", amber: "text-amber-700", gray: "text-slate-500" } as const;
+  const DOT = { red: "bg-red-500", amber: "bg-amber-500", gray: "bg-slate-300" } as const;
+  const ST_DOT: Record<string, string> = { approved: "bg-emerald-500", hold: "bg-amber-500", awaiting: "bg-slate-300", cancelled: "bg-red-400" };
+  const ST_SHORT: Record<string, string> = { approved: "אושר", hold: "ממתין לאישור", awaiting: "ליד חם", cancelled: "בוטל" };
+  const ROW_GRID = "lg:grid-cols-[18px_minmax(0,1.5fr)_minmax(0,1.15fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,0.85fr)_minmax(0,1.3fr)]";
+  const daysLabel = (d: number | null) => d == null || d < 0 ? "" : d === 0 ? "מגיעים היום" : d === 1 ? "מגיעים מחר" : `בעוד ${d} ימים`;
+
   const bundleHead = (key: string, list: Order[]) => {
     const live = list.filter(o => o.status !== "cancelled");
     const paid = live.filter(o => o.status === "hold" || o.status === "approved");
@@ -548,7 +578,7 @@ export default function OrdersAdmin() {
     const names = Array.from(new Set(live.map(o => o.customer_name).filter(Boolean)));
     const d = daysTo(f.checkin);
     return (
-      <div key={`h-${key}`} className="bg-violet-50/60 border border-violet-200 rounded-2xl p-5">
+      <div key={`h-${key}`} className="bg-violet-50/50 px-4 py-4">
         <div className="flex flex-col md:flex-row md:items-center gap-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -835,33 +865,80 @@ export default function OrdersAdmin() {
         <div>
           {groups.map(g => (
             <section key={g.label || "list"} className="mb-8">
+              <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
               {g.label && (
-                <div className="flex items-baseline justify-between gap-3 mb-2.5 px-1">
-                  <h2 className="text-lg font-black text-gray-900">{g.label}</h2>
-                  <span className="text-sm text-gray-500">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-slate-200 px-4 py-3.5">
+                  <h2 className="text-base font-bold text-slate-900">{g.label}</h2>
+                  <span className="text-[13px] text-slate-500">
                     {g.list.length === 1 ? "הזמנה אחת" : `${g.list.length} הזמנות`} · הכנסות <b className="text-gray-800">{eur0(g.sum.income)}</b>
                     {g.sum.expenses > 0 && <> · הוצאות <b className="text-red-600">{eur0(g.sum.expenses)}</b> · רווח <b className={g.sum.profit >= 0 ? "text-emerald-700" : "text-red-600"}>{eur0(g.sum.profit)}</b></>}
                   </span>
                 </div>
               )}
-              <div className="space-y-3">
+              <div className={`hidden lg:grid ${ROW_GRID} items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-500`}>
+                <span /><span>לקוח</span><span>תאריכים</span><span>דירה</span><span>סכום</span><span>סטטוס</span><span>לטיפול</span>
+              </div>
+              <div className="divide-y divide-slate-100">
           {bundled(g.list).map(it => {
             if (it.head) return bundleHead(it.key, it.list);
             const o = it.o;
             if (it.bkey && !openB[it.bkey]) return null;
             const st = STATUS[o.status] || STATUS.awaiting;
+            const isOpen = !!exp[o.id];
+            const needs = needsOf(o);
+            const dTo = o.status === "cancelled" ? null : daysTo(o.checkin);
+            const hasNote = typeof o.ops?.x_note === "string" && !!o.ops.x_note;
+            const need = needs[0];
+            const needEl = need
+              ? <span className={`inline-flex items-center gap-1.5 text-[13px] font-medium ${TONE[need.tone]}`}><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[need.tone]}`} /><span className="truncate">{need.text}</span>{needs.length > 1 && <span className="text-xs text-slate-400">+{needs.length - 1}</span>}</span>
+              : <span className="text-[13px] text-slate-300">—</span>;
+            const noteEl = hasNote ? <span className="rounded border border-slate-200 px-1.5 py-px text-[11px] font-medium text-slate-500">הערה</span> : null;
+            const stEl = <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-700"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${ST_DOT[o.status] || ST_DOT.awaiting}`} />{ST_SHORT[o.status] || st.label}</span>;
             return (
-              <div key={o.id} className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-5${it.bkey ? " mr-4 md:mr-8 border-r-4 border-r-violet-200" : ""}`}>
+              <div key={o.id} className={it.bkey ? "border-r-4 border-r-violet-200" : ""}>
+               <div role="button" tabIndex={0} aria-expanded={isOpen}
+                 onClick={() => setExp(p => ({ ...p, [o.id]: !p[o.id] }))}
+                 onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExp(p => ({ ...p, [o.id]: !p[o.id] })); } }}
+                 className={`cursor-pointer px-4 py-3 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50 ${isOpen ? "bg-slate-50" : ""} ${o.status === "cancelled" ? "opacity-60" : ""}`}>
+                {/* desktop: one line */}
+                <div className={`hidden lg:grid ${ROW_GRID} items-center gap-3`}>
+                  <span className={`text-[10px] text-slate-400 transition-transform ${isOpen ? "-rotate-90" : ""}`}>◀</span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">{o.customer_name || "לקוח/ה"}</p>
+                    <p className="font-mono text-[11px] text-slate-400">{o.code}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-slate-800">{fmt(o.checkin)} – {fmt(o.checkout)}</p>
+                    <p className={`text-xs ${dTo != null && dTo >= 0 && dTo <= 3 ? "font-semibold text-slate-900" : "text-slate-400"}`}>{daysLabel(dTo) || `${o.nights} לילות`}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm text-slate-800">{o.apartment_name}</p>
+                    <p className="text-xs text-slate-400">{o.guests} אורחים · {o.nights} לילות</p>
+                  </div>
+                  <p className="text-sm font-semibold tabular-nums text-slate-900">{eur0(incomeOf(o))}</p>
+                  <div>{stEl}</div>
+                  <div className="flex min-w-0 items-center gap-2">{needEl}{noteEl}</div>
+                </div>
+                {/* phone: three short lines */}
+                <div className="lg:hidden">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="min-w-0 truncate text-sm font-semibold text-slate-900">{o.customer_name || "לקוח/ה"}</p>
+                    <p className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{eur0(incomeOf(o))}</p>
+                  </div>
+                  <p className="mt-0.5 truncate text-[13px] text-slate-600">{fmt(o.checkin)} – {fmt(o.checkout)} · {o.apartment_name}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {stEl}
+                    {daysLabel(dTo) && <span className="text-xs text-slate-400">{daysLabel(dTo)}</span>}
+                    {need && needEl}
+                    {noteEl}
+                  </div>
+                </div>
+               </div>
+               {isOpen && (
+               <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-4">
                <div className="flex flex-col md:flex-row md:items-center gap-4">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className="font-black text-gray-900">{o.customer_name || "לקוח/ה"}</span>
-                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${st.cls}`}>{st.label}</span>
-                    <span className="text-xs font-mono bg-gray-100 text-gray-500 px-2 py-0.5 rounded">{it.bkey ? "קוד תשלום" : "קוד"}: {o.code}</span>
-                    {(() => { const d = daysTo(o.checkin); return d != null && d >= 0 && o.status !== "cancelled"
-                      ? <span className="text-xs font-bold bg-gray-900 text-white px-2.5 py-1 rounded-full">{d === 0 ? "מגיעים היום" : d === 1 ? "מגיעים מחר" : `בעוד ${d} ימים`}</span>
-                      : null; })()}
-                  </div>
+                  <p className="text-xs text-gray-500 mb-0.5">{st.label} · {it.bkey ? "קוד תשלום" : "קוד"} <span className="font-mono">{o.code}</span></p>
                   <p className="text-sm text-gray-600">{o.apartment_name} · {fmt(o.checkin)}–{fmt(o.checkout)} · {o.guests} אורחים · {o.nights} לילות</p>
                   <p className="text-xs text-gray-400 mt-0.5">
                     <b className="text-sm text-gray-800">{eur0(incomeOf(o))}</b>
@@ -879,7 +956,7 @@ export default function OrdersAdmin() {
                     </button>
                   )}
                   {o.status !== "cancelled" && (
-                    <button onClick={() => setStatus(o, "cancelled")} className="border border-gray-200 text-gray-600 hover:bg-gray-50 font-medium text-sm px-3 py-2 rounded-xl transition">בטל</button>
+                    <button onClick={() => setStatus(o, "cancelled")} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">בטל</button>
                   )}
                   {(!o.apartment_id || /SK-\d{4}-/.test(o.apartment_name || "")) && !(o.ops && o.ops.x_proposal) && (
                     <button onClick={() => fillFromProposal(o)} disabled={busy === o.id} className="border border-violet-200 text-violet-700 hover:bg-violet-50 font-medium text-sm px-3 py-2 rounded-xl transition">השלם מההצעה</button>
@@ -887,23 +964,23 @@ export default function OrdersAdmin() {
                   {((o.transfer && o.status === "approved") || transferOf[o.id]) && (
                     <button onClick={() => setTransferOrder(o)} className={`border font-bold text-sm px-3 py-2 rounded-xl transition ${transferButton(transferOf[o.id]).cls}`}>{transferButton(transferOf[o.id]).label}</button>
                   )}
-                  <button onClick={() => openPayments(o)} className="border border-teal-200 text-teal-700 hover:bg-teal-50 font-medium text-sm px-3 py-2 rounded-xl transition">💳 קבלות ותשלומים</button>
+                  <button onClick={() => openPayments(o)} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">קבלות ותשלומים</button>
                   {o.ops && typeof o.ops.x_gear === "object" && (
                     <button onClick={async () => {
                       if (!confirm(`לשלוח שוב את מייל הציוד ל-${o.customer_email || "הלקוח"}?`)) return;
                       const r = await authFetch("/api/gear/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: o.id }) });
                       const j = await r.json().catch(() => ({}));
                       alert(r.ok ? "✓ נשלח" : `לא נשלח: ${j.error || r.status}`);
-                    }} className="border border-sky-200 text-sky-700 hover:bg-sky-50 font-medium text-sm px-3 py-2 rounded-xl transition">🎿 מייל ציוד</button>
+                    }} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">מייל ציוד</button>
                   )}
-                  <button onClick={() => openExpenses(o)} className="border border-red-200 text-red-700 hover:bg-red-50 font-medium text-sm px-3 py-2 rounded-xl transition">💸 הוצאות</button>
+                  <button onClick={() => openExpenses(o)} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">הוצאות</button>
                   <EmailCustomer to={o.customer_email || ""} name={o.customer_name || ""} phone={o.customer_phone || ""} />
                   {waBookingLink(o) && (
                     <a href={waBookingLink(o)} target="_blank" rel="noreferrer" title="פותח וואטסאפ עם פרטי ההזמנה מוכנים — השליחה ידנית"
-                      className="border border-green-200 text-green-700 hover:bg-green-50 font-medium text-sm px-3 py-2 rounded-xl transition">💬 שלח בוואטסאפ</a>
+                      className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">שלח בוואטסאפ</a>
                   )}
-                  <button onClick={() => startEdit(o)} className="border border-gray-200 text-blue-600 hover:bg-blue-50 font-medium text-sm px-3 py-2 rounded-xl transition">עריכה</button>
-                  <button onClick={() => remove(o)} className="text-red-500 hover:text-red-700 text-sm px-2">🗑</button>
+                  <button onClick={() => startEdit(o)} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">עריכה</button>
+                  <button onClick={() => remove(o)} className="text-slate-400 hover:text-red-600 text-sm px-2">מחיקה</button>
                 </div>
                </div>
 
@@ -983,9 +1060,12 @@ export default function OrdersAdmin() {
                     )}
                   </div>
                 )}
+               </div>
+               )}
               </div>
             );
           })}
+              </div>
               </div>
             </section>
           ))}
