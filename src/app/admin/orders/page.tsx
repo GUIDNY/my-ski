@@ -593,33 +593,64 @@ export default function OrdersAdmin() {
     const total = Math.round(paid.reduce((t, o) => t + incomeOf(o), 0));
     const names = Array.from(new Set(live.map(o => o.customer_name).filter(Boolean)));
     const d = daysTo(f.checkin);
+    const toggle = () => setOpenB(p => ({ ...p, [key]: !p[key] }));
+    const isOpen = !!openB[key];
+    const allOk = approved === live.length;
+    const need = noPhone(f) ? { text: "חסר טלפון בקבוצה", tone: "red" as const } : !allOk ? { text: "תשלומים לאישור", tone: "amber" as const } : null;
+    const needEl = need
+      ? <span className={`inline-flex items-center gap-1.5 text-[13px] font-medium ${TONE[need.tone]}`}><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[need.tone]}`} />{need.text}</span>
+      : <span className="text-[13px] text-slate-300">—</span>;
+    const stEl = <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-700"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${allOk ? "bg-emerald-500" : "bg-amber-500"}`} />{allOk ? "כולם אושרו" : `אושרו ${approved}/${live.length}`}</span>;
+    const apt = `${(f.apartment_name || "").replace(/ · החלק של אדם אחד/, "")}${f.extra_apartment_name ? ` + ${f.extra_apartment_name}` : ""}`;
+    const sub = `קבוצה · ${paid.length} תשלומים${f.guests ? ` מתוך ${f.guests}` : ""}${groupNo.get(key) ? ` · ${groupNo.get(key)!.toUpperCase()}` : ""}`;
     return (
-      <div key={`h-${key}`} className="bg-violet-50/50 px-4 py-4">
-        <div className="flex flex-col md:flex-row md:items-center gap-3">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-1">
-              <span className="font-black text-gray-900">👥 הזמנה קבוצתית · {names.join(", ") || "לקוח/ה"}</span>
-              {groupNo.get(key) && <span className="text-xs font-mono font-bold bg-white border border-violet-200 text-violet-800 px-2 py-0.5 rounded">מספר הזמנה: {groupNo.get(key)!.toUpperCase()}</span>}
-              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-violet-100 text-violet-800">{paid.length} תשלומים{f.guests ? ` מתוך ${f.guests} אנשים` : ""}</span>
-              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${approved === live.length ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{approved === live.length ? "✓ כולם אושרו" : `אושרו ${approved}/${live.length}`}</span>
-              {d != null && d >= 0 && <span className="text-xs font-bold bg-gray-900 text-white px-2.5 py-1 rounded-full">{d === 0 ? "מגיעים היום" : d === 1 ? "מגיעים מחר" : `בעוד ${d} ימים`}</span>}
-              {noPhone(f) && <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700">חסר טלפון בקבוצה</span>}
+      <div key={`h-${key}`} className="border-r-4 border-r-violet-300">
+        <div role="button" tabIndex={0} aria-expanded={isOpen} onClick={toggle}
+          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}
+          className={`cursor-pointer px-4 py-3 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50 ${isOpen ? "bg-slate-50" : ""}`}>
+          <div className={`hidden lg:grid ${ROW_GRID} items-center gap-3`}>
+            <span className={`text-[10px] text-slate-400 transition-transform ${isOpen ? "-rotate-90" : ""}`}>◀</span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900">{names.join(", ") || "לקוח/ה"}</p>
+              <p className="truncate text-[11px] font-medium text-violet-700">{sub}</p>
             </div>
-            <p className="text-sm text-gray-600">{(f.apartment_name || "").replace(/ · החלק של אדם אחד/, "")}{f.extra_apartment_name ? ` + ${f.extra_apartment_name}` : ""} · {fmt(f.checkin)}–{fmt(f.checkout)} · {f.guests} אורחים · {f.nights} לילות</p>
-            <p className="text-xs text-gray-500 mt-0.5"><b className="text-sm text-gray-800">€{total.toLocaleString()}</b> שולם עד עכשיו{f.customer_phone ? ` · ${f.customer_phone}` : ""}</p>
+            <div className="min-w-0">
+              <p className="truncate text-sm text-slate-800">{fmt(f.checkin)} – {fmt(f.checkout)}</p>
+              <p className={`text-xs ${d != null && d >= 0 && d <= 3 ? "font-semibold text-slate-900" : "text-slate-400"}`}>{daysLabel(d) || `${f.nights} לילות`}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm text-slate-800">{apt}</p>
+              <p className="text-xs text-slate-400">{f.guests} אורחים · {f.nights} לילות</p>
+            </div>
+            <p className="text-sm font-semibold tabular-nums text-slate-900">€{total.toLocaleString()}</p>
+            <div>{stEl}</div>
+            <div className="min-w-0">{needEl}</div>
           </div>
-          <div className="flex flex-wrap gap-2 md:flex-shrink-0">
-            {approved < live.length && (
+          <div className="lg:hidden">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="min-w-0 truncate text-sm font-semibold text-slate-900">{names.join(", ") || "לקוח/ה"}</p>
+              <p className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">€{total.toLocaleString()}</p>
+            </div>
+            <p className="mt-0.5 truncate text-[13px] text-slate-600">{fmt(f.checkin)} – {fmt(f.checkout)} · {apt}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-[11px] font-medium text-violet-700">{sub}</span>
+              {stEl}
+              {need && needEl}
+            </div>
+          </div>
+        </div>
+        {isOpen && (
+          <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 bg-slate-50/60 px-4 py-2.5 text-[13px] text-slate-600">
+            <span>€{total.toLocaleString()} שולם עד עכשיו{f.customer_phone ? <> · <span dir="ltr">{f.customer_phone}</span></> : ""}</span>
+            <span className="flex-1" />
+            {!allOk && (
               <button onClick={() => approveMany(live)} disabled={!!busy}
-                className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-sm px-4 py-2 rounded-xl transition">
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60">
                 {busy && live.some(o => o.id === busy) ? "מעבד…" : "אשר את כל התשלומים"}
               </button>
             )}
-            <button onClick={() => setOpenB(p => ({ ...p, [key]: !p[key] }))} className="border border-violet-200 text-violet-700 hover:bg-violet-100 font-bold text-sm px-3 py-2 rounded-xl transition">
-              {openB[key] ? "הסתר תשלומים ▲" : `הצג ${list.length} תשלומים ▼`}
-            </button>
           </div>
-        </div>
+        )}
       </div>
     );
   };
