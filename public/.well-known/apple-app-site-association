@@ -5,6 +5,7 @@
         "appIDs": ["ZX5VG4RDTL.com.skishare.app"],
         "components": [
           { "/": "/q/*", "comment": "quote links" },
+          { "/": "/p/*", "comment": "offer links" },
           { "/": "/split/*", "comment": "split-payment links" },
           { "/": "/my", "comment": "personal area" }
         ]
