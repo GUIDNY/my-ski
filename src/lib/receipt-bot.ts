@@ -1,6 +1,7 @@
 import { createServerClient } from "@/lib/supabase-server";
 import { issueReceipt, saveDraftInMorning, PAY_METHODS, type ReceiptDraft } from "@/lib/morning";
 import { receiptDraftFromOrder } from "@/lib/receipt-build";
+import { expenseBot, expenseList, type ExpenseState } from "@/lib/expense-bot";
 
 /*
  * Receipts from Idan's Telegram bot (n8n "חופשת סקי - טלגרם בוט הצעת מחיר").
@@ -10,6 +11,7 @@ import { receiptDraftFromOrder } from "@/lib/receipt-build";
  * is still read (Gemini) at any point, and only what is missing is asked.
  * It ends with a draft in morning, or a real receipt.
  * Keyboards have 2, 4 or 6 buttons only: n8n sends fixed layouts.
+ * The same step also records business expenses ("הוצאה"): see expense-bot.ts.
  *
  * The server keeps nothing between messages: n8n sends the `state` back each
  * time. A real receipt is issued only on the "rc:i" button, and only while the
@@ -21,7 +23,8 @@ export type BotState = {
   orderId?: string; orderLabel?: string; noOrder?: boolean;
   candidates?: { id: string; label: string; customers?: string }[];
   step?: "ready";
-  kind?: "site" | "reg";
+  kind?: "site" | "reg" | "exp";
+  ex?: ExpenseState;
   desc?: string;
   ask?: "name" | "desc";
 };
@@ -102,9 +105,9 @@ async function findOrders(name: string): Promise<OrderRow[]> {
   return rows.sort((a, b) => score(b) - score(a)).filter((o, _, all) => score(o) === score(all[0])).slice(0, 5);
 }
 
-const CANCEL: BotOut = { text: "בוטל. לא נוצרה קבלה.", state: null };
+const CANCEL: BotOut = { text: "בוטל. לא נשמר כלום.", state: null };
 const X = { t: "✖️ ביטול", c: "rc:x" };
-const KIND = [{ t: "🌐 הזמנה מהאתר", c: "rc:k:s" }, { t: "✍️ רגיל", c: "rc:k:r" }];
+const KIND = [{ t: "🌐 קבלה להזמנה מהאתר", c: "rc:k:s" }, { t: "✍️ קבלה רגילה", c: "rc:k:r" }, { t: "💸 הוצאה", c: "rc:k:e" }, X];
 const WHAT: Record<string, { t: string; desc: string }> = {
   transfer: { t: "🚐 הסעה", desc: "הסעה לוואל טורנס" },
   full: { t: "🏔 הזמנה מלאה", desc: "חופשת סקי בוואל טורנס" },
@@ -145,7 +148,14 @@ export async function receiptBot(input: BotIn): Promise<BotOut> {
   }
   // ── "קבלה" alone, or the menu button: start with the two kinds ──
   const bare = /^(קבלה|קבלות|receipt)[\s:,.]*$/i.test(String(input.text || "").trim());
-  if (btn === "rc:start" || (bare && !input.image)) return { text: "🧾 <b>קבלה חדשה</b>\nעל מה הקבלה?", buttons: KIND, state: {} };
+  if (btn === "rc:start" || (bare && !input.image)) return { text: "🧾 <b>קבלות והוצאות</b>\nמה עושים?", buttons: KIND, state: {} };
+
+  // ── expenses: "הוצאות" lists them, "הוצאה" (or the button) records one ──
+  const first = String(input.text || "").trim();
+  if (/^הוצאות[\s:,.]*$/.test(first) && !input.image) return expenseList();
+  const newExpense = btn === "rc:k:e" || /^(הוצאה|הוצאות|expense)(\s|$|[:,.])/i.test(first);
+  if (newExpense) return expenseBot(input, {});
+  if (btn.startsWith("rc:e:") || (s.kind === "exp" && !/^rc:(k|t|m|o|n|d|i)/.test(btn))) return expenseBot(input, s);
 
   // ── the two final buttons ──
   if (btn === "rc:d" || btn === "rc:i") {
