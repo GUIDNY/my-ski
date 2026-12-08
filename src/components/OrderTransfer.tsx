@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
+import { coolRunningsUrl } from "@/lib/coolrunnings";
 import { awaitsWinteride, droppedByWinteride, hasOut, hasRet, missingForBooking, missingForQuote, type RideOption, type TransferDraft, type TransferLeg } from "@/lib/order-transfer";
 
 /*
@@ -240,6 +241,12 @@ export default function OrderTransfer({ order, onClose, onSaved }: {
                   {busy === "quote" ? "מביא מחירים…" : options || d.option ? "לרענן מחירים" : "להביא מחירים מ-Winteride"}
                 </button>
                 {missQuote.length > 0 && <p className="text-xs text-amber-700">כדי לקבל מחיר חסר: {missQuote.join(", ")}</p>}
+                {coolRunningsUrl(d) && (
+                  <a href={coolRunningsUrl(d)} target="_blank" rel="noopener noreferrer"
+                    className="block w-full rounded-2xl border border-gray-200 text-center text-sm font-bold text-gray-700 py-2.5 hover:bg-gray-50">
+                    להשוות מחיר ב-Cool Runnings ↗
+                  </a>
+                )}
               </>
             ) : null}
 
