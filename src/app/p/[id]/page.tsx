@@ -23,6 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const og = `https://skisharebook.com/api/og/p/${id}`;
   return {
     ...base, title, description,
+    // the App Store banner's OPEN button lands on this quote, not on the app's home screen
+    itunes: { appId: "6782095727", appArgument: `https://skisharebook.com/p/${id}` },
     openGraph: { title, description, images: [{ url: og, width: 1200, height: 630, type: "image/jpeg" }], type: "website", siteName: "SkiShare", locale: "he_IL" },
     twitter: { card: "summary_large_image", title, description, images: [og] },
   };
