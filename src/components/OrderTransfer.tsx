@@ -66,6 +66,7 @@ export default function OrderTransfer({ order, onClose, onSaved }: {
   const [options, setOptions] = useState<RideOption[] | null>(null);
   const [busy, setBusy] = useState<"" | "quote" | "save" | "book" | "fix">("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [copied, setCopied] = useState("");
   const url = `/api/orders/${order.id}/transfer`;
 
   const call = async (method: string, body?: unknown) => {
@@ -242,10 +243,23 @@ export default function OrderTransfer({ order, onClose, onSaved }: {
                 </button>
                 {missQuote.length > 0 && <p className="text-xs text-amber-700">כדי לקבל מחיר חסר: {missQuote.join(", ")}</p>}
                 {coolRunningsUrl(d) && (
-                  <a href={coolRunningsUrl(d)} target="_blank" rel="noopener noreferrer"
-                    className="block w-full rounded-2xl border border-gray-200 text-center text-sm font-bold text-gray-700 py-2.5 hover:bg-gray-50">
-                    להשוות מחיר ב-Cool Runnings ↗
-                  </a>
+                  <div className="rounded-2xl border border-gray-200 p-3 space-y-2">
+                    <a href={coolRunningsUrl(d)} target="_blank" rel="noopener noreferrer"
+                      className="block w-full rounded-xl bg-gray-900 text-white text-center text-sm font-bold py-2.5 hover:bg-gray-800">
+                      לפתוח הזמנה ב-Cool Runnings ↗
+                    </a>
+                    <p className="text-xs text-gray-500">שם רואים את המחיר, לוחצים Select בכל כיוון וממלאים את הטופס. לחיצה על פרט כאן מעתיקה אותו:</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {([["שם", d.name], ["טלפון", d.phone], ["מייל", d.email], ["כתובת", d.address], ["טיסה הלוך", hasOut(d) ? d.out.no : ""], ["טיסה חזור", hasRet(d) ? d.ret.no : ""]] as [string, string][])
+                        .filter(([, v]) => v).map(([k, v]) => (
+                          <button key={k} type="button" onClick={() => { navigator.clipboard?.writeText(v).then(() => { setCopied(k); setTimeout(() => setCopied(""), 1500); }).catch(() => {}); }}
+                            className="max-w-full truncate rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs text-gray-700 hover:bg-gray-100">
+                            {copied === k ? "הועתק ✓" : <><b>{k}:</b> <span dir="auto">{v}</span></>}
+                          </button>
+                        ))}
+                    </div>
+                    <p className="text-xs text-gray-500">{d.pax} נוסעים · {d.luggage} מזוודות · {d.ski} תיקי סקי. ההזמנה והתשלום נעשים באתר שלהם, לא מכאן.</p>
+                  </div>
                 )}
               </>
             ) : null}
