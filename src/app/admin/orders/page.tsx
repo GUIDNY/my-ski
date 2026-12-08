@@ -30,6 +30,7 @@ const EMPTY_NEW_ORDER = {
   fl_airline: "", fl_pnr: "", fl_url: "", fl_out_date: "", fl_out_time: "", fl_out_no: "", fl_ret_date: "", fl_ret_time: "", fl_ret_no: "",
   fl_out_arr: "", fl_out_airport: "", fl_ret_airport: "",
   note: "", // internal (ops.x_note): the customer never sees it
+  phones: "", // more phones of the group (ops.x_phones), one per line: they get the automatic WhatsApps too
   lang: "" as "" | "he" | "en" | "fr", // "" = guessed (lib/order-lang.ts)
 };
 
@@ -153,6 +154,7 @@ export default function OrdersAdmin() {
       ski_pass: !!o.ski_pass, transfer: !!o.transfer, equipment: !!o.equipment, transfer_details: o.transfer_details || "",
       lang: (["he", "en", "fr"].includes(String(o.ops?.x_lang)) ? String(o.ops?.x_lang) : "") as "" | "he" | "en" | "fr",
       note: typeof o.ops?.x_note === "string" ? o.ops.x_note : "",
+      phones: Array.isArray(o.ops?.x_phones) ? (o.ops!.x_phones as string[]).join("\n") : "",
       pass3v: !!(o.ops && o.ops.x_pass3v), flight: !!o.flight, own_flight: !o.flight && !!cleanFlight(o.ops && o.ops.x_flight), flight_details: o.flight_details || "", flight_price: Number(o.flight_price) || 0,
       ...(() => { const st = (o.ops && typeof o.ops.x_stay === "object" && o.ops.x_stay ? o.ops.x_stay : {}) as Record<string, string>;
         return { stay_address: st.address || "", stay_ref: st.ref || "", stay_notes: st.notes || "" }; })(),
@@ -230,6 +232,7 @@ export default function OrdersAdmin() {
       // the ski pass area is kept in ops (x_ keys are not checklist items): the personal area shows it
       ops: { ...((editingOrder && editingOrder.ops) || {}), x_pass3v: newOrder.ski_pass && newOrder.pass3v,
         x_note: newOrder.note.trim() || null,
+        x_phones: newOrder.phones.split(/[\n,;]+/).map(p => p.trim()).filter(p => /\d{7,}/.test(p.replace(/\D/g, ""))).slice(0, 12),
         x_lang: newOrder.lang || null, // the customer's language (null = guessed)
         // arrival details for the guest: shown in the personal area after the online check-in
         x_stay: { address: newOrder.stay_address.trim(), ref: newOrder.stay_ref.trim(), notes: newOrder.stay_notes.trim() },
@@ -860,6 +863,11 @@ export default function OrdersAdmin() {
                 <input placeholder="אימייל" dir="ltr" value={newOrder.customer_email} onChange={e => setNewOrder(v => ({ ...v, customer_email: e.target.value }))}
                   className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-right focus:outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
+              <div>
+                <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1.5">עוד טלפונים בקבוצה (אחד בכל שורה): גם הם מקבלים את הודעות הוואטסאפ האוטומטיות</label>
+                <textarea rows={2} dir="ltr" placeholder={"0501234567\n+33612345678"} value={newOrder.phones} onChange={e => setNewOrder(v => ({ ...v, phones: e.target.value }))}
+                  className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-right focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
               {/* the customer's language: emails and the personal area (/my, /en/my, /fr/my) */}
               <div>
                 <label className="text-xs font-bold text-gray-400 uppercase tracking-wider block mb-1.5">שפת הלקוח (מיילים ואזור אישי)</label>
@@ -973,7 +981,7 @@ export default function OrdersAdmin() {
                     <p className={`text-xs ${dTo != null && dTo >= 0 && dTo <= 3 ? "font-semibold text-slate-900" : "text-slate-400"}`}>{daysLabel(dTo) || `${o.nights} לילות`}</p>
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-slate-800">{o.apartment_name}</p>
+                    <p className="truncate text-sm text-slate-800">{o.apartment_name}{o.extra_apartment_name ? ` + ${o.extra_apartment_name}` : ""}</p>
                     <p className="text-xs text-slate-400">{o.guests} אורחים · {o.nights} לילות</p>
                   </div>
                   <p className="text-sm font-semibold tabular-nums text-slate-900">{eur0(incomeOf(o))}</p>
@@ -1025,13 +1033,16 @@ export default function OrdersAdmin() {
                            : <span className={`font-semibold ${noPhone(o) ? "text-red-700" : "text-slate-500"}`}>{noPhone(o) ? "חסר טלפון" : "אין כאן, יש לחבר אחר בקבוצה"}</span>}
                            {!o.customer_phone && <button onClick={() => startEdit(o)} className="mr-2 text-[13px] font-medium text-blue-700 hover:underline">להוסיף</button>}
                          </dd></div>
+                       {Array.isArray(o.ops?.x_phones) && (o.ops!.x_phones as string[]).length > 0 && (
+                         <div className="flex gap-2"><dt className={K}>עוד טלפונים</dt><dd className="min-w-0 text-slate-700" dir="ltr">{(o.ops!.x_phones as string[]).join(" · ")}</dd></div>
+                       )}
                        <div className="flex gap-2"><dt className={K}>מייל</dt><dd className="min-w-0 break-all text-slate-700">{o.customer_email || <span className="text-slate-400">אין</span>}</dd></div>
                      </dl>
                      <OrderSeller code={o.code} paid={o.status === "approved" || o.status === "hold"} />
                    </section>
                    <section className={CARD}>
                      <p className={L}>שהייה</p>
-                     <p className="mt-1.5 text-sm font-semibold leading-snug text-slate-900">{o.apartment_name}</p>
+                     <p className="mt-1.5 text-sm font-semibold leading-snug text-slate-900">{o.apartment_name}{o.extra_apartment_name ? ` + ${o.extra_apartment_name}` : ""}</p>
                      <p className="mt-0.5 text-[13px] text-slate-600">{fmt(o.checkin)} – {fmt(o.checkout)} · {o.nights} לילות · {o.guests} אורחים{daysLabel(dTo) ? ` · ${daysLabel(dTo)}` : ""}</p>
                      <dl className="mt-2 space-y-1.5 text-[13px]">
                        {extras.map(([k, v, warn]) => (

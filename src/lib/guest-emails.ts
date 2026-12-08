@@ -46,8 +46,9 @@ export const mailTo = (o: MailOrder) => {
  * The phone for an automatic WhatsApp: an Israeli mobile, or a number with its country code.
  * Anything else isn't guessed (a French 06… must not become a stranger's Israeli number).
  */
-export const waTo = (o: MailOrder) => {
-  const raw = String(o.customer_phone || "").trim();
+export const waTo = (o: MailOrder) => waNumber(o.customer_phone);
+export function waNumber(phone: unknown): string {
+  const raw = String(phone || "").trim();
   let d = raw.replace(/\D/g, "");
   const intl = raw.startsWith("+") || d.startsWith("00") || d.startsWith("972");
   if (d.startsWith("00")) d = d.slice(2);
@@ -55,6 +56,11 @@ export const waTo = (o: MailOrder) => {
   if (d.startsWith("9720")) d = `972${d.slice(4)}`;
   if (d.startsWith("972")) return /^9725\d{8}$/.test(d) ? d : "";
   return /^[1-9]\d{9,14}$/.test(d) ? d : "";
+}
+/** every phone that gets the automatic WhatsApps: the order's phone, then the group's extra phones (ops.x_phones) */
+export const waAll = (o: MailOrder): string[] => {
+  const extra = opsOf(o).x_phones;
+  return [...new Set([waTo(o), ...(Array.isArray(extra) ? extra.map(waNumber) : [])].filter(Boolean))];
 };
 const flightOf = (o: MailOrder) => {
   const f = cleanFlight(opsOf(o).x_flight);
@@ -63,15 +69,16 @@ const flightOf = (o: MailOrder) => {
 
 /** every automatic message of an order, also the ones that can't go out yet */
 export function plannedMails(o: MailOrder, apts: Map<string, AptInfo>, entries: Map<string, Entry>): PlannedMail[] {
-  const phone = waTo(o);
+  const phones = waAll(o);
   return planned(o, apts, entries).flatMap(m => {
-    const wa: PlannedMail = { ...m, channel: "wa", to: phone };
+    const wa: PlannedMail = { ...m, channel: "wa", to: "" };
     delete wa.oldSent; // the old reminder was only an email
     if (!wa.problem && m.kind !== "stay" && m.noTime) wa.problem = "no_time"; // the template says that check-in is open
     if (!wa.problem && m.kind === "stay" && !buildWa("stay", o, apts, entries)) wa.problem = "too_long";
     return [
       { ...m, problem: m.to ? m.problem : "no_email" as const },
-      { ...wa, problem: phone ? wa.problem : "no_phone" as const },
+      // one WhatsApp per phone (a group of 6 can all get it); none = one line that says the phone is missing
+      ...(phones.length ? phones.map(to => ({ ...wa, to })) : [{ ...wa, problem: "no_phone" as const }]),
     ];
   });
 }
