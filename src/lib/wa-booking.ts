@@ -19,9 +19,9 @@ export function waBookingText(o: O): string {
   const hasFlight = !!fl || !!o.flight;
   const parts = [
     `אהלן${first ? ` ${first}` : ""} 😊`,
-    `מצורף קישור לצפייה בפרטי ההזמנה שלך:\nhttps://skisharebook.com/my`,
+    `מצורף קישור לצפייה בפרטי ההזמנה שלך:\nhttps://skisharebook.com/my${o.code ? `?code=${encodeURIComponent(o.code)}` : ""}`,
     `קוד ההזמנה: ${o.code || ""}`,
-    `יש להזין את הקוד בקישור כדי לצפות בכל פרטי החופשה.`,
+    `הקישור פותח את פרטי החופשה. אם תתבקש/י, יש להזין את הקוד.`,
     ...(hasFlight ? [`הטיסה שלך היא${a ? ` עם חברת ${a}` : ""}. שימ/י לב לבצע צ'ק אין החל מ-24 שעות לפני מועד ההמראה. מספר הזמנת הטיסה והקישור לביצוע הצ'ק אין נמצאים בתוך פרטי ההזמנה.`] : []),
     `לכל שאלה אנחנו זמינים בשמחה!`,
     `שתהיה חופשת סקי מטורפת! 🏂❄️\nצוות SkiShare`,
@@ -29,7 +29,8 @@ export function waBookingText(o: O): string {
   return parts.join("\n\n");
 }
 
+/** With a phone: straight to that chat. Without one: WhatsApp opens with the text ready and Idan picks the contact. */
 export const waBookingLink = (o: O & { customer_phone?: string | null }) => {
   const p = waPhone(o.customer_phone);
-  return p ? `https://wa.me/${p}?text=${encodeURIComponent(waBookingText(o))}` : "";
+  return o.code ? `https://wa.me/${p}?text=${encodeURIComponent(waBookingText(o))}` : "";
 };

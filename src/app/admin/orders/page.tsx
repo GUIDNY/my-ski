@@ -8,7 +8,7 @@ import type { Order, Apartment } from "@/types";
 import { authFetch } from "@/lib/auth-fetch";
 import { AIRLINES, cleanFlight, airlineByFlightNo, BLOCK_MIN } from "@/lib/flight-checkin";
 import { PAY_METHODS } from "@/lib/morning";
-import { waBookingLink } from "@/lib/wa-booking";
+import { waBookingLink, waPhone } from "@/lib/wa-booking";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   awaiting:  { label: "🔥 ליד חם — הגיע לתשלום, לא שילם", cls: "bg-orange-100 text-orange-700" },
@@ -1090,9 +1090,10 @@ export default function OrdersAdmin() {
                     }} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">מייל ציוד</button>
                   )}
                   <EmailCustomer to={o.customer_email || ""} name={o.customer_name || ""} phone={o.customer_phone || ""} />
-                  {waBookingLink(o) && (
-                    <a href={waBookingLink(o)} target="_blank" rel="noreferrer" title="פותח וואטסאפ עם פרטי ההזמנה מוכנים — השליחה ידנית"
-                      className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">שלח בוואטסאפ</a>
+                  {o.status === "approved" && waBookingLink(o) && (
+                    <a href={waBookingLink(o)} target="_blank" rel="noreferrer"
+                      title={waPhone(o.customer_phone) ? "פותח וואטסאפ עם הקוד והקישור לאזור האישי. השליחה ידנית" : "אין טלפון בהזמנה: וואטסאפ ייפתח עם ההודעה מוכנה, ותבחר למי לשלוח"}
+                      className="border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-bold text-sm px-3 py-2 rounded-lg transition">💬 קוד ואזור אישי בוואטסאפ</a>
                   )}
                   <button onClick={() => startEdit(o)} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">עריכה</button>
                    <span className="flex-1" />
