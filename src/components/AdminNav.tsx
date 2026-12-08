@@ -40,6 +40,7 @@ const main: L[] = [
   { href: "/admin", label: "דשבורד", icon: <IconGrid size={18} /> },
   { href: "/admin/seasonal-properties", label: "דירות עונתיות", icon: <IconKey size={18} /> },
   { href: "/admin/chats", label: "לידים והודעות", icon: <IconChat size={18} /> },
+  { href: "/admin/shifts", label: "משמרות", icon: <IconCalendar size={18} /> },
 ];
 
 // everything else, under "עוד" (closed by default, remembers its state)
