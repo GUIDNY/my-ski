@@ -5,8 +5,11 @@ import { receiptDraftFromOrder } from "@/lib/receipt-build";
 /*
  * Receipts from Idan's Telegram bot (n8n "חופשת סקי - טלגרם בוט הצעת מחיר").
  * He writes "קבלה", then a name, a sentence or a screenshot of the payment.
- * This reads it (Gemini), finds the order, asks only for what is missing, and
- * ends with two buttons: a draft in morning, or a real receipt.
+ * "קבלה" alone opens a guided flow with buttons: site order or regular, what
+ * it is for, the name, the amount, how it was paid. A sentence or a screenshot
+ * is still read (Gemini) at any point, and only what is missing is asked.
+ * It ends with a draft in morning, or a real receipt.
+ * Keyboards have 2, 4 or 6 buttons only: n8n sends fixed layouts.
  *
  * The server keeps nothing between messages: n8n sends the `state` back each
  * time. A real receipt is issued only on the "rc:i" button, and only while the
@@ -18,6 +21,9 @@ export type BotState = {
   orderId?: string; orderLabel?: string; noOrder?: boolean;
   candidates?: { id: string; label: string; customers?: string }[];
   step?: "ready";
+  kind?: "site" | "reg";
+  desc?: string;
+  ask?: "name" | "desc";
 };
 export type BotIn = { text?: string; button?: string; image?: { base64: string; mime: string }; state?: BotState | null };
 export type BotOut = { text: string; buttons?: { t: string; c: string }[]; state: BotState | null };
@@ -97,6 +103,28 @@ async function findOrders(name: string): Promise<OrderRow[]> {
 }
 
 const CANCEL: BotOut = { text: "בוטל. לא נוצרה קבלה.", state: null };
+const X = { t: "✖️ ביטול", c: "rc:x" };
+const KIND = [{ t: "🌐 הזמנה מהאתר", c: "rc:k:s" }, { t: "✍️ רגיל", c: "rc:k:r" }];
+const WHAT: Record<string, { t: string; desc: string }> = {
+  transfer: { t: "🚐 הסעה", desc: "הסעה לוואל טורנס" },
+  full: { t: "🏔 הזמנה מלאה", desc: "חופשת סקי בוואל טורנס" },
+  gear: { t: "🎿 ציוד", desc: "השכרת ציוד סקי" },
+  extra: { t: "➕ תוספת", desc: "תוספת להזמנה" },
+};
+const WHAT_KB = [...Object.entries(WHAT).map(([k, v]) => ({ t: v.t, c: `rc:t:${k}` })), { t: "✍️ אחר", c: "rc:t:other" }, X];
+const METHOD_KB = [
+  { t: "📱 ביט", c: "rc:m:bit" }, { t: "🏦 העברה", c: "rc:m:transfer" },
+  { t: "💵 מזומן", c: "rc:m:cash" }, { t: "💳 אשראי", c: "rc:m:card" },
+  { t: "🔗 לינק תשלום", c: "rc:m:card_link" }, { t: "🧾 צ'ק", c: "rc:m:cheque" },
+];
+
+/** The newest site orders, for the "🇮🇱" menu button and for picking one with a tap. */
+async function latestOrders(n: number): Promise<OrderRow[]> {
+  const db = createServerClient();
+  const { data } = await db.from("orders").select("*").in("status", ["approved", "hold"]).order("created_at", { ascending: false }).limit(n);
+  return (data || []) as OrderRow[];
+}
+const shortLabel = (o: OrderRow) => `${String(o.customer_name || "לקוח/ה").split(",")[0].trim().slice(0, 16)} · ${dm(o.checkin)}`;
 
 export async function receiptBot(input: BotIn): Promise<BotOut> {
   const s: BotState = { ...(input.state || {}) };
@@ -104,6 +132,20 @@ export async function receiptBot(input: BotIn): Promise<BotOut> {
   const db = createServerClient();
 
   if (btn === "rc:x" || /^(ביטול|בטל|cancel)$/i.test(String(input.text || "").trim())) return CANCEL;
+
+  // ── menu button: the newest orders from the site (changes nothing) ──
+  if (btn === "rc:il") {
+    const rows = await latestOrders(8);
+    return {
+      text: rows.length
+        ? `🇮🇱 <b>הזמנות אחרונות מהאתר</b>\n${rows.map(o => `• ${esc(orderLabel(o))}${o.status === "hold" ? " · ממתינה" : ""}`).join("\n")}`
+        : "אין עדיין הזמנות מהאתר.",
+      state: input.state || null,
+    };
+  }
+  // ── "קבלה" alone, or the menu button: start with the two kinds ──
+  const bare = /^(קבלה|קבלות|receipt)[\s:,.]*$/i.test(String(input.text || "").trim());
+  if (btn === "rc:start" || (bare && !input.image)) return { text: "🧾 <b>קבלה חדשה</b>\nעל מה הקבלה?", buttons: KIND, state: {} };
 
   // ── the two final buttons ──
   if (btn === "rc:d" || btn === "rc:i") {
@@ -113,7 +155,7 @@ export async function receiptBot(input: BotIn): Promise<BotOut> {
     const over = { clientName: s.name, amount: s.amount, currency: s.currency, payMethod: s.method };
     const draft: ReceiptDraft = order
       ? receiptDraftFromOrder(order, over)
-      : { clientName: s.name, amount: Number(s.amount), currency: s.currency, payMethod: s.method, description: "חופשת סקי בוואל טורנס", remarks: "skisharebook.com" };
+      : { clientName: s.name, amount: Number(s.amount), currency: s.currency, payMethod: s.method, description: s.desc || "חופשת סקי בוואל טורנס", remarks: "skisharebook.com" };
     try {
       if (btn === "rc:d") {
         const { url } = await saveDraftInMorning(draft);
@@ -138,7 +180,24 @@ export async function receiptBot(input: BotIn): Promise<BotOut> {
 
   // ── a new message: read it and fill what it gives ──
   s.step = undefined;
+  const txt = String(input.text || "").trim();
+  const plain = !!txt && !input.image && !/\d/.test(txt) && txt.split(/\s+/).length <= 5;
+  let mt: RegExpExecArray | null;
   if (btn === "rc:n") { s.noOrder = true; s.candidates = undefined; }
+  else if (btn === "rc:k:s") { s.kind = "site"; s.noOrder = false; }
+  else if (btn === "rc:k:r") { s.kind = "reg"; s.noOrder = true; s.candidates = undefined; }
+  else if ((mt = /^rc:t:(\w+)$/.exec(btn))) {
+    if (WHAT[mt[1]]) { s.desc = WHAT[mt[1]].desc; s.ask = undefined; } else { s.desc = undefined; s.ask = "desc"; }
+  }
+  else if ((mt = /^rc:m:(\w+)$/.exec(btn))) { if (PAY_METHODS.some(m => m.key === mt![1])) s.method = mt[1]; }
+  else if ((mt = /^rc:o:(\d)$/.exec(btn))) {
+    const c = s.candidates?.[Number(mt[1])];
+    if (c) { s.orderId = c.id; s.orderLabel = c.label; s.name = String(c.customers || "").split(",")[0].trim() || s.name; s.candidates = undefined; s.noOrder = false; }
+  }
+  else if (btn === "rc:o:x") { s.candidates = undefined; s.ask = "name"; }
+  // a short answer to "what is it for" / "which name" is taken as it is, no guessing
+  else if (s.ask === "desc" && txt && !input.image) { s.desc = txt.slice(0, 120); s.ask = undefined; }
+  else if (s.ask === "name" && plain) { s.name = txt.replace(/^על שם\s+/, "").slice(0, 80); s.ask = undefined; s.candidates = undefined; }
   else if (input.text || input.image) {
     const got = await read(input, s);
     if (got.name) { if (got.name !== s.name && !s.orderId) s.candidates = undefined; s.name = got.name; }
@@ -155,7 +214,20 @@ export async function receiptBot(input: BotIn): Promise<BotOut> {
   }
 
   // ── ask for what is still missing, one thing at a time ──
-  if (!s.name) return { text: "על שם מי הקבלה? אפשר לכתוב שם, משפט, או לשלוח צילום מסך של התשלום.", state: s };
+  if (s.kind === "reg" && !s.desc) {
+    if (s.ask === "desc") return { text: "מה לכתוב בקבלה? כתוב במילים שלך, למשל: <b>סקי פס ליומיים</b>.", state: s };
+    return { text: "✍️ <b>קבלה רגילה</b>\nעל מה?", buttons: WHAT_KB, state: s };
+  }
+  // a site order: the four newest as buttons, or another name
+  if (s.kind === "site" && !s.name && !s.orderId && !s.candidates && s.ask !== "name") {
+    const rows = await latestOrders(4);
+    if (rows.length === 4) {
+      s.candidates = rows.map(o => ({ id: o.id, label: orderLabel(o), customers: String(o.customer_name || "").slice(0, 200) }));
+      return { text: "🌐 <b>הזמנה מהאתר</b>\nלאיזו הזמנה? אלה 4 האחרונות. להזמנה אחרת לחץ \"שם אחר\".", buttons: [...rows.map((o, i) => ({ t: shortLabel(o), c: `rc:o:${i}` })), { t: "🔎 שם אחר", c: "rc:o:x" }, X], state: s };
+    }
+  }
+  if (!s.name) { s.ask = "name"; return { text: s.kind === "site" ? "על שם מי ההזמנה? כתוב שם או קוד הזמנה." : "מה השם המלא של מי ששילם?\nאפשר גם לשלוח צילום מסך של התשלום.", state: s }; }
+  s.ask = undefined;
   if (!s.orderId && !s.noOrder) {
     if (!s.candidates) {
       const found = await findOrders(s.name);
@@ -167,16 +239,16 @@ export async function receiptBot(input: BotIn): Promise<BotOut> {
   }
   if (!(Number(s.amount) > 0)) return { text: `${s.orderLabel ? `ההזמנה: ${esc(s.orderLabel)}\n` : ""}כמה הוא שילם? למשל: <b>1500 שקל</b> או <b>400 יורו</b>.`, state: s };
   if (!s.currency) return { text: `${Number(s.amount).toLocaleString("en-US")} בשקלים או ביורו?`, buttons: [{ t: "₪ שקלים", c: "rc:cur:ILS" }, { t: "€ יורו", c: "rc:cur:EUR" }], state: s };
-  if (!s.method) return { text: "איך הוא שילם? כתוב אחד: <b>ביט</b>, <b>העברה</b>, <b>מזומן</b>, <b>אשראי</b>, <b>לינק תשלום</b> או <b>צ'ק</b>.", state: s };
+  if (!s.method) return { text: "איך הוא שילם?", buttons: METHOD_KB, state: s };
 
   s.step = "ready";
   return {
-    text: `<b>קבלה, לבדוק לפני שמאשרים</b>\nעל שם: <b>${esc(s.name)}</b>\nסכום: <b>${money(s)}</b>\nאמצעי תשלום: ${esc(methodLabel(s.method))}\n${s.orderId ? `הזמנה: ${esc(s.orderLabel)}` : "בלי הזמנה"}\n\nטיוטה נשמרת במורנינג בלי מספר. "להפיק קבלה" יוצר מסמך רשמי עם מספר.\nלתיקון פשוט כתוב מה לשנות. לביטול כתוב ביטול.`,
+    text: `🧾 <b>לבדוק לפני שמאשרים</b>\n👤 <b>${esc(s.name)}</b>\n💶 <b>${money(s)}</b> · ${esc(methodLabel(s.method))}\n${s.orderId ? `📎 ${esc(s.orderLabel)}` : `📎 ${esc(s.desc || "בלי הזמנה")}`}\n\nטיוטה נשמרת במורנינג בלי מספר. "להפיק קבלה" יוצר מסמך רשמי עם מספר.\nלתיקון פשוט כתוב מה לשנות.`,
     buttons: FINAL, state: s,
   };
 }
 
-const FINAL = [{ t: "טיוטה", c: "rc:d" }, { t: "להפיק קבלה", c: "rc:i" }];
+const FINAL = [{ t: "📝 טיוטה", c: "rc:d" }, { t: "✅ להפיק קבלה", c: "rc:i" }, { t: "↩️ מהתחלה", c: "rc:start" }, { t: "✖️ ביטול", c: "rc:x" }];
 const NO_ORDER = [{ t: "בלי הזמנה", c: "rc:n" }, { t: "ביטול", c: "rc:x" }];
 
 /** Currency buttons arrive as "rc:cur:ILS" / "rc:cur:EUR". */
