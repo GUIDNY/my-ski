@@ -108,7 +108,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     try {
       return NextResponse.json({ options: rideOptions(await quoteTrip(winterideTrip(d)), d) });
     } catch (e) {
-      return fail(e instanceof Error ? e.message : "לא התקבל מחיר", 502);
+      const noAnswer = e instanceof WinterideError && e.status === null;
+      return fail(noAnswer ? "Winteride לא ענו בזמן. אפשר לנסות שוב בעוד רגע." : e instanceof Error ? e.message : "לא התקבל מחיר", 502);
     }
   }
 

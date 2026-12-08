@@ -239,7 +239,7 @@ export default function OrderTransfer({ order, onClose, onSaved }: {
               <>
                 <button type="button" onClick={quote} disabled={!!busy || missQuote.length > 0}
                   className="w-full rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 font-bold py-3 disabled:opacity-50">
-                  {busy === "quote" ? "מביא מחירים…" : options || d.option ? "לרענן מחירים" : "להביא מחירים מ-Winteride"}
+                  {busy === "quote" ? (hasOut(d) && hasRet(d) ? "מביא מחירים… (הלוך-חזור לוקח כחצי דקה)" : "מביא מחירים…") : options || d.option ? "לרענן מחירים" : "להביא מחירים מ-Winteride"}
                 </button>
                 {missQuote.length > 0 && <p className="text-xs text-amber-700">כדי לקבל מחיר חסר: {missQuote.join(", ")}</p>}
                 {coolRunningsUrl(d) && (
