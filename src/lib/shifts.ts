@@ -1,17 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /*
- * Manager shifts (who covers Airbnb and the business, Sunday to Thursday).
+ * Manager shifts (who covers Airbnb and the business, Sunday to Saturday).
  * Kept like the coupons list: the latest sync_log row with job='shifts'.
  * One save changes one week; the server merges it into the latest document,
  * so two people editing different weeks don't overwrite each other.
  */
 export const SHIFT_PEOPLE = ["גינדי", "עמית"] as const;
-export const SHIFT_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי"] as const;
+export const SHIFT_DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"] as const;
 export const SHIFT_STATUSES = ["", "on", "part", "off", "sick"] as const;
 export type ShiftStatus = (typeof SHIFT_STATUSES)[number];
 export type ShiftCell = { status: ShiftStatus; note: string };
-/** person -> 5 cells (Sunday..Thursday) */
+/** person -> 7 cells (Sunday..Saturday); weeks saved with 5 are padded on read */
 export type ShiftWeek = Record<string, ShiftCell[]>;
 /** Sunday date (YYYY-MM-DD) -> week */
 export type ShiftDoc = Record<string, ShiftWeek>;

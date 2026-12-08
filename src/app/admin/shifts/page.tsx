@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
 import { SHIFT_PEOPLE, SHIFT_DAYS, cleanWeek, type ShiftDoc, type ShiftWeek, type ShiftCell, type ShiftStatus } from "@/lib/shifts";
 
-/* משמרות מנהלים — מי זמין לאיירבינבי ולניהול העסק, ראשון עד חמישי, עם הערה לכל יום. */
+/* משמרות מנהלים — מי זמין לאיירבינבי ולניהול העסק, כל השבוע, ראשון עד שבת, עם הערה לכל יום. */
 
 const STATUS: { v: ShiftStatus; label: string; on: string }[] = [
   { v: "on", label: "זמין", on: "bg-emerald-600 text-white border-emerald-600" },
@@ -70,7 +70,7 @@ export default function ShiftsAdmin() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-black text-gray-900">משמרות</h1>
-          <p className="text-gray-500 text-sm mt-1">מי על האיירבינבי ועל ניהול העסק, ראשון עד חמישי. ליד כל יום אפשר לכתוב הערה: זמין בין 9 ל-14, זמין עד 17:00, חולה וכו׳.</p>
+          <p className="text-gray-500 text-sm mt-1">מי על האיירבינבי ועל ניהול העסק, ראשון עד שבת. ליד כל יום אפשר לכתוב הערה: זמין בין 9 ל-14, זמין עד 17:00, חולה וכו׳.</p>
         </div>
         <div className="flex items-center gap-3">
           {dirty && <span className="text-xs text-amber-600 font-bold">יש שינויים שלא נשמרו</span>}
@@ -84,7 +84,7 @@ export default function ShiftsAdmin() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button onClick={() => go(-1)} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-bold hover:bg-gray-50">→ שבוע קודם</button>
         <div className="rounded-xl bg-white border border-gray-200 px-4 py-2 text-sm font-black text-gray-900">
-          {short(start)} עד {short(addDays(start, 4))}
+          {short(start)} עד {short(addDays(start, 6))}
           {week === thisWeek && <span className="mr-2 text-xs font-bold text-blue-600">השבוע</span>}
         </div>
         <button onClick={() => go(1)} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-bold hover:bg-gray-50">שבוע הבא ←</button>
