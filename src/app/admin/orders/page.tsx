@@ -209,7 +209,7 @@ export default function OrdersAdmin() {
   // anything — see PATCH /api/orders/[id]), so we immediately follow up
   // with a status PATCH, same as approving/holding any other order.
   const submitOrder = async () => {
-    // an order on an apartment that isn't on the site (Dome 113) has only its name: it can still be edited
+    // an order on an apartment that isn't on the site has only its name: it can still be edited
     const apt: { id: string | null; name: string } | undefined = apartments.find(a => a.id === newOrder.apartment_id)
       ?? (editingOrder && !editingOrder.apartment_id && !newOrder.apartment_id && editingOrder.apartment_name ? { id: null, name: editingOrder.apartment_name } : undefined);
     if (!apt) { alert("בחר/י דירה"); return; }

@@ -101,6 +101,7 @@ export function airbnbRules(cal: AirbnbCalendar | null, apartmentId: string): Pr
  */
 export const HOSTEX_ONLY: Record<string, string> = {
   "7d9bd2e5-c135-4e22-af0d-7e381a89d7b8": "1825050182734228202", // ג'וקר 12
+  "3bed3480-cda6-4cbe-8be6-3e61a6ec70b7": "1613851426030116252", // דומה 113
 };
 
 /**

@@ -127,11 +127,12 @@ test("an apartment with only Hostex's calendar is closed whenever it can't be ch
   const [id, listingId] = Object.entries(HOSTEX_ONLY)[0];
   const cal = (o: object = {}) => parseAirbnbCalendar({ ok: true, start: "2027-03-01", days: 10, commission: 0.155,
     listings: [{ apartmentId: id, listingId, cleaning: 35, prices: Array(10).fill(200), closed: [5], ...o }] });
-  assert.deepEqual(hostexOnlyUnavailable(cal(), "2027-03-01", "2027-03-06"), []); // checkout on a closed night is fine
-  assert.deepEqual(hostexOnlyUnavailable(cal(), "2027-03-04", "2027-03-07"), [id]); // closed night
-  assert.deepEqual(hostexOnlyUnavailable(cal({ prices: [0, ...Array(9).fill(200)] }), "2027-03-01", "2027-03-03"), [id]); // no price
-  assert.deepEqual(hostexOnlyUnavailable(cal(), "2027-03-08", "2027-03-12"), [id]); // past the calendar
-  assert.deepEqual(hostexOnlyUnavailable(cal(), "2027-02-27", "2027-03-03"), [id]); // before it
-  assert.deepEqual(hostexOnlyUnavailable(cal({ apartmentId: "5da19468-db10-4336-a2fa-068a7e86f163" }), "2027-03-01", "2027-03-03"), [id]); // missing from it
-  assert.deepEqual(hostexOnlyUnavailable(null, "2027-03-01", "2027-03-03"), [id]); // no calendar
+  const only = (ids: string[]) => ids.filter(x => x === id); // other HOSTEX_ONLY apartments are not in this test calendar
+  assert.deepEqual(only(hostexOnlyUnavailable(cal(), "2027-03-01", "2027-03-06")), []); // checkout on a closed night is fine
+  assert.deepEqual(only(hostexOnlyUnavailable(cal(), "2027-03-04", "2027-03-07")), [id]); // closed night
+  assert.deepEqual(only(hostexOnlyUnavailable(cal({ prices: [0, ...Array(9).fill(200)] }), "2027-03-01", "2027-03-03")), [id]); // no price
+  assert.deepEqual(only(hostexOnlyUnavailable(cal(), "2027-03-08", "2027-03-12")), [id]); // past the calendar
+  assert.deepEqual(only(hostexOnlyUnavailable(cal(), "2027-02-27", "2027-03-03")), [id]); // before it
+  assert.deepEqual(only(hostexOnlyUnavailable(cal({ apartmentId: "5da19468-db10-4336-a2fa-068a7e86f163" }), "2027-03-01", "2027-03-03")), [id]); // missing from it
+  assert.deepEqual(only(hostexOnlyUnavailable(null, "2027-03-01", "2027-03-03")), [id]); // no calendar
 });
