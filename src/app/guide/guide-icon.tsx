@@ -68,11 +68,13 @@ const PATHS: Record<string, React.ReactNode> = {
   snowflake: <><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7" /><path d="M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5" /><path d="M3.6 10.2l3.4-.9-.9-3.4M20.4 13.8l-3.4.9.9 3.4M3.6 13.8l3.4.9-.9 3.4M20.4 10.2l-3.4-.9.9-3.4" /></>,
   // sunglasses (sun and cold on the slopes)
   sunglasses: <><path d="M2 10h20" /><path d="M3 10l1 5a3 3 0 0 0 3 2.5h1a3 3 0 0 0 3-2.5l.5-3" /><path d="M21 10l-1 5a3 3 0 0 1-3 2.5h-1a3 3 0 0 1-3-2.5l-.5-3" /><path d="M11.5 12h1" /></>,
+  // a smartphone (apps for the ski holiday)
+  phone: <><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M10.5 5.5h3M11 18.5h2" /></>,
 };
 
 const BY_EMOJI: Record<string, string> = {
   "🏔️": "mountain", "📅": "calendar", "✈️": "plane", "🎫": "ticket", "👨‍👩‍👧‍👦": "family",
-  "🍻": "glass", "🏠": "home", "☀️": "sun", "⛷️": "route", "⚖️": "compare", "👥": "group", "🎒": "bag", "🎿": "skis", "🕎": "menorah", "🌤️": "cloudSun", "💰": "coins", "🗺️": "map", "❄️": "snowflake", "🎓": "cap", "🛡️": "shield", "💑": "heart", "🛷": "sled", "🏂": "board", "🚗": "car", "🌙": "moon", "🕯️": "candles", "🌷": "tulip", "🧓": "elder", "⚠️": "warning", "⏰": "clock", "♿": "wheelchair", "⭐": "star", "🧗": "ascent", "⛑️": "helmet", "⏳": "hourglass", "🧳": "luggage", "⚡": "bolt", "🧭": "compass", "🎧": "headphones", "😎": "sunglasses",
+  "🍻": "glass", "🏠": "home", "☀️": "sun", "⛷️": "route", "⚖️": "compare", "👥": "group", "🎒": "bag", "🎿": "skis", "🕎": "menorah", "🌤️": "cloudSun", "💰": "coins", "🗺️": "map", "❄️": "snowflake", "🎓": "cap", "🛡️": "shield", "💑": "heart", "🛷": "sled", "🏂": "board", "🚗": "car", "🌙": "moon", "🕯️": "candles", "🌷": "tulip", "🧓": "elder", "⚠️": "warning", "⏰": "clock", "♿": "wheelchair", "⭐": "star", "🧗": "ascent", "⛑️": "helmet", "⏳": "hourglass", "🧳": "luggage", "⚡": "bolt", "🧭": "compass", "🎧": "headphones", "😎": "sunglasses", "📱": "phone",
 };
 
 export default function GuideIcon({ emoji, size = 24 }: { emoji: string; size?: number }) {
