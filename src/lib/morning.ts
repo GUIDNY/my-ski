@@ -168,3 +168,72 @@ export async function issueTaxInvoiceFromReceipt(d: {
   if (!r.ok || !j.id) throw new Error(`morning: ${j.errorMessage || r.status}`);
   return { id: j.id, number: j.number != null ? String(j.number) : undefined, url: j.url?.he || j.url?.origin };
 }
+
+/*
+ * EXPENSES (9.12, Idan): photos from the WhatsApp group "הוצאות" go in as APPROVED
+ * expenses with a category from the word written with them. An expense is the
+ * business's own cost record — no document is issued and nobody is emailed.
+ */
+export type ExpenseIn = {
+  supplier: string;
+  amount: number;
+  currency: "ILS" | "EUR";
+  currencyRate: number;
+  vat: number;
+  date: string; // YYYY-MM-DD
+  number: string;
+  documentType: number; // 20 חשבון / 305 חשבונית מס / 320 חשבונית מס קבלה / 400 קבלה
+  classificationId: string;
+  description: string;
+  remarks: string;
+};
+
+export async function addExpense(e: ExpenseIn): Promise<{ id: string }> {
+  const t = await token();
+  const body = {
+    supplier: { name: e.supplier.slice(0, 80), add: false },
+    accountingClassification: { id: e.classificationId },
+    documentType: e.documentType,
+    number: e.number.slice(0, 40),
+    date: e.date,
+    reportingDate: `${new Date().toISOString().slice(0, 7)}-01`,
+    amount: e.amount,
+    vat: e.vat,
+    currency: e.currency,
+    currencyRate: e.currencyRate,
+    paymentType: 3,
+    description: e.description.slice(0, 120),
+    remarks: e.remarks.slice(0, 250),
+    active: true,
+  };
+  const r = await fetch(`${BASE()}/expenses`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({})) as { id?: string; errorMessage?: string; errorCode?: number };
+  if (!r.ok || !j.id) throw new Error(`morning expense failed: ${j.errorMessage || j.errorCode || r.status}`);
+  return { id: j.id };
+}
+
+/** attach the receipt file to an existing expense (pre-signed S3 POST, valid 60 seconds) */
+export async function attachExpenseFile(expenseId: string, file: { base64: string; mime: string; name: string }): Promise<void> {
+  const t = await token();
+  const data = encodeURIComponent(JSON.stringify({ id: expenseId, source: 5, state: "expense" }));
+  const hosts = [BASE(), "https://apigw.greeninvoice.co.il"];
+  let up: { url?: string; fields?: Record<string, string> } = {};
+  let last = "";
+  for (const h of hosts) {
+    const r = await fetch(`${h}/file-upload/v1/url?context=expense&data=${data}`, { headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` } });
+    up = await r.json().catch(() => ({})) as typeof up;
+    if (r.ok && up.url) break;
+    last = String(r.status);
+    up = {};
+  }
+  if (!up.url) throw new Error(`morning upload url failed: ${last}`);
+  const form = new FormData();
+  for (const [k, v] of Object.entries(up.fields || {})) form.append(k, v);
+  form.append("file", new Blob([Buffer.from(file.base64, "base64")], { type: file.mime }), file.name);
+  const s = await fetch(up.url, { method: "POST", body: form });
+  if (!s.ok) throw new Error(`morning file upload failed: ${s.status}`);
+}
