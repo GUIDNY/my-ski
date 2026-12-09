@@ -11,7 +11,8 @@ import { PAY_METHODS } from "@/lib/morning";
  */
 
 type Receipt = { manual?: boolean; number?: string; url?: string; name?: string; amount?: number; currency?: string; at?: string; invoice?: { number?: string; url?: string } };
-type Inst = { amount: number; date: string; receipt?: Receipt | null };
+/** one payment; a payment in shekels keeps its rate, and counts as eur (= amount / rate) toward the total */
+type Inst = { amount: number; date: string; currency?: "EUR" | "ILS"; rate?: number; eur?: number; receipt?: Receipt | null };
 type Booking = { id: string; label: string; due_date: string | null; month: string | null; amount: number; paid: boolean; note: string | null; receipt?: Receipt | null; installments?: Inst[] };
 type RcForm = { b: Booking | null; inst?: number; name: string; amount: string; currency: "EUR" | "ILS"; method: string; description: string };
 type Hostel = { id: string; name: string; expenses: number; payments: Booking[] };
@@ -25,7 +26,9 @@ const EMPTY = { label: "", due_date: "", month: "", amount: "", note: "" };
 const today = () => new Date().toISOString().slice(0, 10);
 const insts = (b: Booking): Inst[] => Array.isArray(b.installments) ? b.installments : [];
 /** how much of a booking came in: the sum of its payments, or all of it if just marked paid */
-const paidSum = (b: Booking) => insts(b).length ? insts(b).reduce((s, x) => s + (Number(x.amount) || 0), 0) : (b.paid ? Number(b.amount) || 0 : 0);
+const instEur = (x: Inst) => x.currency === "ILS" ? (Number(x.eur) || (Number(x.amount) || 0) / (Number(x.rate) || 3.6)) : Number(x.amount) || 0;
+const paidSum = (b: Booking) => insts(b).length ? insts(b).reduce((s, x) => s + instEur(x), 0) : (b.paid ? Number(b.amount) || 0 : 0);
+const shekel = (n: number) => `₪${Math.round(n).toLocaleString("en-US")}`;
 
 export default function HostelAdmin() {
   const [h, setH] = useState<Hostel | null>(null);
@@ -37,7 +40,9 @@ export default function HostelAdmin() {
   const [manualReceipts, setManualReceipts] = useState<Booking[]>([]);
   const [rcBusy, setRcBusy] = useState<"" | "draft" | "issue">("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [ni, setNi] = useState({ amount: "", date: today() });
+  const [ni, setNi] = useState({ amount: "", date: today(), currency: "EUR" as "EUR" | "ILS", rate: "" });
+  const [fx, setFx] = useState(0);
+  useEffect(() => { fetch("/api/fx").then(r => r.json()).then(j => setFx(Number(j.sell) || 0)).catch(() => {}); }, []);
 
   const load = useCallback(async () => {
     const r = await authFetch("/api/managed-properties?kind=hostel");
@@ -88,23 +93,30 @@ export default function HostelAdmin() {
   };
   // several payments of one booking: saving the list also sets "paid" when it's all in
   const saveInsts = async (b: Booking, list: Inst[]) => {
-    const sum = list.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const sum = list.reduce((s, x) => s + instEur(x), 0);
     const full = sum >= (Number(b.amount) || 0) && sum > 0;
     await patch(b, { installments: list, paid: full, paid_date: full ? (list[list.length - 1]?.date || today()) : null });
   };
   const addInst = async (b: Booking) => {
     if (!(Number(ni.amount) > 0)) { alert("קודם למלא סכום"); return; }
-    await saveInsts(b, [...insts(b), { amount: Number(ni.amount), date: ni.date || today() }]);
-    setNi({ amount: "", date: today() });
+    const rate = Number(ni.rate) || fx || 3.6;
+    const x: Inst = ni.currency === "ILS"
+      ? { amount: Number(ni.amount), date: ni.date || today(), currency: "ILS", rate: Math.round(rate * 10000) / 10000, eur: Math.round(Number(ni.amount) / rate * 100) / 100 }
+      : { amount: Number(ni.amount), date: ni.date || today(), currency: "EUR" };
+    await saveInsts(b, [...insts(b), x]);
+    setNi(v => ({ amount: "", date: today(), currency: v.currency, rate: "" }));
   };
   const delInst = async (b: Booking, i: number) => {
     const x = insts(b)[i];
     if (x?.receipt && !x.receipt.manual) { alert("לתשלום הזה כבר הופקה קבלה במורנינג, אז לא מוחקים אותו כאן."); return; }
-    if (!window.confirm(`למחוק את התשלום של ${money(Number(x?.amount) || 0)}?`)) return;
+    if (!window.confirm(`למחוק את התשלום של ${x?.currency === "ILS" ? shekel(Number(x.amount) || 0) : money(Number(x?.amount) || 0)}?`)) return;
     await saveInsts(b, insts(b).filter((_, j) => j !== i));
   };
   // receipts in morning: a draft (no number) or a real receipt (recorded on the booking)
-  const openReceipt = (b: Booking, inst?: number) => setRc({ b, inst, name: b.label, amount: String(inst != null ? insts(b)[inst]?.amount || "" : b.amount || ""), currency: "EUR", method: "transfer", description: "" });
+  const openReceipt = (b: Booking, inst?: number) => {
+    const x = inst != null ? insts(b)[inst] : undefined;
+    setRc({ b, inst, name: b.label, amount: String(x ? x.amount || "" : b.amount || ""), currency: x?.currency === "ILS" ? "ILS" : "EUR", method: "transfer", description: "" });
+  };
   const openManual = () => setRc({ b: null, name: "", amount: "", currency: "EUR", method: "transfer", description: "לינה בהוסטל במאיירהופן" });
   const receipt = async (mode: "draft" | "issue") => {
     if (!rc) return;
@@ -266,7 +278,8 @@ export default function HostelAdmin() {
                           <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5 border-b border-gray-100 last:border-0 text-sm">
                             <span className="text-gray-400 text-xs w-14">תשלום {i + 1}</span>
                             <span className="text-gray-600 tabular-nums">{day(x.date)}</span>
-                            <span className="font-bold tabular-nums">{money(Number(x.amount) || 0)}</span>
+                            <span className="font-bold tabular-nums">{x.currency === "ILS" ? shekel(Number(x.amount) || 0) : money(Number(x.amount) || 0)}</span>
+                            {x.currency === "ILS" && <span className="text-xs text-gray-400 tabular-nums">≈ {money(instEur(x))} · שער {x.rate}</span>}
                             {x.receipt ? (
                               <span className="text-xs font-bold text-green-700">✓ {x.receipt.manual ? "סומן ידנית" : `קבלה ${x.receipt.number || ""}`}
                                 {x.receipt.url && <a href={x.receipt.url} target="_blank" rel="noreferrer" className="mr-1 underline">צפייה</a>}
@@ -278,7 +291,13 @@ export default function HostelAdmin() {
                           </div>
                         ))}
                         <div className="flex flex-wrap items-end gap-2 mt-3">
-                          <label className="text-xs text-gray-500">סכום (€)<input type="number" value={ni.amount} onChange={e => setNi(v => ({ ...v, amount: e.target.value }))} className={`${inputCls} w-32`} placeholder={left > 0 ? String(Math.round(left)) : ""} /></label>
+                          <label className="text-xs text-gray-500">סכום ({ni.currency === "ILS" ? "₪" : "€"})<input type="number" value={ni.amount} onChange={e => setNi(v => ({ ...v, amount: e.target.value }))} className={`${inputCls} w-32`} placeholder={left > 0 ? String(Math.round(ni.currency === "ILS" ? left * (Number(ni.rate) || fx || 3.6) : left)) : ""} /></label>
+                          <label className="text-xs text-gray-500">מטבע
+                            <select value={ni.currency} onChange={e => setNi(v => ({ ...v, currency: e.target.value as "EUR" | "ILS" }))} className={`${inputCls} w-24`}>
+                              <option value="EUR">€ יורו</option><option value="ILS">₪ שקל</option>
+                            </select>
+                          </label>
+                          {ni.currency === "ILS" && <label className="text-xs text-gray-500">שער ליורו<input type="number" step="0.01" value={ni.rate} onChange={e => setNi(v => ({ ...v, rate: e.target.value }))} placeholder={fx ? fx.toFixed(2) : "3.60"} className={`${inputCls} w-24`} /></label>}
                           <label className="text-xs text-gray-500">תאריך<input type="date" value={ni.date} onChange={e => setNi(v => ({ ...v, date: e.target.value }))} className={`${inputCls} w-40`} /></label>
                           <button type="button" onClick={() => addInst(b)} className="h-[42px] px-4 rounded-xl bg-blue-600 text-white text-sm font-bold">+ תשלום</button>
                         </div>
