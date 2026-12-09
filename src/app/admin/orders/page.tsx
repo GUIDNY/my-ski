@@ -116,6 +116,8 @@ export default function OrdersAdmin() {
   const [newOrder, setNewOrder] = useState(EMPTY_NEW_ORDER);
   const [addBusy, setAddBusy] = useState(false);
   const [showExtraApt, setShowExtraApt] = useState(false);
+  // a 3rd, 4th… apartment: each is saved as its own linked order (same customer and dates, €0)
+  const [moreApts, setMoreApts] = useState<string[]>([]);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
 
   const closeForm = () => {
@@ -123,6 +125,7 @@ export default function OrdersAdmin() {
     setEditingOrder(null);
     setNewOrder(EMPTY_NEW_ORDER);
     setShowExtraApt(false);
+    setMoreApts([]);
   };
 
   const [flMsg, setFlMsg] = useState("");
@@ -247,6 +250,7 @@ export default function OrdersAdmin() {
     };
 
     setAddBusy(true);
+    let mainCode = editingOrder?.code || "";
     try {
       if (editingOrder) {
         // Editing an already-blocking order's apartment/dates: free its OLD
@@ -277,7 +281,35 @@ export default function OrdersAdmin() {
         const list: Order[] = await authFetch("/api/orders").then(r => r.json());
         const created = list.find(o => o.code === j.code);
         if (created) await authFetch(`/api/orders/${created.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: newOrder.status, ops: fields.ops }) });
+        mainCode = j.code;
       }
+
+      // 3rd, 4th… apartments: one linked order each, so dates, cleaning and Hostex work as usual
+      const failed: string[] = [];
+      for (const id of moreApts.filter(Boolean)) {
+        const a = apartments.find(x => x.id === id);
+        if (!a) continue;
+        const sub = {
+          apartment_id: a.id, apartment_name: a.name, apartment: a.name, extra_apartment_id: null, extra_apartment_name: null,
+          checkin: fields.checkin, checkout: fields.checkout, nights: fields.nights, guests: fields.guests,
+          total_eur: 0, grand_total: 0, ski_pass: false, transfer: false, equipment: false, flight: false,
+          customer_name: fields.customer_name, customer_email: fields.customer_email, customer_phone: fields.customer_phone,
+          cancel: "none", service: "human",
+        };
+        const subOps = { x_linked_to: mainCode, x_note: `דירה נוספת של הזמנה ${mainCode}`, x_phones: fields.ops.x_phones, x_lang: fields.ops.x_lang, x_stay: fields.ops.x_stay };
+        const postSub = (force: boolean) => authFetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...sub, force }) });
+        let rs = await postSub(false);
+        let js = await rs.json().catch(() => ({}));
+        if (rs.status === 409 && js.error === "dates_unavailable") {
+          if (!confirm(`שים לב: ${a.name} כבר תפוסה בתאריכים ${(js.dates || []).join(", ")}.\nלהוסיף אותה בכל זאת?`)) { failed.push(a.name); continue; }
+          rs = await postSub(true); js = await rs.json().catch(() => ({}));
+        }
+        if (!rs.ok || !js.code) { failed.push(a.name); continue; }
+        const list2: Order[] = await authFetch("/api/orders").then(r => r.json());
+        const made = list2.find(o => o.code === js.code);
+        if (made) await authFetch(`/api/orders/${made.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: newOrder.status, ops: subOps }) });
+      }
+      if (failed.length) alert(`ההזמנה נשמרה, אבל לא נוספו: ${failed.join(", ")}`);
 
       closeForm();
       load();
@@ -769,6 +801,19 @@ export default function OrdersAdmin() {
               ) : (
                 <button type="button" onClick={() => setShowExtraApt(true)}
                   className="text-xs font-semibold text-blue-600 hover:underline">+ הוסף דירה נוספת (הזמנה משולבת בין כמה דירות)</button>
+              )}
+
+              {showExtraApt && moreApts.map((id, k) => (
+                <div key={k} className="relative">
+                  <ApartmentPicker apartments={apartments} value={id} excludeId={newOrder.apartment_id || undefined}
+                    onChange={nid => setMoreApts(v => v.map((x, j) => j === k ? nid : x))} label={`דירה ${k + 3} (נשמרת כהזמנה מקושרת)`} />
+                  <button type="button" onClick={() => setMoreApts(v => v.filter((_, j) => j !== k))}
+                    className="absolute left-0 top-0 text-xs text-red-500 hover:text-red-700 font-medium">✕ הסר</button>
+                </div>
+              ))}
+              {showExtraApt && (
+                <button type="button" onClick={() => setMoreApts(v => [...v, ""])}
+                  className="text-xs font-semibold text-blue-600 hover:underline">+ עוד דירה (שלישית, רביעית…)</button>
               )}
 
               <div className="grid grid-cols-2 gap-3">
