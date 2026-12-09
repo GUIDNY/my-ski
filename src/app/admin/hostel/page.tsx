@@ -231,7 +231,7 @@ export default function HostelAdmin() {
                 return (<Fragment key={b.id}>
                 <tr className="border-t border-gray-100">
                   <td className="p-3 font-bold text-gray-900 whitespace-nowrap">
-                    <button type="button" onClick={() => { setOpenId(open ? null : b.id); setNi({ amount: "", date: today() }); }}
+                    <button type="button" onClick={() => { setOpenId(open ? null : b.id); setNi({ amount: "", date: today(), currency: "EUR", rate: "" }); }}
                       className="inline-flex items-center gap-1.5 hover:text-blue-700" title="תשלומים">
                       <span className={`text-gray-400 text-xs transition-transform ${open ? "rotate-180" : ""}`}>▼</span>{b.label}
                     </button>
