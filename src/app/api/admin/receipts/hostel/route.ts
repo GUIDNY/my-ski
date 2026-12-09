@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
 import { createServerClient } from "@/lib/supabase-server";
-import { morningConfigured, issueReceipt, saveDraftInMorning, PAY_METHODS, type ReceiptDraft } from "@/lib/morning";
+import { morningConfigured, issueReceipt, saveDraftInMorning, issueTaxInvoiceFromReceipt, findDocIdByNumber, PAY_METHODS, type ReceiptDraft } from "@/lib/morning";
 
 /*
  * Receipts for a booking of the hostel in Mayrhofen (a property_payments row,
@@ -50,6 +50,31 @@ export async function POST(req: NextRequest) {
   };
 
   try {
+    // a חשבונית מס (פטור ממע"מ) from a receipt already made: linked to it, so morning closes it
+    if (b.mode === "invoice") {
+      if (manual) return NextResponse.json({ error: "חסרה הזמנה" }, { status: 400 });
+      type R = { id?: string; number?: string; manual?: boolean; invoice?: unknown; name?: string; amount?: number; currency?: string };
+      const rcp = ((inst ? inst.receipt : p.receipt) || null) as R | null;
+      if (!rcp) return NextResponse.json({ error: "אין קבלה, אז אין ממה להפיק חשבונית" }, { status: 400 });
+      if (rcp.invoice) return NextResponse.json({ error: "כבר הופקה חשבונית" }, { status: 409 });
+      const number = rcp.number || (b.receiptNumber ? String(b.receiptNumber).trim() : "");
+      const rid = rcp.id || (number ? await findDocIdByNumber(number) : null);
+      if (!rid) return NextResponse.json({ error: number ? `לא מצאתי במורנינג קבלה מספר ${number}` : "צריך את מספר הקבלה במורנינג" }, { status: 400 });
+      const inv = await issueTaxInvoiceFromReceipt({
+        clientName: rcp.name || draft.clientName, amount: Number(rcp.amount) > 0 ? Number(rcp.amount) : amount,
+        currency: rcp.currency === "ILS" ? "ILS" : "EUR", description: draft.description || "לינה בהוסטל במאיירהופן",
+        remarks: `${draft.remarks}${number ? ` · חשבונית מס עבור קבלה ${number}` : ""}`, receiptId: rid,
+      });
+      const rec2 = { ...rcp, id: rid, number: number || rcp.number, invoice: { ...inv, at: new Date().toISOString() } };
+      if (inst) {
+        const list = [...(p.installments ?? [])];
+        list[instIdx] = { ...inst, receipt: rec2 };
+        await db.from("property_payments").update({ installments: list }).eq("id", p.id);
+      } else {
+        await db.from("property_payments").update({ receipt: rec2 }).eq("id", p.id);
+      }
+      return NextResponse.json({ ok: true, invoice: rec2.invoice });
+    }
     if (b.mode === "issue") {
       const had = inst ? inst.receipt : p.receipt;
       if (had && !(had as { manual?: boolean }).manual) return NextResponse.json({ error: "כבר הופקה קבלה להזמנה הזאת" }, { status: 409 });

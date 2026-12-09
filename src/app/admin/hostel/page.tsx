@@ -10,7 +10,7 @@ import { PAY_METHODS } from "@/lib/morning";
  * (kind "booking": label = name, due_date = arrival, month = departure).
  */
 
-type Receipt = { manual?: boolean; number?: string; url?: string; name?: string; amount?: number; currency?: string; at?: string };
+type Receipt = { manual?: boolean; number?: string; url?: string; name?: string; amount?: number; currency?: string; at?: string; invoice?: { number?: string; url?: string } };
 type Inst = { amount: number; date: string; receipt?: Receipt | null };
 type Booking = { id: string; label: string; due_date: string | null; month: string | null; amount: number; paid: boolean; note: string | null; receipt?: Receipt | null; installments?: Inst[] };
 type RcForm = { b: Booking | null; inst?: number; name: string; amount: string; currency: "EUR" | "ILS"; method: string; description: string };
@@ -123,6 +123,29 @@ export default function HostelAdmin() {
     if (mode === "draft") { if (j.draftUrl) window.open(j.draftUrl, "_blank"); return; }
     setRc(null); load();
   };
+  // a real חשבונית מס (פטור ממע"מ) from a receipt: one click + confirm
+  const invoice = async (b: Booking, inst?: number) => {
+    const r0 = inst != null ? insts(b)[inst]?.receipt : b.receipt;
+    if (!r0) return;
+    let receiptNumber: string | undefined;
+    if (!r0.number) {
+      const n = prompt("הקבלה סומנה ידנית. מה מספר הקבלה במורנינג? (למשל 80001)");
+      if (!n || !/^\d+$/.test(n.trim())) return;
+      receiptNumber = n.trim();
+    }
+    if (!confirm(`להפיק חשבונית מס אמיתית במורנינג מתוך קבלה ${r0.number || receiptNumber}?\n\nעל שם: ${r0.name || b.label}\nפטור ממע״מ, מקושרת לקבלה וסוגרת אותה. לא נשלח ללקוח שום מייל.`)) return;
+    const r = await authFetch("/api/admin/receipts/hostel", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payment_id: b.id, mode: "invoice", ...(inst != null ? { installment: inst } : {}), receiptNumber }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { alert(`ההפקה נכשלה: ${j.error || "שגיאה"}`); return; }
+    load();
+  };
+  const InvoiceBit = ({ b, inst, r }: { b: Booking; inst?: number; r: Receipt }) => r.invoice
+    ? <span className="mr-2 text-xs font-bold text-sky-700">✓ חשבונית {r.invoice.number || ""}{r.invoice.url && <a href={r.invoice.url} target="_blank" rel="noreferrer" className="mr-1 underline">צפייה</a>}</span>
+    : <button type="button" onClick={() => invoice(b, inst)} className="mr-2 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-600 text-white hover:bg-sky-700">🧾 חשבונית</button>;
+
   const markReceipt = async () => {
     if (!rc?.b) return;
     const mark = { manual: true, at: new Date().toISOString() };
@@ -223,7 +246,8 @@ export default function HostelAdmin() {
                       <span className="text-xs font-bold text-green-700">
                         ✓ {b.receipt.manual ? "סומן ידנית" : `קבלה ${b.receipt.number || ""}`}
                         {b.receipt.url && <a href={b.receipt.url} target="_blank" rel="noreferrer" className="mr-1 underline">צפייה</a>}
-                        {b.receipt.manual && <button type="button" onClick={() => patch(b, { receipt: null })} className="mr-1 text-gray-400 hover:underline">ביטול</button>}
+                        {b.receipt.manual && !b.receipt.invoice && <button type="button" onClick={() => patch(b, { receipt: null })} className="mr-1 text-gray-400 hover:underline">ביטול</button>}
+                        <InvoiceBit b={b} r={b.receipt} />
                       </span>
                     ) : (
                       <button type="button" onClick={() => openReceipt(b)} className="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100">+ קבלה</button>
@@ -245,7 +269,8 @@ export default function HostelAdmin() {
                             <span className="font-bold tabular-nums">{money(Number(x.amount) || 0)}</span>
                             {x.receipt ? (
                               <span className="text-xs font-bold text-green-700">✓ {x.receipt.manual ? "סומן ידנית" : `קבלה ${x.receipt.number || ""}`}
-                                {x.receipt.url && <a href={x.receipt.url} target="_blank" rel="noreferrer" className="mr-1 underline">צפייה</a>}</span>
+                                {x.receipt.url && <a href={x.receipt.url} target="_blank" rel="noreferrer" className="mr-1 underline">צפייה</a>}
+                                <InvoiceBit b={b} inst={i} r={x.receipt} /></span>
                             ) : (
                               <button type="button" onClick={() => openReceipt(b, i)} className="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100">+ קבלה</button>
                             )}
@@ -283,6 +308,7 @@ export default function HostelAdmin() {
                 <span className="text-gray-500">{m.note}</span>
                 <span className="text-gray-400">{day(m.receipt?.at?.slice(0, 10) ?? null)}</span>
                 <span className="text-xs font-bold text-green-700">✓ קבלה {m.receipt?.number || ""}{m.receipt?.url && <a href={m.receipt.url} target="_blank" rel="noreferrer" className="mr-1 underline">צפייה</a>}</span>
+                {m.receipt && <InvoiceBit b={m} r={m.receipt} />}
               </div>
             ))}
           </div>
