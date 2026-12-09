@@ -7,6 +7,7 @@ import { aptDisplayName, aptShortName, withListedSize } from "@/lib/apartment-di
 import { ORG_ID, VAL_THORENS, breadcrumbLd, ldJson } from "@/lib/site";
 import type { Apartment, SkiPass } from "@/types";
 import { galleryThumbs } from "@/lib/gallery-thumbs";
+import { fromNight } from "@/lib/intl/pricing-view";
 import ApartmentClient from "./ApartmentClient";
 
 type Props = {
@@ -43,6 +44,7 @@ export default async function ApartmentPage({ params, searchParams }: Props) {
   const today = new Date().toISOString().slice(0, 10);
   const weeks = a.source === "la_cime" ? (a.available_weeks ?? []).filter(w => w.week >= today && w.price > 0) : [];
   const prices = weeks.map(w => w.price);
+  const ownFrom = a.source === "la_cime" ? null : fromNight(a, rules?.get(id) ?? [], today);
   const ld = [{
     "@context": "https://schema.org",
     "@type": "Apartment",
@@ -72,6 +74,19 @@ export default async function ApartmentPage({ params, searchParams }: Props) {
     offerCount: prices.length,
     availability: "https://schema.org/InStock",
     description: "שבוע שלם משבת לשבת, לדירה כולה",
+  }] : []),
+  // our own apartments: priced per night by the calendar, so the lowest night still ahead this season
+  ...(ownFrom ? [{
+    "@context": "https://schema.org",
+    "@type": "AggregateOffer",
+    "@id": `${url}#nights`,
+    url,
+    itemOffered: { "@id": `${url}#apartment` },
+    seller: { "@id": ORG_ID },
+    priceCurrency: "EUR",
+    lowPrice: Math.round(ownFrom),
+    availability: "https://schema.org/InStock",
+    description: "מחיר ללילה לדירה כולה, לפי התאריכים. מינימום 4 לילות",
   }] : []),
   breadcrumbLd([["דף הבית", "/"], ["דירות בואל טורנס", "/apartments"], [aptShortName(a), `/apartments/${seg}`]]),
   ];

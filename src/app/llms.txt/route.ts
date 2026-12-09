@@ -1,13 +1,94 @@
 import { GUIDES } from "@/lib/guides";
 import { intlGuides } from "@/lib/intl/guides";
+import { createServerClient } from "@/lib/supabase-server";
+import { PUBLIC_APARTMENT_COLUMNS } from "@/lib/apartment-fields";
+import { aptDisplayName, aptKind, withListedSize } from "@/lib/apartment-display";
+import { aptPath } from "@/lib/apartment-url";
+import { rulesWithAirbnb } from "@/lib/airbnb-calendar";
+import { takenApartmentIds } from "@/lib/inventory";
+import { stayBreakdown } from "@/lib/pricing";
+import { placeOf } from "@/lib/residences";
+import { weekMins } from "@/lib/week-prices";
+import { fromNight } from "@/lib/intl/pricing-view";
+import { SEASON_END, SEASON_START } from "@/lib/intl/config";
+import { addDays } from "@/lib/intl/format";
+import type { Apartment } from "@/types";
 
 const SITE = "https://skisharebook.com";
 
 // A plain-text summary of the site for AI assistants and answer engines
 // (the llms.txt convention). Only facts that are on the site itself.
-export const dynamic = "force-static";
+// Rebuilt every hour, so the apartment prices and open weeks stay current.
+export const revalidate = 3600;
 
-export function GET() {
+const eur = (n: number) => `€${Math.round(n).toLocaleString("en-US")}`;
+const dm = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}`;
+
+/*
+ * Our own apartments with their facts, and for every Saturday of the season
+ * which of them is free and what the whole week costs: the same prices and
+ * the same "taken" rule as the apartment pages and /search. Empty when the
+ * database doesn't answer (the rest of the file still goes out).
+ */
+async function apartmentFacts(): Promise<string> {
+  try {
+    const db = createServerClient();
+    const { data } = await db.from("apartments").select(PUBLIC_APARTMENT_COLUMNS).eq("available", true);
+    const all = ((data ?? []) as unknown as Apartment[]).map(withListedSize);
+    const own = all.filter(a => a.source !== "la_cime").sort((a, b) => (a.max_guests ?? 0) - (b.max_guests ?? 0));
+    if (!own.length) return "";
+    const rules = await rulesWithAirbnb(db, own.map(a => a.id));
+    if (!rules) return "";
+    const today = new Date().toISOString().slice(0, 10);
+
+    const list = own.map(a => {
+      const { residence } = placeOf(a);
+      const from = fromNight(a, rules.get(a.id) ?? [], today);
+      const facts = [
+        aptKind(a),
+        a.sqm ? `${a.sqm} מ"ר` : "",
+        a.max_guests ? `עד ${a.max_guests} אנשים` : "",
+        residence ? `בניין ${residence}` : "",
+        from ? `לילה החל מ-${eur(from)} לדירה כולה` : "",
+      ].filter(Boolean).join(", ");
+      return `- [${aptDisplayName(a)}](${SITE}${aptPath(a)}): ${facts}.`;
+    }).join("\n");
+
+    // every Saturday still ahead in the lift season
+    let sat = today > SEASON_START ? today : SEASON_START;
+    while (new Date(sat + "T12:00:00").getDay() !== 6) sat = addDays(sat, 1);
+    const saturdays: string[] = [];
+    for (let d = sat; addDays(d, 7) <= SEASON_END; d = addDays(d, 7)) saturdays.push(d);
+    const agency = new Map(weekMins(all.filter(a => a.source === "la_cime") as Parameters<typeof weekMins>[0], today).map(w => [w[0], w]));
+    const takenByWeek = await Promise.all(saturdays.map(d => takenApartmentIds(db, d, addDays(d, 7))));
+    const weeks = saturdays.map((d, i) => {
+      const end = addDays(d, 7);
+      const taken = takenByWeek[i];
+      const free = !taken ? [] : own.filter(a => !taken.has(a.id))
+        .map(a => ({ a, total: stayBreakdown(d, end, Number(a.price_per_night) || 0, rules.get(a.id) ?? []).total }))
+        .filter(x => x.total > 0)
+        .sort((x, y) => x.total - y.total);
+      const ours = free.map(({ a, total }) =>
+        `${a.name} (עד ${a.max_guests}) ${eur(total)}${a.max_guests ? ` = ${eur(total / a.max_guests)} לאדם ב-${a.max_guests}` : ""}`).join("; ");
+      const ag = agency.get(d);
+      const more = !ag ? "" : ag[2] === 1 ? `עוד דירה אחת לשבוע ב-${eur(ag[1])}` : `עוד ${ag[2]} דירות לשבוע החל מ-${eur(ag[1])}`;
+      if (!ours && !more) return "";
+      return `- ${dm(d)}–${dm(end)}.${end.slice(0, 4)} (${d} to ${end}): ${[ours || "הדירות שלנו תפוסות", more].filter(Boolean).join(". ")}.`;
+    }).filter(Boolean).join("\n");
+
+    return `## Our own apartments in Val Thorens (הדירות שלנו)
+Whole apartment, booked and paid on the site. Minimum stay 4 nights (a shorter stay adds a one-time €100).
+${list}
+
+## Open weeks and prices, Saturday to Saturday (דירות פנויות ומחירים לפי שבוע)
+Updated every hour, last on ${today}. The price is for the whole apartment for 7 nights, cleaning included, before ski pass, transfer and flight. "לאדם" is that price divided by the number of guests. To book a week, open the apartment's page and pick the dates, or search all apartments: ${SITE}/apartments
+${weeks}
+`;
+  } catch { return ""; }
+}
+
+export async function GET() {
+  const apartments = await apartmentFacts();
   const guides = GUIDES.map(g => `- [${g.title}](${SITE}/guide/${encodeURIComponent(g.slug)}): ${g.description}`).join("\n");
   const intl = (lang: "en" | "fr") => intlGuides(lang).map(g => `- [${g.title}](${SITE}/${lang}/guide/${g.slug}): ${g.description}`).join("\n");
   const body = `# SkiShare (סקי שר)
@@ -21,8 +102,14 @@ SkiShare (סקי שר) מוכרת חופשות סקי בואל טורנס, צר�
 - Adult ski pass on SkiShare: Val Thorens/Orelle 1 day €73.5, 3 days €220.5, 6 days €367.5, 7 days €421.5. Les 3 Vallées 1 day €84.2, 3 days €252.6, 6 days €421, 7 days €486. The same price all season. Child passes: ask us.
 - Airport transfer (shuttle from Geneva or Lyon to the apartment, there and back): €180 per person when booked with an apartment.
 - Ski or snowboard equipment: €30 a day, €120 for a week.
+- Flights: SkiShare also sells the flight. A direct flight from Tel Aviv (to Geneva or Lyon) can be added to any apartment or package when one exists on the dates.
+- War protection (ביטוח מלחמה): optional, €100 per person. If your flight from Ben Gurion is cancelled because of war or an emergency (for example the skies closing), SkiShare refunds the whole price of the holiday, even if the suppliers abroad do not refund. The €100 itself is not refunded. Details: ${SITE}/emergency-policy
+- Groups: one booking, and every member pays their own share by card.
+- Google reviews: 4.9 out of 5 from 67 reviews (business name "סקי שר").
+- Phone 054-7701899, WhatsApp 055-517-4903, in Hebrew.
 - Card payments by PayPlus (1.9% card fee). Contact: skishareteam@gmail.com. Instagram: https://www.instagram.com/ski_share/. Facebook: https://www.facebook.com/profile.php?id=100094751621075. The chat on the site and on WhatsApp is a digital (AI) assistant that answers in Hebrew; you can ask for a person at any time.
 
+${apartments}
 ## Main pages
 - [Home](${SITE}/): search apartments and packages in Val Thorens.
 - [About SkiShare](${SITE}/about): who we are: an Israeli company renting apartments in Val Thorens, booked and paid on the site, service in Hebrew.
