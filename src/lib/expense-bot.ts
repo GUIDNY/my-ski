@@ -9,7 +9,9 @@ import type { BotIn, BotOut, BotState } from "@/lib/receipt-bot";
  * bot asks only for what is missing: what kind of expense, what it was for,
  * which apartment, who was paid, how much. It ends with one "save" button.
  * The file goes to the private "expenses" bucket, the row to the `expenses`
- * table. Nothing is sent to anyone and nothing is created in morning.
+ * table. A row with a file is emailed to morning's expense inbox by n8n
+ * (OHIeUwvjAzfXOHDf, every 10 minutes) and waits there for approval.
+ * A receipt photo Idan sends to WhatsApp 5866 starts this same flow.
  */
 
 export type ExpenseState = {
@@ -152,7 +154,7 @@ export async function expenseBot(input: BotIn, s: BotState): Promise<BotOut> {
     const tot: Record<string, number> = {};
     for (const r of (inMonth || []) as { amount?: number; currency?: string }[]) tot[r.currency || "EUR"] = (tot[r.currency || "EUR"] || 0) + Number(r.amount || 0);
     return {
-      text: `✅ <b>ההוצאה נשמרה</b>\n${esc(e.sup)} · ${sum(Number(s.amount), s.currency)} · ${esc(CATS[e.cat].replace(/^\S+\s/, ""))}${e.file ? "\nהמסמך נשמר איתה." : "\nבלי מסמך מצורף."}\nסך הכול החודש: <b>${Object.entries(tot).map(([c, n]) => sum(n, c)).join(" + ")}</b>\n\nלעוד הוצאה כתוב <b>הוצאה</b>. לרשימה: <b>הוצאות</b>.`,
+      text: `✅ <b>ההוצאה נשמרה</b>\n${esc(e.sup)} · ${sum(Number(s.amount), s.currency)} · ${esc(CATS[e.cat].replace(/^\S+\s/, ""))}${e.file ? "\n📎 המסמך נשמר איתה, ותוך כ-10 דקות הוא נכנס למורנינג (סקי שר בע״מ) להוצאות לאישור." : "\nבלי מסמך מצורף, אז היא לא נשלחת למורנינג."}\nסך הכול החודש: <b>${Object.entries(tot).map(([c, n]) => sum(n, c)).join(" + ")}</b>\n\nלעוד הוצאה כתוב <b>הוצאה</b>. לרשימה: <b>הוצאות</b>.`,
       state: null,
     };
   }

@@ -3,11 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase-server";
 
 /*
- * For n8n (OHIeUwvjAzfXOHDf), once a day: the Telegram-bot expenses that have a
+ * For n8n (OHIeUwvjAzfXOHDf), every 10 minutes: the Telegram-bot expenses that have a
  * file and were not yet sent to morning. GET = the list with short-lived file
  * links; POST {ids} = mark them sent. Same key as the receipt bot (RECEIPT_BOT_KEY).
  */
 export const dynamic = "force-dynamic";
+
+const CATS: Record<string, string> = { clean: "ניקיון", linen: "מצעים וכביסה", fix: "תיקונים וציוד", rent: "שכירות לבעלים", trip: "טיסות והסעות", other: "אחר" };
 
 const same = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b);
@@ -22,7 +24,7 @@ export async function GET(req: NextRequest) {
   if (!allowed(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const db = createServerClient();
   const { data, error } = await db.from("expenses")
-    .select("id,expense_date,supplier,amount,currency,reason,apartment,doc_number,file_path")
+    .select("id,expense_date,supplier,amount,currency,category,reason,apartment,doc_number,file_path")
     .not("file_path", "is", null).is("morning_sent_at", null)
     .order("created_at", { ascending: true }).limit(30);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -34,7 +36,7 @@ export async function GET(req: NextRequest) {
     items.push({
       id: r.id, url: link.signedUrl, name: `expense-${String(r.expense_date || "").slice(0, 10)}.${ext}`,
       subject: [r.supplier || "הוצאה", r.amount, r.currency].filter(Boolean).join(" "),
-      note: ["הוצאה מבוט הטלגרם", r.reason, r.apartment, r.doc_number ? `מסמך ${r.doc_number}` : ""].filter(Boolean).join(" · "),
+      note: ["הוצאה מבוט הטלגרם", CATS[String(r.category)] || "", r.reason, r.apartment || "כללי לעסק", r.doc_number ? `מסמך ${r.doc_number}` : ""].filter(Boolean).join(" · "),
     });
   }
   return NextResponse.json({ items });
