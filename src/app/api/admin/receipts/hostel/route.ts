@@ -19,7 +19,8 @@ export async function POST(req: NextRequest) {
   if (!morningConfigured()) return NextResponse.json({ error: "חסרים MORNING_API_KEY / MORNING_API_SECRET ב-Vercel" }, { status: 400 });
   const b = await req.json().catch(() => ({}));
   const db = createServerClient();
-  type Row = { id?: string; label?: string; amount?: number; due_date?: string | null; month?: string | null; receipt?: unknown };
+  type Inst = { amount?: number; date?: string; receipt?: unknown };
+  type Row = { id?: string; label?: string; amount?: number; due_date?: string | null; month?: string | null; receipt?: unknown; installments?: Inst[] };
   let p: Row;
   const manual = !b.payment_id;
   if (manual) {
@@ -32,7 +33,11 @@ export async function POST(req: NextRequest) {
     p = data;
   }
 
-  const amount = Number(b.amount) > 0 ? Number(b.amount) : Number(p.amount) || 0;
+  // one installment of a booking (several payments): b.installment = its index
+  const instIdx = !manual && Number.isInteger(b.installment) ? Number(b.installment) : -1;
+  const inst = instIdx >= 0 ? (p.installments ?? [])[instIdx] : undefined;
+  if (instIdx >= 0 && !inst) return NextResponse.json({ error: "התשלום לא נמצא" }, { status: 404 });
+  const amount = Number(b.amount) > 0 ? Number(b.amount) : Number(inst?.amount ?? p.amount) || 0;
   if (!(amount > 0)) return NextResponse.json({ error: "חסר סכום" }, { status: 400 });
   const dates = p.due_date ? ` · ${dm(p.due_date)}${p.month ? `–${dm(p.month)}` : ""}` : "";
   const draft: ReceiptDraft = {
@@ -46,10 +51,15 @@ export async function POST(req: NextRequest) {
 
   try {
     if (b.mode === "issue") {
-      if (p.receipt && !(p.receipt as { manual?: boolean }).manual) return NextResponse.json({ error: "כבר הופקה קבלה להזמנה הזאת" }, { status: 409 });
+      const had = inst ? inst.receipt : p.receipt;
+      if (had && !(had as { manual?: boolean }).manual) return NextResponse.json({ error: "כבר הופקה קבלה להזמנה הזאת" }, { status: 409 });
       const receipt = await issueReceipt(draft);
       const rec = { ...receipt, name: draft.clientName, amount, currency: draft.currency, method: draft.payMethod, at: new Date().toISOString() };
-      if (manual) {
+      if (inst) {
+        const list = [...(p.installments ?? [])];
+        list[instIdx] = { ...inst, receipt: rec };
+        await db.from("property_payments").update({ installments: list }).eq("id", p.id);
+      } else if (manual) {
         await db.from("property_payments").insert({
           property_id: String(b.property_id), kind: "receipt", label: draft.clientName, amount, paid: true,
           paid_date: rec.at.slice(0, 10), note: draft.description, receipt: rec,

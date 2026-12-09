@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
 import { PAY_METHODS } from "@/lib/morning";
 
@@ -11,8 +11,9 @@ import { PAY_METHODS } from "@/lib/morning";
  */
 
 type Receipt = { manual?: boolean; number?: string; url?: string; name?: string; amount?: number; currency?: string; at?: string };
-type Booking = { id: string; label: string; due_date: string | null; month: string | null; amount: number; paid: boolean; note: string | null; receipt?: Receipt | null };
-type RcForm = { b: Booking | null; name: string; amount: string; currency: "EUR" | "ILS"; method: string; description: string };
+type Inst = { amount: number; date: string; receipt?: Receipt | null };
+type Booking = { id: string; label: string; due_date: string | null; month: string | null; amount: number; paid: boolean; note: string | null; receipt?: Receipt | null; installments?: Inst[] };
+type RcForm = { b: Booking | null; inst?: number; name: string; amount: string; currency: "EUR" | "ILS"; method: string; description: string };
 type Hostel = { id: string; name: string; expenses: number; payments: Booking[] };
 
 const NAME = "הוסטל מאיירהופן";
@@ -21,6 +22,10 @@ const inputCls = "w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm f
 const money = (n: number) => `${n < 0 ? "−" : ""}€${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
 const day = (s: string | null) => (s ? s.split("-").reverse().join(".") : "");
 const EMPTY = { label: "", due_date: "", month: "", amount: "", note: "" };
+const today = () => new Date().toISOString().slice(0, 10);
+const insts = (b: Booking): Inst[] => Array.isArray(b.installments) ? b.installments : [];
+/** how much of a booking came in: the sum of its payments, or all of it if just marked paid */
+const paidSum = (b: Booking) => insts(b).length ? insts(b).reduce((s, x) => s + (Number(x.amount) || 0), 0) : (b.paid ? Number(b.amount) || 0 : 0);
 
 export default function HostelAdmin() {
   const [h, setH] = useState<Hostel | null>(null);
@@ -31,6 +36,8 @@ export default function HostelAdmin() {
   const [rc, setRc] = useState<RcForm | null>(null);
   const [manualReceipts, setManualReceipts] = useState<Booking[]>([]);
   const [rcBusy, setRcBusy] = useState<"" | "draft" | "issue">("");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [ni, setNi] = useState({ amount: "", date: today() });
 
   const load = useCallback(async () => {
     const r = await authFetch("/api/managed-properties?kind=hostel");
@@ -54,7 +61,7 @@ export default function HostelAdmin() {
 
   const bookings = [...(h?.payments ?? [])].sort((a, b) => (a.due_date || "").localeCompare(b.due_date || ""));
   const income = bookings.reduce((s, b) => s + (Number(b.amount) || 0), 0);
-  const received = bookings.filter(b => b.paid).reduce((s, b) => s + (Number(b.amount) || 0), 0);
+  const received = bookings.reduce((s, b) => s + paidSum(b), 0);
   const expenses = Number(h?.expenses) || 0;
   const balance = income - expenses;
 
@@ -79,8 +86,25 @@ export default function HostelAdmin() {
     await authFetch(`/api/property-payments/${b.id}`, { method: "DELETE" });
     load();
   };
+  // several payments of one booking: saving the list also sets "paid" when it's all in
+  const saveInsts = async (b: Booking, list: Inst[]) => {
+    const sum = list.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const full = sum >= (Number(b.amount) || 0) && sum > 0;
+    await patch(b, { installments: list, paid: full, paid_date: full ? (list[list.length - 1]?.date || today()) : null });
+  };
+  const addInst = async (b: Booking) => {
+    if (!(Number(ni.amount) > 0)) { alert("קודם למלא סכום"); return; }
+    await saveInsts(b, [...insts(b), { amount: Number(ni.amount), date: ni.date || today() }]);
+    setNi({ amount: "", date: today() });
+  };
+  const delInst = async (b: Booking, i: number) => {
+    const x = insts(b)[i];
+    if (x?.receipt && !x.receipt.manual) { alert("לתשלום הזה כבר הופקה קבלה במורנינג, אז לא מוחקים אותו כאן."); return; }
+    if (!window.confirm(`למחוק את התשלום של ${money(Number(x?.amount) || 0)}?`)) return;
+    await saveInsts(b, insts(b).filter((_, j) => j !== i));
+  };
   // receipts in morning: a draft (no number) or a real receipt (recorded on the booking)
-  const openReceipt = (b: Booking) => setRc({ b, name: b.label, amount: String(b.amount || ""), currency: "EUR", method: "transfer", description: "" });
+  const openReceipt = (b: Booking, inst?: number) => setRc({ b, inst, name: b.label, amount: String(inst != null ? insts(b)[inst]?.amount || "" : b.amount || ""), currency: "EUR", method: "transfer", description: "" });
   const openManual = () => setRc({ b: null, name: "", amount: "", currency: "EUR", method: "transfer", description: "לינה בהוסטל במאיירהופן" });
   const receipt = async (mode: "draft" | "issue") => {
     if (!rc) return;
@@ -91,7 +115,7 @@ export default function HostelAdmin() {
     setRcBusy(mode);
     const r = await authFetch("/api/admin/receipts/hostel", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(rc.b ? { payment_id: rc.b.id } : { property_id: h?.id, description: rc.description }), mode, clientName: rc.name, amount: Number(rc.amount), currency: rc.currency, payMethod: rc.method }),
+      body: JSON.stringify({ ...(rc.b ? { payment_id: rc.b.id, ...(rc.inst != null ? { installment: rc.inst } : {}) } : { property_id: h?.id, description: rc.description }), mode, clientName: rc.name, amount: Number(rc.amount), currency: rc.currency, payMethod: rc.method }),
     });
     const j = await r.json().catch(() => ({}));
     setRcBusy("");
@@ -101,7 +125,9 @@ export default function HostelAdmin() {
   };
   const markReceipt = async () => {
     if (!rc?.b) return;
-    await patch(rc.b, { receipt: { manual: true, at: new Date().toISOString() } });
+    const mark = { manual: true, at: new Date().toISOString() };
+    if (rc.inst != null) await patch(rc.b, { installments: insts(rc.b).map((x, j) => j === rc.inst ? { ...x, receipt: mark } : x) });
+    else await patch(rc.b, { receipt: mark });
     setRc(null);
   };
 
@@ -165,17 +191,35 @@ export default function HostelAdmin() {
               <tr><th className="text-right p-3">שם</th><th className="text-right p-3">תאריכים</th><th className="text-right p-3">סכום</th><th className="text-right p-3">שולם</th><th className="text-right p-3">קבלה</th><th className="text-right p-3">הערה</th><th className="p-3"></th></tr>
             </thead>
             <tbody>
-              {bookings.map(b => (
-                <tr key={b.id} className="border-t border-gray-100">
-                  <td className="p-3 font-bold text-gray-900">{b.label}</td>
+              {bookings.map(b => {
+                const list = insts(b); const got = paidSum(b); const left = (Number(b.amount) || 0) - got; const open = openId === b.id;
+                return (<Fragment key={b.id}>
+                <tr className="border-t border-gray-100">
+                  <td className="p-3 font-bold text-gray-900 whitespace-nowrap">
+                    <button type="button" onClick={() => { setOpenId(open ? null : b.id); setNi({ amount: "", date: today() }); }}
+                      className="inline-flex items-center gap-1.5 hover:text-blue-700" title="תשלומים">
+                      <span className={`text-gray-400 text-xs transition-transform ${open ? "rotate-180" : ""}`}>▼</span>{b.label}
+                    </button>
+                    {list.length > 0 && <span className="mr-2 text-[11px] font-bold text-gray-400">{list.length} תשלומים</span>}
+                  </td>
                   <td className="p-3 text-gray-600 whitespace-nowrap">{day(b.due_date)}{b.month ? ` – ${day(b.month)}` : ""}</td>
-                  <td className="p-3 font-bold tabular-nums">{money(Number(b.amount) || 0)}</td>
+                  <td className="p-3 tabular-nums whitespace-nowrap">
+                    <div className="font-bold">{money(Number(b.amount) || 0)}</div>
+                    {list.length > 0 && left > 0 && <div className="text-[11px] font-bold text-red-600">חסר {money(left)}</div>}
+                  </td>
                   <td className="p-3">
-                    <button type="button" onClick={() => patch(b, { paid: !b.paid, paid_date: !b.paid ? new Date().toISOString().slice(0, 10) : null })}
-                      className={`px-3 py-1 rounded-full text-xs font-bold ${b.paid ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>{b.paid ? "שולם" : "ממתין"}</button>
+                    {list.length > 0 ? (
+                      <button type="button" onClick={() => setOpenId(open ? null : b.id)}
+                        className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap ${left <= 0 ? "bg-green-100 text-green-700" : "bg-sky-100 text-sky-700"}`}>{left <= 0 ? "שולם" : `שולם ${money(got)}`}</button>
+                    ) : (
+                      <button type="button" onClick={() => patch(b, { paid: !b.paid, paid_date: !b.paid ? today() : null })}
+                        className={`px-3 py-1 rounded-full text-xs font-bold ${b.paid ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>{b.paid ? "שולם" : "ממתין"}</button>
+                    )}
                   </td>
                   <td className="p-3 whitespace-nowrap">
-                    {b.receipt ? (
+                    {list.length > 0 && !b.receipt ? (
+                      <span className="text-[11px] text-gray-400">לפי תשלום ▼</span>
+                    ) : b.receipt ? (
                       <span className="text-xs font-bold text-green-700">
                         ✓ {b.receipt.manual ? "סומן ידנית" : `קבלה ${b.receipt.number || ""}`}
                         {b.receipt.url && <a href={b.receipt.url} target="_blank" rel="noreferrer" className="mr-1 underline">צפייה</a>}
@@ -188,7 +232,40 @@ export default function HostelAdmin() {
                   <td className="p-3 text-gray-500">{b.note}</td>
                   <td className="p-3 text-left"><button type="button" onClick={() => remove(b)} className="text-xs font-bold text-red-600 hover:underline">מחיקה</button></td>
                 </tr>
-              ))}
+                {open && (
+                  <tr className="bg-gray-50/70">
+                    <td colSpan={7} className="px-4 pb-4 pt-1">
+                      <div className="rounded-xl border border-gray-200 bg-white p-3">
+                        <div className="text-xs font-bold text-gray-500 mb-2">תשלומים של {b.label}</div>
+                        {list.length === 0 && <p className="text-xs text-gray-400 mb-2">עוד אין תשלומים. מוסיפים כל תשלום שנכנס, והסכום שחסר מתעדכן לבד.</p>}
+                        {list.map((x, i) => (
+                          <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5 border-b border-gray-100 last:border-0 text-sm">
+                            <span className="text-gray-400 text-xs w-14">תשלום {i + 1}</span>
+                            <span className="text-gray-600 tabular-nums">{day(x.date)}</span>
+                            <span className="font-bold tabular-nums">{money(Number(x.amount) || 0)}</span>
+                            {x.receipt ? (
+                              <span className="text-xs font-bold text-green-700">✓ {x.receipt.manual ? "סומן ידנית" : `קבלה ${x.receipt.number || ""}`}
+                                {x.receipt.url && <a href={x.receipt.url} target="_blank" rel="noreferrer" className="mr-1 underline">צפייה</a>}</span>
+                            ) : (
+                              <button type="button" onClick={() => openReceipt(b, i)} className="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 hover:bg-blue-100">+ קבלה</button>
+                            )}
+                            <button type="button" onClick={() => delInst(b, i)} className="mr-auto text-gray-300 hover:text-red-500 text-xs" title="מחיקת התשלום">✕</button>
+                          </div>
+                        ))}
+                        <div className="flex flex-wrap items-end gap-2 mt-3">
+                          <label className="text-xs text-gray-500">סכום (€)<input type="number" value={ni.amount} onChange={e => setNi(v => ({ ...v, amount: e.target.value }))} className={`${inputCls} w-32`} placeholder={left > 0 ? String(Math.round(left)) : ""} /></label>
+                          <label className="text-xs text-gray-500">תאריך<input type="date" value={ni.date} onChange={e => setNi(v => ({ ...v, date: e.target.value }))} className={`${inputCls} w-40`} /></label>
+                          <button type="button" onClick={() => addInst(b)} className="h-[42px] px-4 rounded-xl bg-blue-600 text-white text-sm font-bold">+ תשלום</button>
+                        </div>
+                        <div className={`mt-3 text-sm font-bold ${left > 0 ? "text-red-600" : "text-green-700"}`}>
+                          שולם {money(got)} מתוך {money(Number(b.amount) || 0)} · {left > 0 ? `חסר ${money(left)}` : left < 0 ? `שולם ${money(-left)} יותר מהסכום` : "✓ שולם במלואו"}
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>);
+              })}
             </tbody>
           </table>
         </div>
@@ -217,7 +294,7 @@ export default function HostelAdmin() {
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center" onClick={() => !rcBusy && setRc(null)}>
           <div className="w-full md:max-w-md bg-white rounded-t-2xl md:rounded-2xl p-5" onClick={e => e.stopPropagation()} dir="rtl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-gray-900">{rc.b ? `קבלה · ${rc.b.label}` : "קבלה ידנית"}</h3>
+              <h3 className="text-lg font-bold text-gray-900">{rc.b ? `קבלה · ${rc.b.label}${rc.inst != null ? ` · תשלום ${rc.inst + 1}` : ""}` : "קבלה ידנית"}</h3>
               <button type="button" onClick={() => setRc(null)} className="text-gray-400 text-xl leading-none" aria-label="סגירה">×</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
