@@ -120,3 +120,51 @@ export async function issueReceipt(d: ReceiptDraft): Promise<IssuedReceipt> {
   if (!r.ok || !j.id) throw new Error(`morning issue failed: ${j.errorMessage || r.status}`);
   return { id: j.id, number: j.number != null ? String(j.number) : undefined, url: j.url?.he || j.url?.origin };
 }
+
+/** a receipt's morning id from its number (for receipts made outside the site) */
+export async function findDocIdByNumber(number: string, type = 400): Promise<string | null> {
+  const t = await token();
+  const r = await fetch(`${BASE()}/documents/search`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
+    body: JSON.stringify({ number: Number(number), type: [type], pageSize: 5 }),
+  });
+  const j = await r.json().catch(() => ({})) as { items?: { id?: string; number?: string | number }[] };
+  const hit = (j.items ?? []).find(x => String(x.number) === String(number));
+  return hit?.id ?? null;
+}
+
+/**
+ * ISSUE a real חשבונית מס (305) that closes an earlier receipt — the API twin of
+ * morning's "הפקת מסמך מתוך מסמך". A tax invoice needs an INCOME line (a receipt
+ * has only payments — sending payments alone is why the trip task never worked).
+ * VAT: exempt (פטור) — Idan's decision 9.12.2026 for vacations abroad.
+ * Still NO email ever (emails: []).
+ */
+export async function issueTaxInvoiceFromReceipt(d: {
+  clientName: string; clientPhone?: string; amount: number; currency: "ILS" | "EUR";
+  description: string; remarks: string; receiptId?: string;
+}): Promise<IssuedReceipt> {
+  const t = await token();
+  const price = Math.round(d.amount * 100) / 100;
+  const body = {
+    type: 305,
+    lang: "he",
+    currency: d.currency,
+    vatType: 1, // document: פטור ממע"מ
+    rounding: false,
+    description: d.description.slice(0, 250),
+    ...(d.receiptId ? { linkedDocumentIds: [d.receiptId], linkType: "link" } : {}),
+    client: { name: d.clientName || "לקוח/ה", ...(d.clientPhone ? { phone: d.clientPhone } : {}), emails: [] as string[], add: false },
+    income: [{ description: d.description.slice(0, 250) || "חופשת סקי", quantity: 1, price, currency: d.currency, vatType: 2 /* פטור */ }],
+    remarks: d.remarks.slice(0, 250),
+  };
+  const r = await fetch(`${BASE()}/documents`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({})) as { id?: string; number?: string | number; url?: { he?: string; origin?: string }; errorMessage?: string };
+  if (!r.ok || !j.id) throw new Error(`morning: ${j.errorMessage || r.status}`);
+  return { id: j.id, number: j.number != null ? String(j.number) : undefined, url: j.url?.he || j.url?.origin };
+}

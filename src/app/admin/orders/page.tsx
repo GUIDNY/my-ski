@@ -342,7 +342,7 @@ export default function OrdersAdmin() {
 
   // ===== קבלות ותשלומים: per-guest payments + a morning DRAFT receipt per payer =====
   type Receipt = { id?: string; number?: string; url?: string; at?: string; auto?: boolean; manual?: boolean };
-  type PayRow = { name: string; amount: string; currency: "ILS" | "EUR"; method: string; receipt?: Receipt; tripDoc?: Receipt };
+  type PayRow = { name: string; amount: string; currency: "ILS" | "EUR"; method: string; receipt?: Receipt; tripDoc?: Receipt; tripErr?: string };
   const [payOrder, setPayOrder] = useState<Order | null>(null);
   const [payRows, setPayRows] = useState<PayRow[]>([]);
   const [payBusy, setPayBusy] = useState<number | null>(null);
@@ -389,7 +389,7 @@ export default function OrdersAdmin() {
 
   const openPayments = (o: Order) => {
     const saved = Array.isArray(o.ops?.x_payments) ? (o.ops!.x_payments as PayRow[]) : null;
-    if (saved && saved.length) { setPayRows(saved.map(r => ({ name: String(r.name || ""), amount: String(r.amount || ""), currency: r.currency === "EUR" ? "EUR" : "ILS", method: String(r.method || ""), receipt: r.receipt, tripDoc: r.tripDoc }))); setPayOrder(o); return; }
+    if (saved && saved.length) { setPayRows(saved.map(r => ({ name: String(r.name || ""), amount: String(r.amount || ""), currency: r.currency === "EUR" ? "EUR" : "ILS", method: String(r.method || ""), receipt: r.receipt, tripDoc: r.tripDoc, tripErr: r.tripErr }))); setPayOrder(o); return; }
     const names = String(o.customer_name || "").split(/\s*[,+]\s*|\s+ו-\s*/).map(n => n.trim()).filter(Boolean);
     const ils = Number(o.amount_ils) > 0;
     const rows: PayRow[] = (names.length ? names : ["לקוח/ה"]).map((name, i) => ({
@@ -445,6 +445,33 @@ export default function OrdersAdmin() {
     setPayBusy(null);
     if (!r.ok || !j.receipt) { alert(`ההפקה נכשלה: ${j.error || "שגיאה"}`); return; }
     const rows = j.rows as PayRow[];
+    setPayRows(rows);
+    const ops = { ...(payOrder.ops || {}), x_payments: rows };
+    setOrders(prev => prev.map(x => x.id === payOrder.id ? { ...x, ops } : x));
+    setPayOrder(prev => prev ? { ...prev, ops } : prev);
+  };
+
+  // ISSUE a real חשבונית מס (פטור) from this payer's receipt (explicit confirm first)
+  const rowInvoice = async (i: number) => {
+    if (!payOrder) return;
+    const r0 = payRows[i];
+    let receiptNumber: string | undefined;
+    if (!r0.receipt?.id && !r0.receipt?.number) {
+      const n = prompt("הקבלה סומנה ידנית. מה מספר הקבלה במורנינג? (למשל 80001)");
+      if (!n || !/^\d+$/.test(n.trim())) return;
+      receiptNumber = n.trim();
+    }
+    const sign = r0.currency === "EUR" ? "€" : "₪";
+    if (!confirm(`להפיק חשבונית מס אמיתית במורנינג מתוך הקבלה?\n\nעל שם: ${r0.name}\nסכום: ${sign}${Number(r0.amount).toLocaleString()} (פטור ממע״מ)\nקבלה: ${r0.receipt?.number || receiptNumber || ""}\n\nמסמך רשמי עם מספר, מקושר לקבלה וסוגר אותה. לא נשלח ללקוח שום מייל.`)) return;
+    setPayBusy(i);
+    const r = await authFetch("/api/admin/receipts/invoice", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: payOrder.id, rowIndex: i, receiptNumber }),
+    });
+    const j = await r.json().catch(() => ({}));
+    setPayBusy(null);
+    if (!r.ok || !j.rows) { alert(`ההפקה נכשלה: ${j.error || "שגיאה"}`); return; }
+    const rows = (j.rows as PayRow[]).map(x => ({ ...x, name: String(x.name || ""), amount: String(x.amount || ""), currency: (x.currency === "EUR" ? "EUR" : "ILS") as "ILS" | "EUR", method: String(x.method || "") }));
     setPayRows(rows);
     const ops = { ...(payOrder.ops || {}), x_payments: rows };
     setOrders(prev => prev.map(x => x.id === payOrder.id ? { ...x, ops } : x));
@@ -1232,7 +1259,15 @@ export default function OrdersAdmin() {
                       </span>
                     ) : null}
                     {r.receipt ? (
-                      <></>
+                      !r.tripDoc ? (
+                        <>
+                          <button onClick={() => rowInvoice(i)} disabled={payBusy === i}
+                            className="rounded-xl bg-sky-600 text-white px-3 py-2 text-xs font-bold hover:bg-sky-700 transition disabled:opacity-50">
+                            🧾 {payBusy === i ? "מפיק…" : "חשבונית מתוך קבלה"}
+                          </button>
+                          {r.tripErr && <span className="text-[11px] font-bold text-red-600" title={r.tripErr}>⚠️ האוטומטי נכשל: {r.tripErr.slice(0, 60)}</span>}
+                        </>
+                      ) : <></>
                     ) : (
                       <>
                         <button onClick={() => rowReceiptDraft(i)} disabled={payBusy === i}
