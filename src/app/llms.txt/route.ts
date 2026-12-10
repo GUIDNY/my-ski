@@ -30,6 +30,14 @@ const dm = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7
  * the same "taken" rule as the apartment pages and /search. Empty when the
  * database doesn't answer (the rest of the file still goes out).
  */
+/** the sleeping arrangement, from the lines of the description that name a bed or a sofa bed */
+function bedsOf(description: string | null | undefined): string {
+  const lines = (description ?? "").split(/\n|(?<=[.!])\s+/)
+    .map(l => l.replace(/^[^\p{L}\d]+/u, "").replace(/[.\s]+$/, "").trim())
+    .filter(l => /מיט|ספה נפתחת|ספה שנפתחת|קומותיים|קומתיים/.test(l) && l.length <= 140);
+  return [...new Set(lines)].slice(0, 4).join("; ");
+}
+
 async function apartmentFacts(): Promise<string> {
   try {
     const db = createServerClient();
@@ -51,7 +59,8 @@ async function apartmentFacts(): Promise<string> {
         residence ? `בניין ${residence}` : "",
         from ? `לילה החל מ-${eur(from)} לדירה כולה` : "",
       ].filter(Boolean).join(", ");
-      return `- [${aptDisplayName(a)}](${SITE}${aptPath(a)}): ${facts}.`;
+      const beds = bedsOf(a.description);
+      return `- [${aptDisplayName(a)}](${SITE}${aptPath(a)}): ${facts}.${beds ? ` שינה: ${beds}.` : ""}`;
     }).join("\n");
 
     // every Saturday still ahead in the lift season
