@@ -271,6 +271,7 @@ export default async function PackagesPage() {
         <nav aria-label="עוד בתכנון" className="flex flex-wrap gap-x-5 gap-y-2 text-[16px]">
           <Link href="/weekly?deal=full" className="font-bold text-accent hover:text-accent-hover">כל השבועות, שבת עד שבת</Link>
           <Link href="/transfers" className="font-bold text-accent hover:text-accent-hover">הסעות לואל טורנס</Link>
+          <Link href={encodeURI("/guide/חבילת-סקי-כולל-טיסה")} className="font-bold text-accent hover:text-accent-hover">חבילת סקי כולל טיסה</Link>
           <Link href={encodeURI("/guide/מחיר-סקי-פס-ואל-טורנס")} className="font-bold text-accent hover:text-accent-hover">מחיר סקי פס</Link>
           <Link href={encodeURI("/guide/מתי-לנסוע-לואל-טורנס")} className="font-bold text-accent hover:text-accent-hover">מתי לנסוע</Link>
           <Link href={encodeURI("/guide/חופשת-סקי-לקבוצות-בואל-טורנס")} className="font-bold text-accent hover:text-accent-hover">חופשת סקי לקבוצות</Link>

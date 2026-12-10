@@ -12,7 +12,7 @@ import { alternatesFor } from "@/lib/intl/metadata";
 
 export const metadata = pageMeta({
   title: "חופשת סקי בואל טורנס: דירות לחבר'ה, סקי פס והסעה | SkiShare",
-  description: "SkiShare, חברה ישראלית להשכרת דירות בואל טורנס: מזמינים ומשלמים באתר, ומוסיפים סקי פס, הסעה, ציוד וטיסה ישירה. כל אחד משלם את החלק שלו.",
+  description: "SkiShare, חברה ישראלית לחופשות סקי בצרפת: דירות בואל טורנס, ומוסיפים סקי פס, הסעה, ציוד וטיסה ישירה מתל אביב. מזמינים באתר, וכל אחד משלם את החלק שלו.",
   path: "/",
   languages: alternatesFor(""),
 });
@@ -44,7 +44,7 @@ const included = [
   { title: "סקי פס", text: "ואל טורנס, או כל 600 הק\"מ של שלושת העמקים.", badge: "אם רוצים", link: { href: "/guide/מחיר-סקי-פס-ואל-טורנס", label: "מחירים" } },
   { title: "הסעה מהשדה", text: "שאטל ישיר עד הדירה, הלוך וחזור.", badge: "אם רוצים", link: { href: "/transfers", label: "הסעות" } },
   { title: "ציוד", text: "סקי או סנובורד לכל ימי הגלישה, מחכה לכם מוכן בחנות בכפר.", badge: "אם רוצים", link: { href: "/equipment", label: "השכרת ציוד" } },
-  { title: "טיסה ישירה", text: "רק כשיש ישירה מתל אביב בתאריכים שלכם, במחיר האמיתי.", badge: "כשיש", link: { href: "/guide/איך-מגיעים-לואל-טורנס-מישראל", label: "איך מגיעים" } },
+  { title: "טיסה ישירה", text: "רק כשיש ישירה מתל אביב בתאריכים שלכם, במחיר האמיתי.", badge: "כשיש", link: { href: "/guide/חבילת-סקי-כולל-טיסה", label: "חופשה כולל טיסה" } },
 ];
 
 // Real Google reviews of SkiShare ("סקי שר", 4.9 from 67), quoted from Google,
