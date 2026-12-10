@@ -8,13 +8,13 @@ export async function GET(req: NextRequest) {
   const user = await sessionUser(req);
   if (!user) return NextResponse.json({ error: "login required" }, { status: 401 });
   const db = createServerClient();
-  let query = db
+  const query = db
     .from("bookings")
     .select("*, apartment:apartments(name, type)")
     .order("created_at", { ascending: false });
   if (!isAdminUser(user)) {
-    if (!user.email || !user.email_confirmed_at) return NextResponse.json([]);
-    query = query.ilike("customer_email", user.email);
+    // sign-up does not verify emails, so an email match is no proof the bookings are theirs (10.12.2026)
+    return NextResponse.json([]);
   }
   const { data, error } = await query;
 

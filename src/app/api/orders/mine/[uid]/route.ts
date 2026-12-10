@@ -12,13 +12,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
   if (!user) return NextResponse.json({ error: "login required" }, { status: 401 });
   if (user.id !== uid) return NextResponse.json({ error: "not your account" }, { status: 403 });
   const db = createServerClient();
-  const email = user.email_confirmed_at ? user.email : null;
-
-  // A verified login email proves ownership: (re)link every order whose
-  // customer_email matches — even if it was linked to a stale/old account id.
-  if (email) {
-    await db.from("orders").update({ user_id: uid }).ilike("customer_email", email);
-  }
+  // No linking by email (Idan, 10.12.2026): sign-up does not verify the email address, so a stranger
+  // could register with a customer's email and see their orders. An order joins an account only
+  // through its code (/api/orders/claim), which the customer gets in the booking email (/my?code=...).
 
   const { data, error } = await db
     .from("orders")
