@@ -6,13 +6,14 @@ import AppPromo from "@/components/home/AppPromo";
 import Snow from "@/components/Snow";
 import RevealOnScroll from "@/components/home/RevealOnScroll";
 import WeekPackages, { WeekPackagesSkeleton } from "@/components/home/WeekPackages";
+import TripAnswer from "@/components/home/TripAnswer";
 import { helperWaHref } from "@/lib/helper-whatsapp";
 import { pageMeta } from "@/lib/page-meta";
 import { alternatesFor } from "@/lib/intl/metadata";
 
 export const metadata = pageMeta({
-  title: "חופשת סקי בואל טורנס: דירות לחבר'ה, סקי פס והסעה | SkiShare",
-  description: "SkiShare, חברה ישראלית לחופשות סקי בצרפת: דירות בואל טורנס, ומוסיפים סקי פס, הסעה, ציוד וטיסה ישירה מתל אביב. מזמינים באתר, וכל אחד משלם את החלק שלו.",
+  title: "חופשת סקי בואל טורנס 2026/27: דירות, סקי פס והסעה במחיר לאדם | SkiShare",
+  description: "חופשת סקי בואל טורנס עם SkiShare: דירות שלנו בכפר, סקי פס, הסעה מהשדה וציוד, במחיר לאדם לכל שבוע בעונה. טיסה ישירה מתל אביב כשיש, וכל אחד משלם את החלק שלו.",
   path: "/",
   languages: alternatesFor(""),
 });
@@ -71,6 +72,12 @@ const faq = [
   { q: "אפשר שכל אחד ישלם בנפרד?", a: "כן. כל אחד מהחבורה מקבל קישור ומשלם את החלק שלו." },
   { q: "ומה אם צריך לבטל?", a: "יש אפשרות לביטול גמיש, ומדיניות מסודרת למצבי חירום כמו סגירת שמיים או ביטולי טיסות. כל הפרטים בעמודי המדיניות." },
   { q: "איך מגיעים מהשדה לדירה?", a: "שאטל ישיר משדה התעופה עד הדירה, הלוך וחזור. רק צריך לשלוח לנו את פרטי הטיסה." },
+  // the questions customers ask most in the chat and on WhatsApp
+  { q: "המחיר כולל טיסה?", a: "המחירים באתר הם בלי הטיסה. לכל דירה או חבילה אפשר להוסיף טיסה ישירה מתל אביב כשיש כזו בתאריכים שלכם. לליון יש טיסה ישירה בימי שלישי וחמישי כל העונה, ובשבתות מ-12.12.2026 עד 6.3.2027." },
+  { q: "אפשר לנסוע בלי לטוס בשבת?", a: "כן. בדירות שלנו נכנסים בכל יום בשבוע, מ-4 לילות, ויש טיסות ישירות לליון בימי שלישי וחמישי." },
+  { q: "אפשר פחות משבוע?", a: "כן, בדירות שלנו. המינימום הוא 4 לילות, ולשהות קצרה יותר יש תוספת חד-פעמית של €100." },
+  { q: "אנחנו קבוצה גדולה, מה עושים?", a: "לוקחים כמה דירות קרובות, בהזמנה אחת, וכל אחד משלם את החלק שלו בקישור משלו." },
+  { q: "יש לכם יעדים אחרים חוץ מואל טורנס?", a: "לא. אנחנו עושים רק ואל טורנס, ושם אנחנו מכירים כל דירה וכל מסלול." },
 ];
 
 /* ── Page ─────────────────────────────────────────────────── */
@@ -152,6 +159,11 @@ export default function Home() {
           <WeekPackages />
         </Suspense>
       </div>
+
+      {/* ── The plain answer: what a week costs per person, live ── */}
+      <Suspense fallback={null}>
+        <TripAnswer />
+      </Suspense>
 
       {/* ── Who we are: the two owners, on the mountain ─── */}
       <section className="max-w-[1240px] mx-auto px-5 md:px-6 py-10 md:py-14 flex flex-wrap gap-8 md:gap-14 items-center">

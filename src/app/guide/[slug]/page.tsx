@@ -7,6 +7,8 @@ import GuideIcon from "../guide-icon";
 import RichText from "../rich-text";
 import Table from "../guide-table";
 import LiveWeeks from "../live-weeks";
+import BuildPackage from "@/components/BuildPackage";
+import { loadPackageWeeks } from "@/lib/package-prices-server";
 import { pageMeta } from "@/lib/page-meta";
 import { ORG_ID, SITE, WEBSITE_ID, VAL_THORENS, breadcrumbLd, faqLd, ldJson, siteUrl } from "@/lib/site";
 import { loadWeekPrices } from "@/lib/week-prices-server";
@@ -90,6 +92,9 @@ export default async function GuideArticle({ params }: { params: Promise<{ slug:
   // the open weeks' prices as of this build (the table then refreshes in the browser)
   const weekPrices = guide.sections.some(s => s.liveWeeks) ? await loadWeekPrices() : null;
 
+  // the package price per person of the next open weeks, as of this build (refreshed in the browser too)
+  const packages = await loadPackageWeeks().catch(() => null);
+
   // about 200 words a minute
   const words = [guide.intro, ...guide.sections.flatMap(sectionStrings), ...guide.faqs.flatMap(f => [f.q, f.a])]
     .map(plainText).join(" ").split(/\s+/).filter(Boolean).length;
@@ -156,6 +161,8 @@ export default async function GuideArticle({ params }: { params: Promise<{ slug:
                 {s.after?.map((p, pi) => (
                   <p key={pi} className={paragraph}><RichText text={p} /></p>
                 ))}
+                {/* after the first part of every guide: real prices and a way into the booking */}
+                {i === 0 && <BuildPackage initial={packages} className="mt-4" />}
               </section>
             ))}
           </div>
@@ -201,7 +208,7 @@ export default async function GuideArticle({ params }: { params: Promise<{ slug:
           )}
 
           <div className="mt-14 rounded-card bg-ink text-white px-6 py-8 md:px-9 md:py-10 flex flex-col gap-5">
-            <p className="font-display font-bold text-[24px] md:text-[28px] leading-tight">מתכננים חופשת סקי בואל טורנס?</p>
+            <p className="font-display font-bold text-[24px] md:text-[28px] leading-tight">מתכננים <Link href="/" className="underline underline-offset-4 decoration-white/40 hover:decoration-white">חופשת סקי בואל טורנס</Link>?</p>
             <div className="flex flex-wrap gap-3">
               <Link href="/apartments" className="inline-flex items-center justify-center min-h-[52px] px-6 rounded-[14px] bg-white text-ink font-bold text-[16px] hover:bg-accent-soft transition-colors">
                 דירות בואל טורנס

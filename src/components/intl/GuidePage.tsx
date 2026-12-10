@@ -8,7 +8,8 @@ import Table from "@/app/guide/guide-table";
 import LiveWeeks from "@/app/guide/live-weeks";
 import { plainText, type GuideSection } from "@/lib/guides";
 import { ORG_ID, SITE, VT_ID, WEBSITE_ID, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
-import { loadWeekPrices } from "@/lib/week-prices-server";
+import { loadWeekPrices, loadWeekOffers } from "@/lib/week-prices-server";
+import BookWeeks from "./BookWeeks";
 import { GUIDE_PAIRS, SITE_URL, guidePath, type Lang } from "@/lib/intl/config";
 import { DICT } from "@/lib/intl/dict";
 import { monthName } from "@/lib/intl/format";
@@ -84,6 +85,8 @@ export default async function GuidePage({ lang, slug }: { lang: Lang; slug: stri
   const crumbsLd = breadcrumbLd([[t.nav.home, `/${lang}`], [g.hubTitle, `/${lang}/guide`], [guide.title, path]]);
 
   const weekPrices = guide.sections.some(s => s.liveWeeks) ? await loadWeekPrices() : null;
+  // the next open weeks with a real price, shown after the first part of every guide
+  const offers = await loadWeekOffers().catch(() => null);
 
   const words = [guide.intro, ...guide.sections.flatMap(sectionStrings), ...guide.faqs.flatMap(f => [f.q, f.a])]
     .map(plainText).join(" ").split(/\s+/).filter(Boolean).length;
@@ -148,6 +151,7 @@ export default async function GuidePage({ lang, slug }: { lang: Lang; slug: stri
                 {s.after?.map((p, pi) => (
                   <p key={pi} className={paragraph}><RichText text={p} /></p>
                 ))}
+                {i === 0 && <BookWeeks lang={lang} offers={offers} className="mt-4" />}
               </section>
             ))}
           </div>

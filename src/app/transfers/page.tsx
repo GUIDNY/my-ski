@@ -3,6 +3,8 @@ import { wrap, card, h2 } from "@/components/ui";
 import { TRANSFER_PRICE } from "@/lib/deal-pricing";
 import { ORG_ID, SITE, VAL_THORENS, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
 import TransfersClient from "./TransfersClient";
+import BuildPackage from "@/components/BuildPackage";
+import { loadPackageWeeks } from "@/lib/package-prices-server";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -22,6 +24,8 @@ export default async function TransfersPage({ searchParams }: Props) {
   const checkin = ISO.test(one(params.checkin)) ? one(params.checkin) : "";
   const checkout = ISO.test(one(params.checkout)) ? one(params.checkout) : "";
   const guests = Math.min(20, Math.max(1, parseInt(one(params.guests)) || 2));
+  // the package price per person of the next open weeks (the transfer is part of it)
+  const packages = await loadPackageWeeks().catch(() => null);
 
   const faq = [
     {
@@ -107,6 +111,8 @@ export default async function TransfersPage({ searchParams }: Props) {
               ))}
             </ol>
           </section>
+
+          <BuildPackage initial={packages} title="צריכים גם דירה? ההסעה כבר בתוך החבילה" />
 
           <section className="flex flex-col gap-4" aria-labelledby="airport">
             <h2 id="airport" className={h2}>מאיזה שדה: ז&apos;נבה או ליון?</h2>
