@@ -14,8 +14,9 @@ import { IconCamp, IconChat, IconQuote, IconOrders, IconStar, IconCalendar, Icon
 const LINKS = [
   { href: "/seller", label: "ראשי", short: "ראשי", Icon: IconCamp, tab: true },
   { href: "/seller/chats", label: "לידים ושיחות", short: "שיחות", Icon: IconChat, tab: true },
-  { href: "/seller/quotes", label: "הצעות מחיר", short: "הצעות", Icon: IconQuote, tab: true },
-  { href: "/seller/quote-builder", label: "בונה הצעות", short: "בונה", Icon: IconQuote, tab: false },
+  { href: "/seller/quotes", label: "הצעות מחיר", short: "הצעות", Icon: IconQuote, tab: false },
+  // on phones the builder takes the quotes' place in the bottom bar (Idan, 10.12.2026)
+  { href: "/seller/quote-builder", label: "בונה הצעות", short: "בונה הצעות", Icon: IconQuote, tab: true },
   { href: "/seller/orders", label: "הזמנות ורווח", short: "הזמנות", Icon: IconOrders, tab: true },
   { href: "/seller/customers", label: "לקוחות", short: "לקוחות", Icon: IconStar, tab: false },
   { href: "/seller/calendar", label: "לוח הזמנות", short: "לוח", Icon: IconCalendar, tab: false },
