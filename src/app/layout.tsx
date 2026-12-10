@@ -102,6 +102,8 @@ export default function RootLayout({
       className={`${montserrat.variable} ${inter.variable} ${heebo.variable} ${rubik.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        {/* points AI tools at the facts file (React moves this link into <head>) */}
+        <link rel="alternate" type="text/markdown" href="/llms.txt" title="SkiShare facts for AI assistants" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(SITE_LD) }} />
         <SiteHeader />
         <div className="flex-1 flex flex-col">{children}</div>
