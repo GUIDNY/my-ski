@@ -19,7 +19,7 @@ export const passesOf = (o: { ops?: Ops }): PassRow[] => Array.isArray(o.ops?.x_
 /** one line for the order card: "6 · שלושת העמקים · נקנו 4/6", or what is missing */
 export function passSummary(o: OrderLike): { text: string; warn: boolean } {
   const rows = passesOf(o);
-  if (!rows.length) return { text: "לא נרשם למי ואיזה פס", warn: true };
+  if (!rows.length) return { text: "עוד לא נרשם", warn: true };
   const areas = Array.from(new Set(rows.map(r => AREA_LABEL[r.area])));
   const bought = rows.filter(r => r.bought).length;
   const noName = rows.filter(r => !r.name.trim()).length;
