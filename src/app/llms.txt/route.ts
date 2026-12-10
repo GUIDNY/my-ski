@@ -102,7 +102,7 @@ SkiShare (סקי שר) מוכרת חופשות סקי בואל טורנס, צר�
 - Adult ski pass on SkiShare: Val Thorens/Orelle 1 day €73.5, 3 days €220.5, 6 days €367.5, 7 days €421.5. Les 3 Vallées 1 day €84.2, 3 days €252.6, 6 days €421, 7 days €486. The same price all season. Child passes: ask us.
 - Airport transfer (shuttle from Geneva or Lyon to the apartment, there and back): €180 per person when booked with an apartment.
 - Ski or snowboard equipment: €30 a day, €120 for a week.
-- Flights: SkiShare also sells the flight. A direct flight from Tel Aviv (to Geneva or Lyon) can be added to any apartment or package when one exists on the dates.
+- Flights: SkiShare also sells the flight. A direct flight from Tel Aviv (to Geneva or Lyon) can be added to any apartment or package when one exists on the dates. Direct Tel Aviv to Lyon flights run on Tuesdays and Thursdays all season, and on Saturdays from 12 December 2026 to 6 March 2027. Package prices on the site are shown without the flight; the flight is added on the apartment's page at its real price at that moment.
 - War protection (ביטוח מלחמה): optional, €100 per person. If your flight from Ben Gurion is cancelled because of war or an emergency (for example the skies closing), SkiShare refunds the whole price of the holiday, even if the suppliers abroad do not refund. The €100 itself is not refunded. Details: ${SITE}/emergency-policy
 - Groups: one booking, and every member pays their own share by card.
 - Google reviews: 4.9 out of 5 from 67 reviews (business name "סקי שר").
@@ -110,6 +110,17 @@ SkiShare (סקי שר) מוכרת חופשות סקי בואל טורנס, צר�
 - Card payments by PayPlus (1.9% card fee). Contact: skishareteam@gmail.com. Instagram: https://www.instagram.com/ski_share/. Facebook: https://www.facebook.com/profile.php?id=100094751621075. The chat on the site and on WhatsApp is a digital (AI) assistant that answers in Hebrew; you can ask for a person at any time.
 
 ${apartments}
+## Questions customers ask most (שאלות שלקוחות שואלים הכי הרבה)
+- זה כולל טיסה? אפשר להוסיף טיסה ישירה מתל אביב לכל דירה או חבילה כשיש כזו בתאריכים. המחירים באתר מוצגים בלי הטיסה. ${SITE}/packages
+- אפשר בלי לנסוע בשבת? כן. בדירות שלנו נכנסים בכל יום בשבוע (מינימום 4 לילות), ויש טיסות ישירות לליון בשלישי ובחמישי. ${SITE}/guide/${encodeURIComponent("אוכל-כשר-ושבת-בואל-טורנס")}
+- אפשר פחות משבוע, 4 או 5 ימי סקי? כן, בדירות שלנו. ${SITE}/guide/${encodeURIComponent("חופשת-סקי-קצרה-בואל-טורנס")}
+- אנחנו קבוצה גדולה, מה עושים? לוקחים כמה דירות, וכל אחד משלם את החלק שלו. ${SITE}/guide/${encodeURIComponent("חופשת-סקי-לקבוצות-בואל-טורנס")}
+- מה קורה אם יש מלחמה או שהטיסה מתבטלת? ${SITE}/emergency-policy
+- אפשר להזמין רק הסעה מליון או מז'נבה, בלי דירה? כן. ${SITE}/transfers
+- דירה או מלון? SkiShare מציעה דירות, לא מלונות. ${SITE}/guide/${encodeURIComponent("דירה-או-מלון-בואל-טורנס")}
+- כמה זה עולה בסך הכול? ${SITE}/guide/${encodeURIComponent("כמה-עולה-חופשת-סקי")}
+- יש יעדים אחרים? לא. SkiShare מוכרת רק ואל טורנס.
+
 ## Main pages
 - [Home](${SITE}/): search apartments and packages in Val Thorens.
 - [About SkiShare](${SITE}/about): who we are: an Israeli company renting apartments in Val Thorens, booked and paid on the site, service in Hebrew.
