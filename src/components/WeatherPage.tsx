@@ -3,6 +3,10 @@ import { wrap, card, btn } from "@/components/ui";
 import { getForecast, weatherOf, VT, type Day } from "@/lib/forecast";
 import { LIFT_DATES } from "@/lib/deal-pricing";
 import { SITE, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
+import BuildPackage from "@/components/BuildPackage";
+import BookWeeks from "@/components/intl/BookWeeks";
+import { loadPackageWeeks } from "@/lib/package-prices-server";
+import { loadWeekOffers } from "@/lib/week-prices-server";
 
 /*
  * "תחזית ואל טורנס" / "Val Thorens weather forecast" / "Météo Val Thorens":
@@ -87,6 +91,9 @@ function faqs(lang: L, snow7: number | null, d0?: Day) {
 export default async function WeatherPage({ lang }: { lang: L }) {
   const t = T[lang];
   const f = await getForecast();
+  // the next open weeks with their prices: packages per person in Hebrew, apartments in English and French
+  const packages = lang === "he" ? await loadPackageWeeks().catch(() => null) : null;
+  const offers = lang === "he" ? null : await loadWeekOffers().catch(() => null);
   const dir = lang === "he" ? "rtl" : "ltr";
   const dayName = (iso: string, i: number) => i === 0 ? t.today
     : new Date(iso + "T12:00:00").toLocaleDateString(LOC[lang], { weekday: "short", day: "numeric", month: "numeric" });
@@ -167,6 +174,13 @@ export default async function WeatherPage({ lang }: { lang: L }) {
         ) : (
           <p className="text-[16px] text-body">{t.source}</p>
         )}
+
+        {/* the open weeks with real prices, and a way into the booking */}
+        <div className="max-w-[860px] w-full">
+          {lang === "he"
+            ? <BuildPackage initial={packages} title="השבועות הפנויים הקרובים, במחיר לאדם" />
+            : <BookWeeks lang={lang} offers={offers} max={4} />}
+        </div>
 
         <section className={`${card} p-6 md:p-8 flex flex-wrap items-center justify-between gap-5`}>
           <div className="flex flex-col gap-1.5 max-w-[560px]">
