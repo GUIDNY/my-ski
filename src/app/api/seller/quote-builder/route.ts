@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { sellerAccess } from "@/lib/api-auth";
 import { N8N_UA } from "@/lib/airbnb-calendar";
 import { createServerClient } from "@/lib/supabase-server";
-import { readSellerConfig } from "@/lib/seller-store";
+import { readSellerConfig, sellersOf } from "@/lib/seller-store";
+import { sellerIn } from "@/lib/sellers";
+import { AGENCY_MARKUP } from "@/lib/profit";
 
 /*
  * The group quote builder for the sellers (same as /api/admin/quote-builder): free apartments
@@ -30,15 +32,19 @@ export async function POST(req: NextRequest) {
     });
     const j = await res.json().catch(() => null);
     if (!res.ok || !j) return NextResponse.json({ ok: false, error: `n8n answered ${res.status}` }, { status: 502 });
-    // the seller's cut on each of our apartments (Idan 10.12.2026: a % of its price, higher where Airbnb sells it badly)
+    // the seller's cut on each apartment (Idan 10.12.2026: a % of its price on ours, higher where Airbnb sells it badly;
+    // on agency apartments his share of our margin, so he sees his profit there too)
     if (!create && Array.isArray(j.free)) {
       try {
         const db = createServerClient();
         const [cfg, apts] = await Promise.all([readSellerConfig(db), db.from("apartments").select("id, name")]);
         const cuts = cfg.apartmentCut ?? {};
+        const share = sellerIn(sellersOf(cfg), access.user.email)?.share ?? 0.25;
+        const agencyCut = share * (1 - 1 / AGENCY_MARKUP);
         const nameOf = new Map((apts.data ?? []).map(a => [String(a.id), String(a.name ?? "").trim()]));
         for (const f of j.free as { id?: unknown; name?: unknown; isLaCime?: boolean; cut?: number | null }[]) {
-          const c = f.isLaCime ? NaN : Number(cuts[nameOf.get(String(f.id)) ?? String(f.name ?? "").trim()]);
+          // agency apartments: his share of our margin on them (sold at cost x AGENCY_MARKUP), as a part of the price
+          const c = f.isLaCime ? agencyCut : Number(cuts[nameOf.get(String(f.id)) ?? String(f.name ?? "").trim()]);
           f.cut = c > 0 && c < 1 ? c : null;
         }
       } catch { /* no cut shown, the list still works */ }
