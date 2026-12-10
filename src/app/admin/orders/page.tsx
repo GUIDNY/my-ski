@@ -9,6 +9,7 @@ import { authFetch } from "@/lib/auth-fetch";
 import { AIRLINES, cleanFlight, airlineByFlightNo, BLOCK_MIN } from "@/lib/flight-checkin";
 import { PAY_METHODS } from "@/lib/morning";
 import { waBookingLink, waPhone } from "@/lib/wa-booking";
+import OrderPasses, { passSummary, passOpen, passesOf, type PassRow } from "./OrderPasses";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   awaiting:  { label: "🔥 ליד חם — הגיע לתשלום, לא שילם", cls: "bg-orange-100 text-orange-700" },
@@ -556,10 +557,11 @@ export default function OrdersAdmin() {
   }
   const groupOf = (o: Order) => { const k = shareKey(o); return k ? groupNo.get(k) || "" : ""; };
   const visible = inRange.filter(o =>
-    (statusF === "all" || o.status === statusF) &&
+    (statusF === "all" || (statusF === "passes" ? o.ski_pass && o.status !== "cancelled" : o.status === statusF)) &&
     (!needle || [o.customer_name, o.code, groupOf(o), o.apartment_name, o.extra_apartment_name, o.customer_phone, o.customer_email]
       .some(v => String(v ?? "").toLowerCase().includes(needle))));
-  const countOf = (k: string) => k === "all" ? inRange.length : inRange.filter(o => o.status === k).length;
+  const countOf = (k: string) => k === "all" ? inRange.length : k === "passes" ? inRange.filter(o => o.ski_pass && o.status !== "cancelled").length : inRange.filter(o => o.status === k).length;
+  const passesOpen = inRange.filter(o => o.status !== "cancelled" && passOpen(o)).length;
   const HE_M = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
   const sumOf = (list: Order[]) => {
     const live = list.filter(o => o.status !== "cancelled");
@@ -759,10 +761,10 @@ export default function OrdersAdmin() {
           <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש: שם, קוד, דירה, טלפון, מייל…"
             className="w-full md:w-[280px] rounded-full border border-gray-200 bg-white px-4 py-2.5 text-sm focus:outline-none focus:border-blue-500" />
           <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] max-w-full">
-            {([["all", "הכל"], ["hold", "פיקדון לאישור"], ["approved", "אושרו"], ["awaiting", "ליד חם"], ["cancelled", "בוטלו"]] as const).map(([k, l]) => (
+            {([["all", "הכל"], ["hold", "פיקדון לאישור"], ["approved", "אושרו"], ["awaiting", "ליד חם"], ["passes", "🎿 סקי פס"], ["cancelled", "בוטלו"]] as const).map(([k, l]) => (
               <button key={k} onClick={() => setStatusF(k)}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-[13px] font-bold border transition ${statusF === k ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}>
-                {l} · {countOf(k)}
+                {l} · {countOf(k)}{k === "passes" && passesOpen > 0 ? <span className={`ms-1.5 rounded-full px-1.5 text-[11px] ${statusF === k ? "bg-amber-400 text-gray-900" : "bg-amber-100 text-amber-800"}`}>{passesOpen} לטיפול</span> : null}
               </button>
             ))}
           </div>
@@ -1087,7 +1089,7 @@ export default function OrdersAdmin() {
                  const phoneDigits = String(o.customer_phone || "").replace(/[^\d+]/g, "");
                  const extras: [string, string, boolean][] = []; // label, detail, needs attention
                  if (o.transfer) extras.push(["הסעה", o.transfer_details || "ללא פרטי טיסה", !o.transfer_details]);
-                 if (o.ski_pass) extras.push(["סקי פס", "", false]);
+                 if (o.ski_pass || passesOf(o).length) { const ps = passSummary(o); extras.push(["סקי פס", ps.text, ps.warn]); }
                  if (o.equipment) extras.push(["השכרת ציוד", "", false]);
                  if (o.flight) extras.push(["טיסה", `לתפעל ידנית${o.flight_price ? ` · €${o.flight_price}` : ""}`, false]);
                  if (o.extra_apartment_name) extras.push(["דירה נוספת", o.extra_apartment_name, false]);
@@ -1143,6 +1145,13 @@ export default function OrdersAdmin() {
                      </div>
                    </section>
                  </div>
+
+                 <OrderPasses key={`${o.id}:${JSON.stringify(o.ops?.x_passes ?? null)}`} o={o} save={async (rows: PassRow[]) => {
+                   const ops = { ...(o.ops || {}), x_passes: rows };
+                   const r = await authFetch(`/api/orders/${o.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ops: { x_passes: rows }, ...(rows.length && !o.ski_pass ? { ski_pass: true } : {}) }) });
+                   if (!r.ok) { alert("לא נשמר, נסה שוב"); throw new Error("save failed"); }
+                   setOrders(prev => prev.map(x => x.id === o.id ? { ...x, ops, ski_pass: x.ski_pass || rows.length > 0 } : x));
+                 }} />
 
                  {typeof o.ops?.x_note === "string" && o.ops.x_note && (
                    <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3">
