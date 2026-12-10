@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
+import QuotePreview from "@/components/QuotePreview";
 
 /*
  * Admin quote builder for groups: pick the dates, see every free apartment with the price we'd
@@ -188,7 +189,6 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
                   מקום ל-{cap} מתוך {guests} אנשים · לינה {eur(aptTotal)}
                 </div>
               )}
-              {seller && myTotal > 0 && <div className="mt-1 text-sm">הרווח שלך מהלינה: <b className="text-emerald-700">{eur(myTotal)}</b></div>}
             </div>
 
             <div className="flex flex-col gap-2 text-sm border-t border-gray-100 pt-4">
@@ -218,6 +218,13 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
                 </select>
               )}
             </div>
+
+            {chosen.length > 0 && (
+              <QuotePreview checkin={checkin} checkout={checkout} nights={nights} guests={guests} aptTotal={aptTotal} myCut={seller ? myTotal : 0}
+                skipass={skipass} threeValleys={threeValleys} skiDays={skiDays} equipment={equipment}
+                transfer={transfer} outAirport={flights ? "" : outAirport} transferTotal={!flights && transfer ? Number(transferTotal) || 0 : 0}
+                flights={flights} flightAirport={airport} />
+            )}
 
             <div className="flex flex-col gap-2 border-t border-gray-100 pt-4">
               <input className={input} placeholder="שם הלקוח" value={clientName} onChange={e => setClientName(e.target.value)} />
