@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
       active: c.active !== false,
       expires: c.expires || null,
       uses: Number(c.uses) || 0,
+      minTotal: Number(c.minTotal) > 0 ? Number(c.minTotal) : undefined,
     }))
     .filter((c: Coupon) => c.code && (c.percent || c.amount));
   await saveCoupons(createServerClient(), list);

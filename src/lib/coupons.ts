@@ -13,6 +13,7 @@ export type Coupon = {
   active: boolean;
   expires?: string | null; // YYYY-MM-DD (inclusive)
   uses?: number;           // how many orders used it (best-effort counter)
+  minTotal?: number;       // works only when the order's total is at least this many €
 };
 
 export async function readCoupons(db: SupabaseClient): Promise<Coupon[]> {
@@ -33,7 +34,16 @@ export async function couponDiscount(db: SupabaseClient, code: string, totalEur:
   const c = (await readCoupons(db)).find(x => normCode(x.code) === normCode(code));
   if (!c || !c.active) return null;
   if (c.expires && c.expires < new Date().toISOString().slice(0, 10)) return null;
+  if (c.minTotal && totalEur < c.minTotal) return null;
   const raw = c.percent ? totalEur * (Number(c.percent) / 100) : Number(c.amount) || 0;
   const discount = Math.min(Math.round(raw), Math.max(0, Math.round(totalEur)));
   return discount > 0 ? { coupon: c, discount } : null;
+}
+
+/** the code is good but this total is under its minimum: that minimum in €, otherwise null */
+export async function couponMinMissed(db: SupabaseClient, code: string, totalEur: number): Promise<number | null> {
+  const c = (await readCoupons(db)).find(x => normCode(x.code) === normCode(code));
+  if (!c || !c.active || !c.minTotal) return null;
+  if (c.expires && c.expires < new Date().toISOString().slice(0, 10)) return null;
+  return totalEur < c.minTotal ? c.minTotal : null;
 }

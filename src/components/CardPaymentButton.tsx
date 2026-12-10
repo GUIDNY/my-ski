@@ -52,7 +52,7 @@ export default function CardPaymentButton(p: Props) {
     try {
       const j = await fetch("/api/coupons/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, total: p.grandTotal }) }).then(r => r.json());
       if (j.valid) setApplied({ code, discount: j.discount, label: j.label });
-      else { setApplied(null); setCouponErr("הקוד לא מוכר או שפג תוקפו"); }
+      else { setApplied(null); setCouponErr(j.min ? `הקוד תקף בהזמנה מ-€${j.min} ומעלה` : "הקוד לא מוכר או שפג תוקפו"); }
     } catch { setCouponErr("לא הצלחנו לבדוק את הקוד כרגע"); }
     setCouponBusy(false);
   };

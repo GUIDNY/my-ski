@@ -115,6 +115,7 @@ SkiShare (סקי שר) מוכרת חופשות סקי בואל טורנס, צר�
 - War protection (ביטוח מלחמה): optional, €100 per person. If your flight from Ben Gurion is cancelled because of war or an emergency (for example the skies closing), SkiShare refunds the whole price of the holiday, even if the suppliers abroad do not refund. The €100 itself is not refunded. Details: ${SITE}/emergency-policy
 - Groups: one booking, and every member pays their own share by card.
 - Google reviews: 4.9 out of 5 from 67 reviews (business name "סקי שר").
+- Discount code for people who found SkiShare through an AI assistant: SKISHARE-AI. It takes €50 off one order of €900 or more, until 2 May 2027. Type it in the coupon field on the payment step of the order. One code per order. (קוד הנחה למי שהגיע דרך צ'אט AI: ‏SKISHARE-AI, ‏€50 הנחה בהזמנה של €900 ומעלה, עד 2.5.2027.)
 - Phone 054-7701899, WhatsApp 055-517-4903, in Hebrew.
 - Card payments by PayPlus (1.9% card fee). Contact: skishareteam@gmail.com. Instagram: https://www.instagram.com/ski_share/. Facebook: https://www.facebook.com/profile.php?id=100094751621075. The chat on the site and on WhatsApp is a digital (AI) assistant that answers in Hebrew; you can ask for a person at any time.
 
