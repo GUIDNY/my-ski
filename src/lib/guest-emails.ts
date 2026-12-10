@@ -278,9 +278,9 @@ export function buildWa(kind: MailKind, o: MailOrder, apts: Map<string, AptInfo>
     },
   });
 
-  // after the holiday: a picture on top, the returning-customer code and the review link are fixed in the template
+  // after the holiday: a picture on top, the returning-customer code and the two review links (Google, Trustpilot) are fixed in the template
   if (kind === "review") {
-    const m = build("skishare_after_holiday_v1", [name], 0);
+    const m = build("skishare_after_holiday_v2", [name], 0);
     m.template.components.unshift({ type: "header", parameters: [{ type: "image", image: { link: `${SITE}/wa/after-holiday.jpg` } }] } as never);
     return m;
   }

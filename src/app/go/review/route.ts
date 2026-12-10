@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 /*
- * The button of the WhatsApp review request (template skishare_review_request_v1) opens this,
+ * The button of the WhatsApp review request (template skishare_after_holiday_v2) opens this,
  * and it sends the customer to SkiShare's Google profile. The template's link is fixed once
  * Meta approves it, so the target lives here and can change without a new template.
  */
