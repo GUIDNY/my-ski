@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { AGENCY_MARKUP } from "@/lib/profit";
 import { authFetch } from "@/lib/auth-fetch";
 import QuotePreview from "@/components/QuotePreview";
 
@@ -169,7 +170,7 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
                           <div className="text-xs mt-0.5"><span className="rounded-full bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5">עדיפות ראשונה: שבוע שבת–שבת</span></div>
                         )}
                         {seller && my != null && (
-                          <div className="text-xs mt-0.5"><span className="text-gray-500">הרווח שלך ({Math.round((f.cut || 0) * 100)}%) </span><b className="text-emerald-700">{eur(my)}</b>{i === 0 && (f.max_guests || 0) >= guests && <span className="mr-1.5 rounded-full bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5">הכי משתלם לך</span>}</div>
+                          <div className="text-xs mt-0.5"><span className="text-gray-500">הרווח שלך ({f.isLaCime ? `${Math.round((f.cut || 0) / (1 - 1 / AGENCY_MARKUP) * 100)}% מהרווח` : `${Math.round((f.cut || 0) * 100)}%`}) </span><b className="text-emerald-700">{eur(my)}</b>{i === 0 && (f.max_guests || 0) >= guests && <span className="mr-1.5 rounded-full bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5">הכי משתלם לך</span>}</div>
                         )}
                       </div>
                       <div className="text-left flex-shrink-0">
