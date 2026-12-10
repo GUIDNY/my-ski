@@ -16,7 +16,8 @@ const same = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const AIRLINE: Record<string, string> = { elal: "El Al", israir: "Israir", arkia: "Arkia", transavia: "Transavia", easyjet: "easyJet", wizz: "Wizz Air", bluebird: "Bluebird" };
+const AIRLINE: Record<string, string> = { elal: "אל על", israir: "ישראייר", arkia: "ארקיע", transavia: "טרנסאוויה", easyjet: "איזיג׳ט", wizz: "וויז", bluebird: "בלובירד" };
+const AIRPORT: Record<string, string> = { LYS: "בליון", GVA: "בז׳נבה" };
 
 type Leg = { no?: string; date?: string; time?: string; arr?: string; airport?: string };
 type Pass = { bought?: boolean; area?: string };
@@ -33,7 +34,7 @@ const aptLabel = (name: string | null, agency: boolean) => {
   const n = String(name || "").trim();
   if (!agency) return n;
   const code = n.split("—").map(s => s.trim()).filter(Boolean).pop() || n;
-  return `${code.slice(0, 30)} (La Cime)`;
+  return `${code.slice(0, 30)} (דירת סוכנות La Cime)`;
 };
 
 export async function GET(req: NextRequest) {
@@ -65,13 +66,14 @@ export async function GET(req: NextRequest) {
     const ops = o.ops || {};
     const f = (ops.x_flight && typeof ops.x_flight === "object" ? ops.x_flight : {}) as { airline?: string; out?: Leg };
     const out = f.out || {};
-    const flight = [AIRLINE[f.airline || ""] || f.airline || "", out.no || "", out.arr ? `lands ${out.arr}` : "", out.airport || ""].filter(Boolean).join(" ");
+    const land = out.arr ? `נוחתים ${AIRPORT[out.airport || ""] || out.airport || ""} ${out.arr}`.replace(/\s+/g, " ").trim() : "";
+    const flight = [[AIRLINE[f.airline || ""] || f.airline || "", out.no || ""].filter(Boolean).join(" "), land].filter(Boolean).join(", ");
     const landing = flight || (o.transfer_details ? String(o.transfer_details).split("|")[0].replace(/^הגעה:\s*\S+\s*·?\s*/, "").trim() : "");
     const passes = Array.isArray(ops.x_passes) ? ops.x_passes as Pass[] : [];
     const pass = !o.ski_pass ? "" : passes.length
-      ? `ski pass ${passes.filter(p => p.bought).length}/${passes.length} bought`
-      : `ski pass ${ops.x_pass3v ? "3 Valleys" : "Val Thorens"}`;
-    const wants = [o.transfer ? "transfer" : "", pass, o.equipment ? "equipment" : ""].filter(Boolean).join(", ");
+      ? `סקי פס (נקנו ${passes.filter(p => p.bought).length} מתוך ${passes.length})`
+      : `סקי פס ${ops.x_pass3v ? "3 עמקים" : "ואל טורנס"}`;
+    const wants = [o.transfer ? "הסעה" : "", pass, o.equipment ? "ציוד" : ""].filter(Boolean).join(", ");
     const apt = aptLabel(o.apartment_name, !!o.apartment_id && agencyIds.has(o.apartment_id)) + (o.extra_apartment_name ? ` + ${aptLabel(o.extra_apartment_name, false)}` : "");
     return {
       code: o.code,
@@ -79,7 +81,7 @@ export async function GET(req: NextRequest) {
       more: Math.max(0, String(o.customer_name || "").split(/[,+]/).filter(s => s.trim()).length - 1),
       phone: String(o.customer_phone || "").replace(/[^\d+]/g, ""),
       apartment: apt, guests: o.guests ?? null,
-      flight: landing || "flight not set", wants: wants || "apartment only",
+      flight: landing || "לא רשומה", wants: wants || "רק דירה",
       pending: o.status === "hold",
     };
   });
