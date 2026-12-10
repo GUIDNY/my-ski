@@ -3,7 +3,7 @@ import OpenChatButton from "@/components/OpenChatButton";
 import { Brand } from "@/components/SiteHeader";
 import { helperWaHref } from "@/lib/helper-whatsapp";
 import FooterLangLinks from "@/components/FooterLangLinks";
-import { SOCIAL } from "@/lib/site";
+import { SOCIAL, TRUSTPILOT_REVIEW } from "@/lib/site";
 
 const VACATION = [
   { label: "חבילות סקי לואל טורנס", href: "/packages" },
@@ -80,6 +80,8 @@ export default function Footer() {
             <a href="mailto:skishareteam@gmail.com" className={linkCls}>skishareteam@gmail.com</a>
             <a href={SOCIAL.instagram} target="_blank" rel="noopener me" className={linkCls}>אינסטגרם</a>
             <a href={SOCIAL.facebook} target="_blank" rel="noopener me" className={linkCls}>פייסבוק</a>
+            {/* a plain link, no stars: the page has no reviews yet (Idan, 10.12.2026) */}
+            <a href={TRUSTPILOT_REVIEW} target="_blank" rel="noopener" className={linkCls}>היינו איתכם? כתבו עלינו ב-Trustpilot</a>
           </div>
         </div>
 

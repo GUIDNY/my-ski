@@ -5,7 +5,9 @@
  */
 export const SITE = "https://skisharebook.com";
 /** the business on social networks (footer, about page, Organization sameAs) */
-export const SOCIAL = { instagram: "https://www.instagram.com/ski_share/", facebook: "https://www.facebook.com/profile.php?id=100094751621075" };
+export const SOCIAL = { instagram: "https://www.instagram.com/ski_share/", facebook: "https://www.facebook.com/profile.php?id=100094751621075", trustpilot: "https://www.trustpilot.com/review/skisharebook.com" };
+/** where a customer writes a Trustpilot review (Idan, 10.12.2026) */
+export const TRUSTPILOT_REVIEW = "https://www.trustpilot.com/evaluate/skisharebook.com";
 export const ORG_ID = `${SITE}/#org`;
 export const WEBSITE_ID = `${SITE}/#website`;
 export const VT_ID = `${SITE}/#val-thorens`;
