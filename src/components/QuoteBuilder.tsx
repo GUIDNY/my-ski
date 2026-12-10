@@ -84,8 +84,13 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
   const shown = (free || [])
     .filter(f => (seller && !satWeek ? !f.isLaCime : true))
     .filter(f => kind === "all" || (kind === "agency") === f.isLaCime)
-    // a seller sees what pays him most first, among the apartments that fit the group
-    .sort((a, b) => (seller ? Number((b.max_guests || 0) >= guests) - Number((a.max_guests || 0) >= guests) || (mine(b) ?? -1) - (mine(a) ?? -1) : 0));
+    // a seller sees, among the apartments that fit the group: on Saturday-to-Saturday dates the agency
+    // apartments first, cheapest first (Idan, 10.12.2026: "top priority almost always"); then what pays him most
+    .sort((a, b) => (seller
+      ? Number((b.max_guests || 0) >= guests) - Number((a.max_guests || 0) >= guests)
+        || (satWeek ? Number(b.isLaCime) - Number(a.isLaCime) || (a.isLaCime && b.isLaCime ? a.total - b.total : 0) : 0)
+        || (mine(b) ?? -1) - (mine(a) ?? -1)
+      : 0));
   const myTotal = chosen.reduce((s, f) => s + (mine(f) ?? 0), 0);
 
   const create = async () => {
@@ -160,6 +165,9 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold text-gray-900 text-sm truncate">{f.name}</div>
                         <div className="text-xs text-gray-500">עד {f.max_guests} אנשים{f.beds ? ` · ${f.beds} חדרי שינה` : ""} · {SOURCE[f.priceSource] || f.priceSource}</div>
+                        {seller && satWeek && f.isLaCime && (f.max_guests || 0) >= guests && (
+                          <div className="text-xs mt-0.5"><span className="rounded-full bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5">עדיפות ראשונה: שבוע שבת–שבת</span></div>
+                        )}
                         {seller && my != null && (
                           <div className="text-xs mt-0.5"><span className="text-gray-500">הרווח שלך ({Math.round((f.cut || 0) * 100)}%) </span><b className="text-emerald-700">{eur(my)}</b>{i === 0 && (f.max_guests || 0) >= guests && <span className="mr-1.5 rounded-full bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5">הכי משתלם לך</span>}</div>
                         )}
