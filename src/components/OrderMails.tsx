@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
+import TrackLine from "@/app/admin/orders/TrackLine";
 
 export type OrderMail = {
   kind: "stay" | "out" | "ret"; channel: "email" | "wa";
@@ -44,6 +45,7 @@ function Fill({ type, label, onSave }: { type: "email" | "text"; label: string; 
 
 /** The automatic emails and WhatsApps of an order: sent (Gmail sent it / WhatsApp accepted it), when it goes out, or what's missing */
 export default function OrderMails({ orderId, mails, reload }: { orderId: string; mails?: OrderMail[]; reload: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
   if (!mails?.length) return null;
   const post = async (body: Record<string, unknown>) => {
     const r = await authFetch("/api/admin/guest-emails", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order_id: orderId, ...body }) }).catch(() => null);
@@ -54,16 +56,22 @@ export default function OrderMails({ orderId, mails, reload }: { orderId: string
   };
   const noEmail = mails.some(m => m.state === "blocked" && m.problem === "no_email");
   const box = mails.find(m => m.state === "blocked" && m.problem === "key_code");
+  const isBad = (m: OrderMail) => ["blocked", "failed", "unknown", "missed"].includes(m.state);
+  const sent = mails.filter(m => m.state === "sent").length;
+  const bad = mails.filter(isBad);
+  const later = mails.length - sent - bad.length;
+  const why = Array.from(new Set(bad.map(m => m.problem === "no_email" ? "חסר מייל" : m.problem === "no_phone" ? "חסר וואטסאפ" : m.problem === "key_code" ? "חסר קוד כספת" : m.problem ? "חסרים פרטים" : "לא נשלחה")));
+  const summary = [bad.length ? `${bad.length} לא יישלחו (${why.join(", ")})` : "", sent ? `${sent} נשלחו` : "", later ? `${later} מתוזמנות` : ""].filter(Boolean).join(" · ");
   return (
-    <div className="mt-3 rounded-xl border border-gray-200 px-3 py-2.5 text-xs">
-      <p className="font-bold text-gray-900 mb-1">הודעות אוטומטיות ללקוח</p>
+    <TrackLine label="הודעות ללקוח" summary={summary} warn={bad.length > 0} ok={!bad.length && sent > 0} open={open} onToggle={() => setOpen(v => !v)}>
+      <div className="space-y-1 text-[12.5px]">
       {mails.map((m, i) => {
         const bad = ["blocked", "failed", "unknown", "missed"].includes(m.state);
         const by = m.channel === "wa" ? "בוואטסאפ" : "במייל";
         const name = `${NAME[m.kind]} (${by})`;
         return (
-          <div key={`${m.kind}${m.channel}${i}`} className={`py-0.5 ${m.state === "sent" ? "text-emerald-700 font-bold" : bad ? "text-amber-800" : "text-gray-600"}`}>
-            {m.state === "sent" && <>✓ {SENT[m.kind]} {by}{m.at ? ` · ${when(m.at)}` : ""}{m.to ? <span dir="ltr"> · {hide(m.to)}</span> : null}</>}
+          <div key={`${m.kind}${m.channel}${i}`} className={m.state === "sent" ? "text-slate-600" : bad ? "text-amber-800" : "text-slate-500"}>
+            {m.state === "sent" && <><span className="text-emerald-600">✓</span> {SENT[m.kind]} {by}{m.at ? ` · ${when(m.at)}` : ""}{m.to ? <span dir="ltr"> · {hide(m.to)}</span> : null}</>}
             {m.state === "sending" && <>{name}: בשליחה, מחכים לאישור</>}
             {m.state === "waiting" && <>{name}: {m.due && !m.late ? `תישלח ב-${when(m.due)}` : "תישלח בדקות הקרובות"}{m.noTime ? " (חסרה שעת המראה, אז חישבנו לפי 12:00)" : ""}</>}
             {m.state === "blocked" && <><b>{name} לא תישלח:</b> {missing(m)}{m.due ? ` · ${!m.late ? "מועד השליחה" : "הייתה אמורה להישלח"}: ${when(m.due)}` : ""}</>}
@@ -80,6 +88,7 @@ export default function OrderMails({ orderId, mails, reload }: { orderId: string
       })}
       {noEmail && <Fill type="email" label="המייל של הלקוח" onSave={value => post({ action: "email", value })} />}
       {box && <Fill type="text" label={`קוד הכספת${box.detail ? ` · ${box.detail}` : ""}`} onSave={value => post({ action: "key_code", apartment_id: box.apartmentId, value })} />}
-    </div>
+      </div>
+    </TrackLine>
   );
 }

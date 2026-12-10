@@ -9,6 +9,7 @@ import { authFetch } from "@/lib/auth-fetch";
 import { AIRLINES, cleanFlight, airlineByFlightNo, BLOCK_MIN } from "@/lib/flight-checkin";
 import { PAY_METHODS } from "@/lib/morning";
 import { waBookingLink, waPhone } from "@/lib/wa-booking";
+import TrackLine from "./TrackLine";
 import OrderPasses, { passSummary, passOpen, passesOf, type PassRow } from "./OrderPasses";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -1205,51 +1206,52 @@ export default function OrdersAdmin() {
                 {(() => {
                   const ci = o.ops && typeof o.ops.x_checkin === "object" ? o.ops.x_checkin as { guests?: string[]; arrival?: string; phone?: string; notes?: string; at?: string } : null;
                   const st = o.ops && typeof o.ops.x_stay === "object" ? o.ops.x_stay as { address?: string; ref?: string } : null;
-                  if (!ci && !(st && (st.address || st.ref))) return null;
+                  const hasStay = !!(st && (st.address || st.ref));
+                  const live = o.status === "hold" || o.status === "approved";
+                  const items = live ? checklistFor(o) : [];
+                  const done = items.filter(it => o.ops && o.ops[it.key]).length;
+                  const tg = (k: string) => setOpen(p => ({ ...p, [k]: !p[k] }));
+                  if (!ci && !hasStay && !live && !mailsOf[o.id]?.length) return null;
                   return (
-                    <div className={`mt-3 rounded-xl px-3 py-2.5 text-xs ${ci ? "bg-emerald-50 text-emerald-800" : "bg-gray-50 text-gray-600"}`}>
-                      {ci ? <>
-                        <p className="font-bold">✅ צ׳ק-אין לדירה בוצע{ci.at ? ` · ${new Date(ci.at).toLocaleDateString("he-IL")}` : ""}</p>
-                        <p>אורחים: {(ci.guests || []).join(", ")}{ci.arrival ? ` · מגיעים: ${ci.arrival}` : ""}{ci.phone ? ` · טלפון: ${ci.phone}` : ""}</p>
-                        {ci.notes && <p>הערה: {ci.notes}</p>}
-                      </> : <p>עוד לא עשו צ׳ק-אין לדירה</p>}
-                      {st && (st.address || st.ref)
-                        ? <p className="mt-0.5 opacity-80">פרטי הגעה שהזנת: {[st.address, st.ref].filter(Boolean).join(" · ")}</p>
-                        : <p className="mt-0.5 font-bold text-amber-700">חסרים פרטי הגעה (כתובת וקוד הזמנה): עריכה ← פרטי הגעה</p>}
+                    <div className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+                      {(ci || hasStay || live) && (
+                        <TrackLine label="צ׳ק-אין לדירה" ok={!!ci && hasStay} warn={!!ci && !hasStay}
+                          summary={ci
+                            ? `בוצע${ci.at ? ` ${new Date(ci.at).toLocaleDateString("he-IL", { day: "numeric", month: "numeric" })}` : ""} · ${(ci.guests || []).length} אורחים${ci.arrival ? ` · מגיעים ${ci.arrival}` : ""}${hasStay ? "" : " · חסרים פרטי הגעה"}`
+                            : "עוד לא עשו"}
+                          open={!!open[`ci:${o.id}`]} onToggle={() => tg(`ci:${o.id}`)}>
+                          <div className="space-y-0.5">
+                            {ci && <p>אורחים: {(ci.guests || []).join(", ")}</p>}
+                            {ci?.phone && <p>טלפון: <span dir="ltr">{ci.phone}</span></p>}
+                            {ci?.notes && <p>הערה: {ci.notes}</p>}
+                            {hasStay
+                              ? <p className="text-slate-500">פרטי הגעה שהזנת: {[st!.address, st!.ref].filter(Boolean).join(" · ")}</p>
+                              : <p className="text-amber-700">חסרים כתובת וקוד הזמנה: <button onClick={() => startEdit(o)} className="font-semibold underline">עריכה</button> ← פרטי הגעה</p>}
+                          </div>
+                        </TrackLine>
+                      )}
+                      <OrderMails orderId={o.id} mails={mailsOf[o.id]} reload={async () => { await load(); await loadMails(); }} />
+                      {live && (
+                        <TrackLine label="צ׳ק-ליסט" ok={done === items.length} summary={done === items.length ? "הכל בוצע" : `${done} מתוך ${items.length} בוצעו`}
+                          open={!!open[o.id]} onToggle={() => tg(o.id)}>
+                          <div className="space-y-1">
+                            {items.map(it => {
+                              const checked = !!(o.ops && o.ops[it.key]);
+                              return (
+                                <label key={it.key} className="flex cursor-pointer items-center gap-2.5 py-0.5">
+                                  <input type="checkbox" checked={checked} onChange={() => toggleOp(o, it.key)} className="h-4 w-4 accent-emerald-600" />
+                                  <span className={checked ? "text-slate-400 line-through" : "text-slate-700"}>{it.label}</span>
+                                </label>
+                              );
+                            })}
+                            {o.transfer && o.transfer_details && <p className="text-slate-500">פרטי טיסה להסעה: {o.transfer_details}</p>}
+                            {o.flight && o.flight_details && <p className="text-slate-500">טיסה בחבילה, להזמין מול החברה: {o.flight_details}</p>}
+                          </div>
+                        </TrackLine>
+                      )}
                     </div>
                   );
                 })()}
-
-                <OrderMails orderId={o.id} mails={mailsOf[o.id]} reload={async () => { await load(); await loadMails(); }} />
-
-                {/* checklist toggle */}
-                {(o.status === "hold" || o.status === "approved") && (
-                  <div className="mt-3 pt-3 border-t border-gray-100">
-                    <button onClick={() => setOpen(p => ({ ...p, [o.id]: !p[o.id] }))} className="text-sm font-bold text-blue-600 hover:underline">
-                      צ׳ק-ליסט לטיפול {open[o.id] ? "▲" : "▼"}
-                      {(() => { const items = checklistFor(o); const done = items.filter(it => o.ops && o.ops[it.key]).length; return <span className="text-xs font-normal text-gray-400 mr-1"> ({done}/{items.length})</span>; })()}
-                    </button>
-                    {open[o.id] && (
-                      <div className="mt-2 space-y-1.5">
-                        {checklistFor(o).map(it => {
-                          const checked = !!(o.ops && o.ops[it.key]);
-                          return (
-                            <label key={it.key} className="flex items-center gap-2.5 cursor-pointer text-sm py-1">
-                              <input type="checkbox" checked={checked} onChange={() => toggleOp(o, it.key)} className="w-4 h-4 accent-emerald-600" />
-                              <span className={checked ? "line-through text-gray-400" : "text-gray-700"}>{it.label}</span>
-                            </label>
-                          );
-                        })}
-                        {o.transfer && o.transfer_details && (
-                          <p className="text-xs text-blue-600 bg-blue-50 rounded-lg px-3 py-2 mt-1">✈️ פרטי טיסה (להסעה): {o.transfer_details}</p>
-                        )}
-                        {o.flight && o.flight_details && (
-                          <p className="text-xs text-sky-700 bg-sky-50 rounded-lg px-3 py-2 mt-1">🎫 הלקוח הזמין טיסה כחלק מהחבילה — {o.flight_details}. יש להזמין בפועל מול חברת התעופה.</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
                </div>
                )}
               </div>
