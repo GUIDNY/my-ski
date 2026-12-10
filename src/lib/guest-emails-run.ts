@@ -29,7 +29,8 @@ export const gaveUp = (row: MailRow) => row.attempts >= (/\b132\d{3}\b/.test(row
 
 /** the orders that aren't over, the emails each one should get, and the emails there already are */
 export async function loadMails(db: SupabaseClient, orderId?: string) {
-  const from = new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10);
+  // 10 days back: the review request goes out two days after the stay ends, and can wait a week
+  const from = new Date(Date.now() - 10 * 86400_000).toISOString().slice(0, 10);
   let q = db.from("orders").select(COLS).in("status", ["approved", "hold"]).gte("checkout", from);
   if (orderId) q = q.eq("id", orderId);
   const { data, error } = await q;

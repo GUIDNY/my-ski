@@ -13,7 +13,10 @@ const SITE = "https://skisharebook.com";
 const H = 3600_000;
 const CHECKIN_TIME = "16:00";
 
-export type MailKind = "stay" | "out" | "ret";
+export type MailKind = "stay" | "out" | "ret" | "review";
+/** the review request goes to orders that end on this day or later (no backlog to old customers) */
+const REVIEW_FROM = "2026-12-10";
+const CHECKOUT_TIME = "11:00";
 export type Channel = "email" | "wa";
 export type MailState = "sending" | "taken" | "sent" | "failed";
 export type Entry = {
@@ -71,6 +74,8 @@ const flightOf = (o: MailOrder) => {
 export function plannedMails(o: MailOrder, apts: Map<string, AptInfo>, entries: Map<string, Entry>): PlannedMail[] {
   const phones = waAll(o);
   return planned(o, apts, entries).flatMap(m => {
+    // the review request is a WhatsApp only; with no phone there is nothing to show or fix
+    if (m.kind === "review") return phones.map(to => ({ ...m, channel: "wa" as const, to }));
     const wa: PlannedMail = { ...m, channel: "wa", to: "" };
     delete wa.oldSent; // the old reminder was only an email
     if (!wa.problem && m.kind !== "stay" && m.noTime) wa.problem = "no_time"; // the template says that check-in is open
@@ -111,6 +116,12 @@ function planned(o: MailOrder, apts: Map<string, AptInfo>, entries: Map<string, 
     }
     if (!ids.length && !(st?.address && st.notes)) m.problem = "no_apartment";
     list.push(m);
+  }
+
+  // two days after the stay ends: a request for a Google review, once per order
+  if (o.checkout && o.checkout >= REVIEW_FROM && o.status === "approved") {
+    const at = zonedMs(o.checkout, CHECKOUT_TIME, "Europe/Paris");
+    list.push({ kind: "review", channel: "wa", to: "", ref: [o.id, o.checkout].join("|"), due: at + 48 * H, end: at + 8 * 24 * H, problem: null });
   }
 
   if (o.status === "approved" || o.status === "hold") {
@@ -266,6 +277,9 @@ export function buildWa(kind: MailKind, o: MailOrder, apts: Map<string, AptInfo>
       ],
     },
   });
+
+  // the button of this template is a fixed link (/go/review), so it takes no value
+  if (kind === "review") return build("skishare_review_request_v1", [name, o.code], 0);
 
   if (kind === "stay") {
     const ids = [o.apartment_id, o.extra_apartment_id].filter(Boolean) as string[];
