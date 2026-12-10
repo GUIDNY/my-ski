@@ -44,13 +44,10 @@ export async function GET(req: NextRequest) {
   if (!ISO.test(date)) return NextResponse.json({ error: "date must be YYYY-MM-DD" }, { status: 400 });
 
   const db = createServerClient();
-  // checkin is stored as Israel midnight, so look at the whole Israel day around it
-  const from = new Date(Date.parse(date + "T00:00:00Z") - 12 * 3600e3).toISOString();
-  const to = new Date(Date.parse(date + "T00:00:00Z") + 12 * 3600e3).toISOString();
   const [{ data, error }, { data: agency }] = await Promise.all([
     db.from("orders")
       .select("code,status,customer_name,customer_phone,apartment_id,apartment_name,extra_apartment_name,checkin,guests,group_id,transfer,transfer_details,ski_pass,equipment,ops")
-      .in("status", ["approved", "hold"]).gte("checkin", from).lt("checkin", to),
+      .in("status", ["approved", "hold"]).eq("checkin", date),
     db.from("apartments").select("id").eq("source", "la_cime"),
   ]);
   if (error) return NextResponse.json({ error: "lookup failed" }, { status: 503 });
