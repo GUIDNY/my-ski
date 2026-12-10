@@ -278,8 +278,12 @@ export function buildWa(kind: MailKind, o: MailOrder, apts: Map<string, AptInfo>
     },
   });
 
-  // the button of this template is a fixed link (/go/review), so it takes no value
-  if (kind === "review") return build("skishare_review_request_v1", [name, o.code], 0);
+  // after the holiday: a picture on top, the returning-customer code and the review link are fixed in the template
+  if (kind === "review") {
+    const m = build("skishare_after_holiday_v1", [name], 0);
+    m.template.components.unshift({ type: "header", parameters: [{ type: "image", image: { link: `${SITE}/wa/after-holiday.jpg` } }] } as never);
+    return m;
+  }
 
   if (kind === "stay") {
     const ids = [o.apartment_id, o.extra_apartment_id].filter(Boolean) as string[];
