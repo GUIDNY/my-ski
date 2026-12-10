@@ -15,7 +15,7 @@ const LINKS = [
   { href: "/seller", label: "ראשי", short: "ראשי", Icon: IconCamp, tab: true },
   { href: "/seller/chats", label: "לידים ושיחות", short: "שיחות", Icon: IconChat, tab: true },
   { href: "/seller/quotes", label: "הצעות מחיר", short: "הצעות", Icon: IconQuote, tab: true },
-  { href: "/seller/quote-builder", label: "בונה הצעות (קבוצות)", short: "בונה", Icon: IconQuote, tab: false },
+  { href: "/seller/quote-builder", label: "בונה הצעות", short: "בונה", Icon: IconQuote, tab: false },
   { href: "/seller/orders", label: "הזמנות ורווח", short: "הזמנות", Icon: IconOrders, tab: true },
   { href: "/seller/customers", label: "לקוחות", short: "לקוחות", Icon: IconStar, tab: false },
   { href: "/seller/calendar", label: "לוח הזמנות", short: "לוח", Icon: IconCalendar, tab: false },

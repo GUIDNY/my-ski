@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { authFetch } from "@/lib/auth-fetch";
 
 /*
@@ -9,7 +9,7 @@ import { authFetch } from "@/lib/auth-fetch";
  * nothing goes to the customer, you get the link to send.
  */
 
-type Free = { id: string; name: string; max_guests: number; beds: number | null; total: number; per_night: number; isLaCime: boolean; week: string | null; priceSource: string; image: string | null };
+type Free = { id: string; name: string; max_guests: number; beds: number | null; total: number; per_night: number; isLaCime: boolean; week: string | null; priceSource: string; image: string | null; cut?: number | null };
 type Made = { ok: boolean; reason?: string; message?: string; proposalId?: string; proposalNumber?: string; total?: number; perPerson?: number; apartments?: string; summary?: string };
 
 const eur = (n: number) => `€${Math.round(n).toLocaleString("en-US")}`;
@@ -17,10 +17,10 @@ const SOURCE: Record<string, string> = { airbnb: "שלנו · מחיר Airbnb נ
 const input = "w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-400";
 
 /** api: the admin route, or the sellers' one (same engine, the quote is marked with the seller) */
-export default function QuoteBuilder({ api = "/api/admin/quote-builder" }: { api?: string }) {
+export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller = false }: { api?: string; seller?: boolean }) {
   const [checkin, setCheckin] = useState("");
   const [checkout, setCheckout] = useState("");
-  const [guests, setGuests] = useState(16);
+  const [guests, setGuests] = useState(seller ? 4 : 16);
   const [free, setFree] = useState<Free[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -57,11 +57,35 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder" }: { api
     } finally { setLoading(false); }
   };
 
+  // opened from the bookings board with ?in=&out=&n= : fill in and search right away (Idan, 10.12.2026)
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const q = new URLSearchParams(window.location.search);
+    const a = q.get("in") || "", b = q.get("out") || "", n = Number(q.get("n"));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b) || b <= a) return;
+    // after the first paint, then search once the dates are in (the button reads them from state)
+    setTimeout(() => {
+      setCheckin(a); setCheckout(b); if (n > 0) setGuests(Math.min(40, n));
+      setTimeout(() => document.getElementById("qb-load")?.click(), 50);
+    }, 0);
+  }, []);
+
   const toggle = (id: string) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
   const chosen = picked.map(id => free?.find(f => f.id === id)).filter(Boolean) as Free[];
   const cap = chosen.reduce((s, f) => s + (f.max_guests || 0), 0);
   const aptTotal = chosen.reduce((s, f) => s + f.total, 0);
-  const shown = (free || []).filter(f => kind === "all" || (kind === "agency") === f.isLaCime);
+  // agency apartments are let Saturday to Saturday only: other dates show only ours (Idan, 10.12.2026)
+  const sat = (d: string) => !!d && new Date(d + "T12:00:00Z").getUTCDay() === 6;
+  const satWeek = sat(checkin) && sat(checkout);
+  const mine = (f: Free) => (f.cut ? Math.round(f.total * f.cut) : null);
+  const shown = (free || [])
+    .filter(f => (seller && !satWeek ? !f.isLaCime : true))
+    .filter(f => kind === "all" || (kind === "agency") === f.isLaCime)
+    // a seller sees what pays him most first, among the apartments that fit the group
+    .sort((a, b) => (seller ? Number((b.max_guests || 0) >= guests) - Number((a.max_guests || 0) >= guests) || (mine(b) ?? -1) - (mine(a) ?? -1) : 0));
+  const myTotal = chosen.reduce((s, f) => s + (mine(f) ?? 0), 0);
 
   const create = async () => {
     setError(""); setMade(null);
@@ -91,8 +115,10 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder" }: { api
   return (
     <div dir="rtl">
       <div className="mb-6">
-        <h1 className="text-2xl font-black text-gray-900">בונה הצעות לקבוצות</h1>
-        <p className="text-gray-500 text-sm mt-1">בוחרים תאריכים, מסמנים את הדירות שרוצים לשלב, ומקבלים הצעה מלאה עם סקי פס, ציוד, הסעה וקישורי תשלום. שום דבר לא נשלח ללקוח, אתה מקבל את הלינק.</p>
+        <h1 className="text-2xl font-black text-gray-900">{seller ? "בונה הצעות" : "בונה הצעות לקבוצות"}</h1>
+        <p className="text-gray-500 text-sm mt-1">{seller
+          ? "תאריכים ומספר אנשים, ומיד רואים את הדירות הפנויות, מסודרות לפי הרווח שלך. מסמנים דירה, סקי פס, טיסה, ומקבלים הצעה עם לינק לשלוח ללקוח."
+          : "בוחרים תאריכים, מסמנים את הדירות שרוצים לשלב, ומקבלים הצעה מלאה עם סקי פס, ציוד, הסעה וקישורי תשלום. שום דבר לא נשלח ללקוח, אתה מקבל את הלינק."}</p>
       </div>
 
       {/* 1. dates and group */}
@@ -100,7 +126,7 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder" }: { api
         <label className="text-sm font-semibold text-gray-700">הגעה<input type="date" className={input} value={checkin} onChange={e => setCheckin(e.target.value)} /></label>
         <label className="text-sm font-semibold text-gray-700">עזיבה<input type="date" className={input} value={checkout} min={checkin || undefined} onChange={e => setCheckout(e.target.value)} /></label>
         <label className="text-sm font-semibold text-gray-700">כמה אנשים<input type="number" min={1} max={40} className={input} value={guests} onChange={e => setGuests(Math.max(1, Math.min(40, Number(e.target.value) || 1)))} /></label>
-        <button onClick={load} disabled={loading} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold rounded-xl py-2.5 text-sm">
+        <button id="qb-load" onClick={load} disabled={loading} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold rounded-xl py-2.5 text-sm">
           {loading ? "בודק זמינות…" : free ? "רענן דירות" : "הצג דירות פנויות"}
         </button>
         {nights > 0 && <div className="col-span-2 md:col-span-4 text-xs text-gray-500">{nights} לילות</div>}
@@ -113,8 +139,9 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder" }: { api
           {/* 2. apartments */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100 flex-wrap">
-              <b className="text-gray-900">{free.length} דירות פנויות</b>
-              <div className="flex gap-1.5">
+              <b className="text-gray-900">{shown.length} דירות פנויות</b>
+              {seller && !satWeek && <span className="text-xs text-gray-500 w-full order-last">לא שבת עד שבת, אז מוצגות רק הדירות שלנו (דירות הסוכנות רק משבת לשבת).</span>}
+              <div className={`flex gap-1.5 ${seller && !satWeek ? "hidden" : ""}`}>
                 {([["all", "הכל"], ["own", "שלנו"], ["agency", "סוכנות"]] as const).map(([k, l]) => (
                   <button key={k} onClick={() => setKind(k)} className={`text-xs font-bold px-3 py-1.5 rounded-full ${kind === k ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-600"}`}>{l}</button>
                 ))}
@@ -122,8 +149,9 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder" }: { api
             </div>
             {!shown.length ? <div className="p-10 text-center text-gray-400 text-sm">אין דירות פנויות בתאריכים האלה</div> : (
               <div className="divide-y divide-gray-50">
-                {shown.map(f => {
+                {shown.map((f, i) => {
                   const on = picked.includes(f.id);
+                  const my = mine(f);
                   return (
                     <label key={f.id} className={`flex items-center gap-3 px-5 py-3 cursor-pointer ${on ? "bg-blue-50/60" : "hover:bg-gray-50"}`}>
                       <input type="checkbox" checked={on} onChange={() => toggle(f.id)} className="w-5 h-5 accent-blue-600 flex-shrink-0" />
@@ -131,6 +159,9 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder" }: { api
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold text-gray-900 text-sm truncate">{f.name}</div>
                         <div className="text-xs text-gray-500">עד {f.max_guests} אנשים{f.beds ? ` · ${f.beds} חדרי שינה` : ""} · {SOURCE[f.priceSource] || f.priceSource}</div>
+                        {seller && my != null && (
+                          <div className="text-xs mt-0.5"><span className="text-gray-500">הרווח שלך ({Math.round((f.cut || 0) * 100)}%) </span><b className="text-emerald-700">{eur(my)}</b>{i === 0 && (f.max_guests || 0) >= guests && <span className="mr-1.5 rounded-full bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5">הכי משתלם לך</span>}</div>
+                        )}
                       </div>
                       <div className="text-left flex-shrink-0">
                         <div className="font-black text-gray-900">{eur(f.total)}</div>
@@ -157,6 +188,7 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder" }: { api
                   מקום ל-{cap} מתוך {guests} אנשים · לינה {eur(aptTotal)}
                 </div>
               )}
+              {seller && myTotal > 0 && <div className="mt-1 text-sm">הרווח שלך מהלינה: <b className="text-emerald-700">{eur(myTotal)}</b></div>}
             </div>
 
             <div className="flex flex-col gap-2 text-sm border-t border-gray-100 pt-4">

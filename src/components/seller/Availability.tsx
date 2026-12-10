@@ -116,7 +116,10 @@ export default function Availability({ mobile }: { mobile: boolean }) {
         </form>
         {asked && (qNights > 62 ? <p className="mt-3 text-sm text-warn font-bold">אפשר לחפש עד 62 לילות.</p> : !results ? <p className="mt-3 text-sm text-muted">בודק…</p> : (
           <div className="mt-4">
-            <div className="text-[13px] text-body mb-2">{dm(asked.a)}–{dm(asked.b)} · {qNights} לילות · {asked.n} אנשים{qNights < 4 && <b className="text-warn"> · רוב הדירות דורשות לפחות 4 לילות</b>}</div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="text-[13px] text-body">{dm(asked.a)}–{dm(asked.b)} · {qNights} לילות · {asked.n} אנשים{qNights < 4 && <b className="text-warn"> · רוב הדירות דורשות לפחות 4 לילות</b>}</div>
+              <a href={`/seller/quote-builder?in=${asked.a}&out=${asked.b}&n=${asked.n}`} className="h-9 px-4 rounded-xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold inline-flex items-center">להכין הצעת מחיר ←</a>
+            </div>
             {results.length === 0 ? <p className="rounded-xl bg-soft px-4 py-4 text-sm text-body">אין דירה שלנו פנויה בכל הלילות האלה. אפשר לנסות שבוע אחר, או את דירות הסוכנות בחיפוש באתר.</p> : (
               <ul className="grid sm:grid-cols-2 gap-2">
                 {results.map(({ r, fits, total, mine }, i) => (
