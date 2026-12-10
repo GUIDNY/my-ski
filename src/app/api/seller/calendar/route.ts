@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readSellerConfig } from "@/lib/seller-store";
 import { sellerAccess } from "@/lib/api-auth";
 import { createServerClient } from "@/lib/supabase-server";
 import { airbnbListings } from "@/lib/hostex-sync";
@@ -26,7 +27,7 @@ type Bar = {
  * commission, what the site sells at; null = no price) and whether Airbnb has the night
  * closed (booked or blocked); guests = how many the apartment takes.
  */
-type Row = { id: string; title: string; hostex: boolean; guests?: number | null; price?: (number | null)[]; closed?: boolean[] };
+type Row = { id: string; title: string; hostex: boolean; guests?: number | null; price?: (number | null)[]; closed?: boolean[]; cut?: number | null };
 
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const day = (s: string) => Date.parse(s.slice(0, 10) + "T12:00:00Z");
@@ -136,8 +137,10 @@ export async function GET(req: NextRequest) {
   if (priceCal) {
     const keep = 1 - priceCal.commission;
     const off = Math.round((day(from) - day(priceCal.start)) / 86400000);
-    const capRes = await db.from("apartments").select("id, max_guests").in("id", priceCal.listings.map(l => l.apartmentId));
+    const capRes = await db.from("apartments").select("id, name, max_guests").in("id", priceCal.listings.map(l => l.apartmentId));
     const cap = new Map((capRes.data ?? []).map(a => [a.id, Number(a.max_guests) || null]));
+    const cuts = (await readSellerConfig(db)).apartmentCut ?? {};
+    const nameOf = new Map((capRes.data ?? []).map(a => [a.id, String(a.name ?? "")]));
     const byListing = new Map(priceCal.listings.map(l => [l.listingId, l]));
     for (const r of rows) {
       const p = (cal?.properties ?? []).find(x => `h${x.id}` === r.id);
@@ -145,6 +148,7 @@ export async function GET(req: NextRequest) {
       if (!l) continue;
       const closed = new Set(l.closed);
       r.guests = cap.get(l.apartmentId) ?? null;
+      { const c = Number(cuts[(nameOf.get(l.apartmentId) ?? "").trim()]); r.cut = c > 0 && c < 1 ? c : null; }
       r.price = Array.from({ length: days }, (_, i) => { const k = off + i; const v = k >= 0 && k < l.prices.length ? l.prices[k] : 0; return v > 0 ? Math.round(v * keep) : null; });
       r.closed = Array.from({ length: days }, (_, i) => closed.has(off + i));
     }

@@ -12,7 +12,7 @@ import { authFetch } from "@/lib/auth-fetch";
  * Data: /api/seller/calendar (rows carry price[] and closed[] per night).
  */
 type Bar = { id: string; row: string; start: string; end: string; title: string; source: "site" | "airbnb" | "other"; status?: string };
-type Row = { id: string; title: string; hostex: boolean; guests?: number | null; price?: (number | null)[]; closed?: boolean[] };
+type Row = { id: string; title: string; hostex: boolean; guests?: number | null; price?: (number | null)[]; closed?: boolean[]; cut?: number | null };
 type Data = { ok: boolean; from: string; days: number; today: string; rows: Row[]; bars: Bar[]; prices?: boolean };
 
 const DAY = 86400000;
@@ -91,8 +91,11 @@ export default function Availability({ mobile }: { mobile: boolean }) {
       const taken = nights.some((d, i) => r.closed?.[i] || q.data!.bars.some(b => b.row === r.id && b.start <= d && b.end > d));
       const prices = nights.map((_, i) => r.price?.[i] ?? null);
       const known = prices.every(p => p != null);
-      return { r, free: !taken, fits: !r.guests || r.guests >= asked.n, total: known ? prices.reduce((s: number, p) => s + (p ?? 0), 0) : null };
-    }).filter(x => x.free).sort((a, b) => Number(b.fits) - Number(a.fits) || (a.total ?? 1e9) - (b.total ?? 1e9));
+      const total = known ? prices.reduce((s: number, p) => s + (p ?? 0), 0) : null;
+      // the seller's cut (Idan 10.12.2026): a % of the apartment price, higher on apartments Airbnb sells badly
+      const mine = total != null && r.cut ? Math.round(total * r.cut) : null;
+      return { r, free: !taken, fits: !r.guests || r.guests >= asked.n, total, mine };
+    }).filter(x => x.free).sort((a, b) => Number(b.fits) - Number(a.fits) || (b.mine ?? -1) - (a.mine ?? -1) || (a.total ?? 1e9) - (b.total ?? 1e9));
   }, [asked, q.data, qNights]);
 
   return (
@@ -116,15 +119,23 @@ export default function Availability({ mobile }: { mobile: boolean }) {
             <div className="text-[13px] text-body mb-2">{dm(asked.a)}–{dm(asked.b)} · {qNights} לילות · {asked.n} אנשים{qNights < 4 && <b className="text-warn"> · רוב הדירות דורשות לפחות 4 לילות</b>}</div>
             {results.length === 0 ? <p className="rounded-xl bg-soft px-4 py-4 text-sm text-body">אין דירה שלנו פנויה בכל הלילות האלה. אפשר לנסות שבוע אחר, או את דירות הסוכנות בחיפוש באתר.</p> : (
               <ul className="grid sm:grid-cols-2 gap-2">
-                {results.map(({ r, fits, total }) => (
-                  <li key={r.id} className={`rounded-xl border p-3 flex items-center justify-between gap-3 ${fits ? "border-[#BFE3CF] bg-ok-soft" : "border-line bg-white"}`}>
-                    <span className="min-w-0"><span className="font-bold text-ink block truncate">{r.title}</span><span className="text-[12px] text-body">{r.guests ? `עד ${r.guests} אנשים` : ""}{!fits && <b className="text-warn"> · קטנה מדי</b>}</span></span>
-                    <span className="text-left shrink-0">{total != null ? <><span className="font-display font-extrabold text-ink tabular-nums block">{eur(total)}</span><span className="text-[11px] text-body">{eur(total / qNights)} ללילה</span></> : <span className="text-[12px] text-muted">אין מחיר</span>}</span>
+                {results.map(({ r, fits, total, mine }, i) => (
+                  <li key={r.id} className={`rounded-xl border p-3 ${fits ? "border-[#BFE3CF] bg-ok-soft" : "border-line bg-white"}`}>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0"><span className="font-bold text-ink block truncate">{r.title}</span><span className="text-[12px] text-body">{r.guests ? `עד ${r.guests} אנשים` : ""}{!fits && <b className="text-warn"> · קטנה מדי</b>}</span></span>
+                      <span className="text-left shrink-0">{total != null ? <><span className="font-display font-extrabold text-ink tabular-nums block">{eur(total)}</span><span className="text-[11px] text-body">{eur(total / qNights)} ללילה</span></> : <span className="text-[12px] text-muted">אין מחיר</span>}</span>
+                    </div>
+                    {mine != null && (
+                      <div className="mt-2 pt-2 border-t border-black/5 flex items-center justify-between gap-2 text-[13px]">
+                        <span className="text-body">הרווח שלך{r.cut ? ` (${Math.round(r.cut * 100)}%)` : ""}{i === 0 && fits && <b className="mr-1.5 inline-block rounded-full bg-accent text-white text-[11px] px-2 py-0.5">הכי משתלם לך</b>}</span>
+                        <b className="font-display font-extrabold text-ok tabular-nums text-[15px]">{eur(mine)}</b>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
-            <p className="text-[12px] text-muted mt-2">המחיר לכל הדירה, לפי המחיר באתר, בלי ניקיון וסקי פס. כדי למכור, מכינים הצעה.</p>
+            <p className="text-[12px] text-muted mt-2">המחיר לכל הדירה, לפי המחיר באתר, בלי ניקיון וסקי פס. הרווח שלך הוא אחוז ממחיר הדירה: דירות שפחות נמכרות ב-Airbnb נותנות לך יותר. כדי למכור, מכינים הצעה.</p>
           </div>
         ))}
       </section>

@@ -18,6 +18,8 @@ import { DEFAULT_SELLERS, type Seller } from "@/lib/sellers";
  *   sellerList                the sellers table (email, name, share), edited by Idan; missing = DEFAULT_SELLERS
  *   trash[lead]               leads moved to the trash (who, when): hidden until restored, or until the customer writes again
  *   goals[email]              the seller's monthly goal, set by Idan: paid orders (and the € bonus when he reaches it) and/or his share in €
+ *   apartmentCut[name]        the seller's cut on one of OUR seasonal apartments, as a part of its price (0.15 = 15%),
+ *                             higher where Airbnb sells it badly (Idan, 10.12.2026); key = apartments.name
  */
 export type Touch = { phone: string; at: string };
 export type SavedCustomer = { name?: string; note?: string; saved?: boolean; at: string };
@@ -35,6 +37,7 @@ export type SellerConfig = {
   sellerList?: Seller[];
   trash: Record<string, { by: string; at: string }>;
   goals?: Record<string, Goal>;
+  apartmentCut?: Record<string, number>;
 };
 
 const JOB = "seller_config";
@@ -50,6 +53,7 @@ export async function readSellerConfig(db: SupabaseClient): Promise<SellerConfig
     manualLeads: obj<ManualLead>(d.manualLeads),
     trash: obj<{ by: string; at: string }>(d.trash),
     goals: obj<Goal>(d.goals),
+    apartmentCut: obj<number>(d.apartmentCut),
     ...(Array.isArray(d.sellerList) ? { sellerList: d.sellerList } : {}),
     ...(d.autoAssign?.seller ? { autoAssign: d.autoAssign } : {}),
   };
