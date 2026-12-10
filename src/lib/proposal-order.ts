@@ -35,7 +35,8 @@ export async function orderFieldsFromProposal(db: SupabaseClient, p: ProposalRow
 
   const dates = get("תאריכים").match(ISO);
   const guests = parseInt(get("מספר אורחים"), 10) || 0;
-  const names = (get("לינה") || "").split(" + ").map(s => s.trim()).filter(Boolean);
+  // "דומה 708" was the site's wrong name for Dome 707 until 10.12.2026; a quote may still say it
+  const names = (get("לינה") || "").split(" + ").map(s => s.trim()).filter(Boolean).map(n => (n === "דומה 708" ? "דומה 707" : n));
   // the apartments by their name on the site
   let apts: { id: string; name: string }[] = [];
   if (names.length) {
