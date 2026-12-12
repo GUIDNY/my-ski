@@ -64,8 +64,14 @@ async function make(opts: Parameters<typeof orderFromPayment>[0]): Promise<{ cod
   // the quote behind the payment: everything it says goes into the order (apartments, ski pass, transfer, flights…)
   const proposal = await findProposal(db, { id: opts.ref.startsWith("p:") ? opts.ref.slice(2) : undefined, pageUid: opts.pageUid }).catch(() => null);
   const q = proposal ? await orderFieldsFromProposal(db, proposal).catch(() => null) : null;
+  // a quote made on the site (/q/<id>): its pay buttons send no ref, only "הצעה <id> · …"
+  let site: Record<string, unknown> | null = null;
+  const siteId = !q ? opts.description.match(/^הצעה ([a-z0-9]{4,12})(?:\s|$)/i)?.[1] : undefined;
+  if (siteId) site = (await db.from("quotes").select("*").eq("id", siteId).maybeSingle()).data ?? null;
+  const sv = <T,>(k: string) => (site ? (site[k] as T | null) ?? undefined : undefined);
   let info: ReturnType<typeof fromProposal> = {};
   if (!q && proposal) info = fromProposal(proposal.data);
+  if (site) { info.checkin = sv<string>("checkin"); info.checkout = sv<string>("checkout"); if (!/החלק של/.test(opts.description)) info.guests = sv<number>("guests"); }
   if (!q?.checkin && !info.checkin) {
     const m = opts.description.match(ISO);
     if (m) { info.checkin = m[1]; info.checkout = m[2]; }
@@ -79,22 +85,27 @@ async function make(opts: Parameters<typeof orderFromPayment>[0]): Promise<{ cod
   const share = /לאדם|per person|החלק של/.test(opts.description);
 
   const row = {
-    apartment_id: q?.apartment_id ?? null,
+    apartment_id: q?.apartment_id ?? sv<string>("apartment_id") ?? null,
     apartment_name: q?.apartment_name
       ? `${q.apartment_name}${proposal?.proposal_number ? ` · ${proposal.proposal_number}` : ""}${share ? " · החלק של אדם אחד" : ""}`
-      : (info.apt ? `${info.apt} · ` : "") + (opts.description || "תשלום"),
-    extra_apartment_id: q?.extra_apartment_id ?? null,
+      : site?.apartment_name
+        ? `${site.apartment_name} · הצעה ${siteId}${share ? " · החלק של אדם אחד" : ""}`
+        : (info.apt ? `${info.apt} · ` : "") + (opts.description || "תשלום"),
+    extra_apartment_id: q?.extra_apartment_id ?? sv<string>("extra_apartment_id") ?? null,
     extra_apartment_name: q?.extra_apartment_name ?? null,
     area: "Val Thorens",
     checkin, checkout,
     guests: q?.guests || info.guests || 1,
     nights,
-    ski_pass: q?.ski_pass ?? false, transfer: q?.transfer ?? false, equipment: q?.equipment ?? false, flight: q?.flight ?? false,
+    ski_pass: q?.ski_pass ?? sv<boolean>("ski_pass") ?? false, transfer: q?.transfer ?? sv<boolean>("transfer") ?? false,
+    equipment: q?.equipment ?? sv<boolean>("equipment") ?? false, flight: q?.flight ?? false,
     transfer_details: q?.transfer_details ?? null,
     flight_details: q?.flight_details ?? null,
     ops: share && proposal?.proposal_number
       ? { ...((q?.ops as Record<string, unknown> | null) ?? {}), x_proposal: proposal.proposal_number, x_group: await groupNumber(db, proposal.proposal_number, checkin) }
-      : (q?.ops ?? null),
+      : share && siteId && site
+        ? { x_quote: siteId, x_group: await groupNumber(db, `הצעה ${siteId}`, checkin) }
+        : (q?.ops ?? null),
     cancel: "none", service: "human",
     total_eur: totalEur,
     amount_ils: cur === "ILS" ? opts.amount : null,
