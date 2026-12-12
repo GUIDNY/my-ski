@@ -99,11 +99,13 @@ function ApartmentPicker({ apartments, value, onChange, label, excludeId }: {
 }
 
 /* a share of a group booking: the same split group, or "the share of one person" of the same quote and dates */
-function shareKey(o: { group_id?: string | null; apartment_name?: string | null; checkin?: string | null; ops?: Record<string, unknown> | null }): string | null {
+function shareKey(o: { group_id?: string | null; apartment_id?: string | null; apartment_name?: string | null; checkin?: string | null; ops?: Record<string, unknown> | null }): string | null {
   if (o.group_id) return `g:${o.group_id}`;
   if (!/החלק של/.test(o.apartment_name || "")) return null;
   const prop = (o.ops && typeof o.ops.x_proposal === "string" ? o.ops.x_proposal : "") || (o.apartment_name || "").match(/SK-\d{4}-\d{3,5}/)?.[0] || "";
-  return prop ? `p:${prop}:${o.checkin || ""}` : null;
+  if (prop) return `p:${prop}:${o.checkin || ""}`;
+  // shares paid from site quotes (/q): each friend may open his own quote, so the same apartment and dates is one booking
+  return o.apartment_id && o.checkin ? `a:${o.apartment_id}:${o.checkin}` : null;
 }
 
 export default function OrdersAdmin() {

@@ -47,6 +47,15 @@ async function groupNumber(db: ReturnType<typeof createServerClient>, proposalNu
   return fixed || data[0].code;
 }
 
+/* shares paid from site quotes: friends may each open their own quote, so one booking = same apartment + same arrival */
+async function siteGroupNumber(db: ReturnType<typeof createServerClient>, aptId: string | null, checkin: string | null): Promise<string | null> {
+  if (!aptId || !checkin) return null;
+  const { data } = await db.from("orders").select("code, ops, created_at").eq("apartment_id", aptId).eq("checkin", checkin)
+    .ilike("apartment_name", "%החלק של%").neq("status", "cancelled").order("created_at", { ascending: true }).limit(20);
+  if (!data?.length) return null;
+  return data.map(o => (o.ops as { x_group?: string } | null)?.x_group).find(Boolean) || data[0].code;
+}
+
 export async function orderFromPayment(opts: {
   ref: string; txUid: string; description: string; amount: number; currency: string;
   name: string; email: string; phone: string; pageUid?: string;
@@ -104,7 +113,7 @@ async function make(opts: Parameters<typeof orderFromPayment>[0]): Promise<{ cod
     ops: share && proposal?.proposal_number
       ? { ...((q?.ops as Record<string, unknown> | null) ?? {}), x_proposal: proposal.proposal_number, x_group: await groupNumber(db, proposal.proposal_number, checkin) }
       : share && siteId && site
-        ? { x_quote: siteId, x_group: await groupNumber(db, `הצעה ${siteId}`, checkin) }
+        ? { x_quote: siteId, x_group: await siteGroupNumber(db, sv<string>("apartment_id") ?? null, checkin) }
         : (q?.ops ?? null),
     cancel: "none", service: "human",
     total_eur: totalEur,
