@@ -11,7 +11,7 @@ import { eur, dmy, dm, showPhone, ORDER_STATUS, Panel, Pill, StatRow, PageHead, 
 type Order = {
   code: string; customer: string; phone: string; apartment: string; checkin: string | null; checkout: string | null; guests: number;
   total: number; status: string; createdAt: string; owner: string | null; ownerBy: "auto" | "manual" | null;
-  profit: number | null; profitBy: "manual" | "proposal" | null; share: number | null; counts: boolean; proposalId: string | null; suggested?: string | null;
+  profit: number | null; profitBy: "manual" | "proposal" | "quote" | null; share: number | null; counts: boolean; proposalId: string | null; suggested?: string | null;
 };
 type Seller = { email: string; name: string; share: number };
 type Res = { ok: boolean; admin: boolean; seller?: Seller; sellers?: Seller[]; orders: Order[]; totals?: { orders: number; sales: number; profit: number; share: number; waitingProfit: number } };
@@ -111,7 +111,7 @@ export default function SellerOrders() {
                         className="w-24 h-9 rounded-lg border border-line-strong px-2 tabular-nums focus:outline-none focus:border-accent" />
                     </div>
                   ) : <span className="font-bold tabular-nums">{o.profit == null ? <span className="text-warn text-[12px] font-bold">מחכה לעדכון</span> : eur(o.profit)}</span>}
-                  <div className="text-[11px] text-muted mt-0.5">{o.profitBy === "manual" ? "עודכן ידנית" : o.profitBy === "proposal" ? "לפי ההצעה" : d.admin ? "אין הצעה, צריך לכתוב" : "עדן יעדכן"}{o.proposalId && <> · <a href={`/p/${o.proposalId}`} target="_blank" rel="noreferrer" className="text-accent hover:underline">ההצעה</a></>}</div>
+                  <div className="text-[11px] text-muted mt-0.5">{o.profitBy === "manual" ? "עודכן ידנית" : o.profitBy === "proposal" || o.profitBy === "quote" ? "לפי ההצעה" : d.admin ? "אין הצעה, צריך לכתוב" : "עדן יעדכן"}{o.proposalId && <> · <a href={`/p/${o.proposalId}`} target="_blank" rel="noreferrer" className="text-accent hover:underline">ההצעה</a></>}</div>
                 </div>
                 {d.admin ? (
                   <div>
