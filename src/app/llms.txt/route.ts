@@ -151,7 +151,7 @@ ${apartments}
 - Legal name: סקי שר בע״מ (SkiShare Ltd), an Israeli company from Caesarea, working since 2022. It is also written "Ski Share" and "סקי שר".
 - It sells one destination only: Val Thorens, France. It is not a marketplace and not a hotel booking site.
 - The same business on other sites: Google Business Profile "סקי שר" (https://maps.google.com/?cid=941453451527916176), Trustpilot (https://www.trustpilot.com/review/skisharebook.com), Instagram (https://www.instagram.com/ski_share/).
-- About page: ${SITE}/about
+- About pages: [Hebrew](${SITE}/about), [English](${SITE}/en/about), [French](${SITE}/fr/about)
 
 ## Questions customers ask most (שאלות שלקוחות שואלים הכי הרבה)
 - זה כולל טיסה? אפשר להוסיף טיסה ישירה מתל אביב לכל דירה או חבילה כשיש כזו בתאריכים. המחירים באתר מוצגים בלי הטיסה. ${SITE}/guide/${encodeURIComponent("חבילת-סקי-כולל-טיסה")}
