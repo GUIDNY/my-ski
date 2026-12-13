@@ -3,7 +3,8 @@
 // them, their orders and their share of the profit. Safe to import in the browser.
 // The live list is the sellers table Idan edits in /seller/assign (seller-store
 // sellerList); DEFAULT_SELLERS is only the starting list, before he ever saved one.
-export type Seller = { email: string; name: string; share: number };
+/** phone: his WhatsApp number (digits, 972…), so "לקחתי" in the leads group can give him the lead (Idan 13.12.2026) */
+export type Seller = { email: string; name: string; share: number; phone?: string };
 
 export const DEFAULT_SELLERS: Seller[] = [
   // share = his part of OUR profit on each of his orders (Idan, 4.11.2026: 20% of the profit; 25% from 2.12.2026)

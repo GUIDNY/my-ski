@@ -9,7 +9,7 @@ import { dmy, eur, showPhone, PageHead } from "@/components/seller-ui";
  * themselves (auto-assign); every lead can be moved by hand, one by one or many at once.
  * On top: the sellers table (email, name, share): adding an email gives it the seller area.
  */
-type Seller = { email: string; name: string; share: number };
+type Seller = { email: string; name: string; share: number; phone?: string };
 type Lead = {
   lead: string; name: string; phone: string; channel: string; firstAt: string; lastAt: string; lastMessage: string;
   status: string; quotes: number; lastTotal: number; owner: string | null; by: "manual" | "touched" | "auto" | null;
@@ -50,7 +50,7 @@ export default function AssignLeads() {
   const team = async (body: Record<string, unknown>, done: string) => {
     setTeamMsg("");
     const r = await authFetch("/api/seller/team", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(x => x.json()).catch(() => null);
-    setTeamMsg(r?.ok ? done : r?.error === "email" ? "מייל לא תקין" : r?.error === "share" ? "אחוז בין 0 ל-100" : "לא נשמר");
+    setTeamMsg(r?.ok ? done : r?.error === "email" ? "מייל לא תקין" : r?.error === "share" ? "אחוז בין 0 ל-100" : r?.error === "phone" ? "טלפון לא תקין" : "לא נשמר");
     await load();
     return !!r?.ok;
   };
@@ -85,6 +85,9 @@ export default function AssignLeads() {
                 <input key={`n-${x.email}-${x.name}`} defaultValue={x.name} onBlur={e => { if (e.target.value.trim() && e.target.value !== x.name) team({ email: x.email, name: e.target.value }, "השם עודכן"); }}
                   className="w-[150px] rounded-lg border border-gray-200 px-2 py-1.5 text-sm font-bold" />
                 <span className="flex-1 min-w-[180px] text-sm text-gray-600" dir="ltr">{x.email}</span>
+                <input key={`p-${x.email}-${x.phone ?? ""}`} defaultValue={x.phone ?? ""} placeholder="וואטסאפ" dir="ltr" title="המספר שלו בוואטסאפ: כשהוא כותב 'לקחתי' בקבוצת הלידים, הליד עובר אליו"
+                  onBlur={e => { if (e.target.value.trim() !== (x.phone ?? "")) team({ email: x.email, phone: e.target.value.trim() }, "הטלפון עודכן"); }}
+                  className="w-[130px] rounded-lg border border-gray-200 px-2 py-1.5 text-sm tabular-nums" />
                 <span className="text-[11px] text-gray-400">{counts[x.email] ?? 0} לידים</span>
                 <label className="flex items-center gap-1 text-sm">
                   <input key={`s-${x.email}-${x.share}`} type="number" min={0} max={100} defaultValue={Math.round(x.share * 1000) / 10}
