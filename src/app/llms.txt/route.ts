@@ -12,6 +12,7 @@ import { weekMins } from "@/lib/week-prices";
 import { fromNight } from "@/lib/intl/pricing-view";
 import { SEASON_END, SEASON_START } from "@/lib/intl/config";
 import { addDays } from "@/lib/intl/format";
+import { loadPackageWeeks } from "@/lib/package-prices-server";
 import type { Apartment } from "@/types";
 
 const SITE = "https://skisharebook.com";
@@ -96,8 +97,33 @@ ${weeks}
   } catch { return ""; }
 }
 
+/*
+ * The package price per person of every open Saturday (apartment for the week
+ * + ski pass + airport transfer), for 2, 4 and 6: the numbers of /packages,
+ * each with the link that opens that week in the booking flow.
+ */
+async function packageFacts(): Promise<string> {
+  const data = await loadPackageWeeks().catch(() => null);
+  const weeks = (data?.weeks ?? []).slice(0, 24);
+  if (!data || !weeks.length) return "";
+  const priced4 = weeks.filter(w => w.perPerson[4] !== null).sort((a, b) => a.perPerson[4]! - b.perPerson[4]!);
+  const low = priced4[0], high = priced4[priced4.length - 1];
+  const range = low && high && low !== high
+    ? `Right now a week for a group of 4 costs from ${eur(low.perPerson[4]!)} per person (week of ${low.week}) to ${eur(high.perPerson[4]!)} per person (week of ${high.week}). `
+    : "";
+  const rows = weeks.map(w => {
+    const end = addDays(w.week, 7);
+    const cells = ([2, 4, 6] as const).map(n => w.perPerson[n] !== null ? `${n} people ${eur(w.perPerson[n]!)} each` : "").filter(Boolean).join(", ");
+    return `- ${dm(w.week)}–${dm(end)}.${end.slice(0, 4)} (${w.week} to ${end}): ${cells}. Book: ${SITE}/weekly?week=${w.week}&deal=full&guests=4`;
+  }).join("\n");
+  return `## Package price per person, by week (מחיר חבילה לאדם לפי שבוע)
+Updated every hour, last on ${data.asOf}. One week in an apartment in Val Thorens (Saturday to Saturday) + a ${weeks[0].passDays}-day ski pass + the airport transfer there and back, per person, in euros, without the flight. ${range}The price is the cheapest apartment still free that fits the group, split between them. The full table: ${SITE}/packages
+${rows}
+`;
+}
+
 export async function GET() {
-  const apartments = await apartmentFacts();
+  const [apartments, packages] = await Promise.all([apartmentFacts(), packageFacts()]);
   const guides = GUIDES.map(g => `- [${g.title}](${SITE}/guide/${encodeURIComponent(g.slug)}): ${g.description}`).join("\n");
   const intl = (lang: "en" | "fr") => intlGuides(lang).map(g => `- [${g.title}](${SITE}/${lang}/guide/${g.slug}): ${g.description}`).join("\n");
   const body = `# SkiShare (סקי שר)
@@ -119,7 +145,14 @@ SkiShare (סקי שר) מוכרת חופשות סקי בואל טורנס, צר�
 - Phone 054-7701899, WhatsApp 055-517-4903, in Hebrew.
 - Card payments by PayPlus (1.9% card fee). Contact: skishareteam@gmail.com. Instagram: https://www.instagram.com/ski_share/. Facebook: https://www.facebook.com/profile.php?id=100094751621075. The chat on the site and on WhatsApp is a digital (AI) assistant that answers in Hebrew; you can ask for a person at any time.
 
+${packages}
 ${apartments}
+## Who SkiShare is (מי אנחנו)
+- Legal name: סקי שר בע״מ (SkiShare Ltd), an Israeli company from Caesarea, working since 2022. It is also written "Ski Share" and "סקי שר".
+- It sells one destination only: Val Thorens, France. It is not a marketplace and not a hotel booking site.
+- The same business on other sites: Google Business Profile "סקי שר" (https://maps.google.com/?cid=941453451527916176), Trustpilot (https://www.trustpilot.com/review/skisharebook.com), Instagram (https://www.instagram.com/ski_share/).
+- About page: ${SITE}/about
+
 ## Questions customers ask most (שאלות שלקוחות שואלים הכי הרבה)
 - זה כולל טיסה? אפשר להוסיף טיסה ישירה מתל אביב לכל דירה או חבילה כשיש כזו בתאריכים. המחירים באתר מוצגים בלי הטיסה. ${SITE}/guide/${encodeURIComponent("חבילת-סקי-כולל-טיסה")}
 - אפשר בלי לנסוע בשבת? כן. בדירות שלנו נכנסים בכל יום בשבוע (מינימום 4 לילות), ויש טיסות ישירות לליון בשלישי ובחמישי. ${SITE}/guide/${encodeURIComponent("אוכל-כשר-ושבת-בואל-טורנס")}
