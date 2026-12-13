@@ -15,7 +15,7 @@ import { GoalStrip, GoalsTable, type Goal } from "@/components/seller/Goals";
  *   4. lower down, all the leads of all time, for a quiet day
  * Idan also gets every seller's goals to set.
  */
-type Order = { code: string; phone?: string; total: number; status: string; createdAt: string; share: number | null; counts: boolean; owner?: string | null };
+type Order = { code: string; phone?: string; total: number; status: string; createdAt: string; share: number | null; counts: boolean; owner?: string | null; group?: string | null };
 type Seller = { email: string; name: string; share: number };
 type OrdersRes = { ok: boolean; admin: boolean; seller?: Seller; sellers?: Seller[]; orders: Order[] };
 type Lead = { lead: string; name: string; phone: string; channel: string; firstAt: string; lastAt: string; lastMessage: string; status: string; live: boolean; lastIdanAt: string; quotes: number; lastTotal: number; order: unknown; owner?: string | null; note?: string; lastQuote?: string; messages?: number };
@@ -62,13 +62,15 @@ export default function SellerHome() {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const paidMonth = (d?.orders ?? []).filter(o => o.counts && new Date(o.createdAt) >= monthStart);
   const monthShare = paidMonth.reduce((s, o) => s + (o.share ?? 0), 0);
+  // a group booking (friends who each paid) is one deal
+  const monthDeals = new Set(paidMonth.map(o => o.group || o.code)).size;
   const admin = !!d?.admin;
 
   // fireworks once per month per goal, when it's reached
   useEffect(() => {
     if (!d || admin || !goal || !d.seller) return;
     const hits: string[] = [];
-    if (goal.orders && paidMonth.length >= goal.orders) hits.push("orders");
+    if (goal.orders && monthDeals >= goal.orders) hits.push("orders");
     if (goal.share && monthShare >= goal.share) hits.push("share");
     for (const h of hits) {
       const k = `ss_goal_${d.seller.email}_${monthKey}_${h}`;
@@ -77,7 +79,7 @@ export default function SellerHome() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (!seen) { setParty(h === "orders" ? (goal.bonus ? `הגעת ליעד ההזמנות! מגיעה לך מתנה של ${eur(goal.bonus)}` : "הגעת ליעד ההזמנות של החודש!") : `הגעת ל-${eur(goal.share)} החודש!`); break; }
     }
-  }, [d, goal, admin, paidMonth.length, monthShare, monthKey]);
+  }, [d, goal, admin, monthDeals, monthShare, monthKey]);
 
   const L = useMemo(() => leads ?? [], [leads]);
   const fresh = useMemo(() => L.filter(l => inBucket(l, "recent") && inBucket(l, "open")).sort(byHeat), [L]);
@@ -182,7 +184,7 @@ export default function SellerHome() {
       </div>
 
       {/* ── 2. the goal, one line ── */}
-      {!admin && <GoalStrip month={MONTHS[now.getMonth()]} goal={goal} paid={paidMonth.length} share={monthShare} loaded={!!d} />}
+      {!admin && <GoalStrip month={MONTHS[now.getMonth()]} goal={goal} paid={monthDeals} share={monthShare} loaded={!!d} />}
       {admin && d && <GoalsTable d={d} goals={goals} reload={load} />}
       {admin && d && (d.sellers ?? []).some(s => goals[s.email]?.orders || goals[s.email]?.share) && (
         <section className="mb-4 md:mb-5">

@@ -12,8 +12,9 @@ import { apartmentProfit } from "@/lib/profit";
  * - profit: Idan's number when he set one; otherwise the estimate from the order's
  *   proposal (lib/proposal-profit), or from its site quote (the apartment only; a friend's share of a
  *   group quote gets his part: his guests out of the quote's); other orders wait for his number.
- * - share: the seller's part of the profit (lib/sellers.ts), only for paid orders
- *   (approved / hold), never for cancelled or unpaid ones.
+ * - share: on OUR apartments the apartment's cut (seller config apartmentCut: a % of the apartment's
+ *   price, Idan 10.12.2026), on agency apartments and flights the seller's part of our profit
+ *   (lib/sellers.ts). Only for paid orders (approved / hold), never for cancelled or unpaid ones.
  */
 export type SellerOrder = {
   code: string; customer: string; phone: string; apartment: string;
@@ -21,6 +22,8 @@ export type SellerOrder = {
   owner: string | null; ownerBy: "auto" | "manual" | null;
   profit: number | null; profitBy: "manual" | "proposal" | "quote" | null;
   share: number | null; counts: boolean; proposalId: string | null;
+  /** the group booking it's part of (friends who each paid their share): one deal */
+  group?: string | null;
   /** the seller the automatic rule would pick (Idan's hint; never counted) */
   suggested: string | null;
 };
@@ -51,6 +54,9 @@ export async function sellerOrders(db: SupabaseClient, cfg?: SellerConfig, leads
   }
   const apts = pids.length || qids.length ? await apartmentsForProfit(db) : [];
 
+  // the cut of one of our apartments, by its name in a label ("לינה — נבס 154 …"); the longest name wins
+  const cuts = Object.entries(conf.apartmentCut ?? {}).filter(([, c]) => c > 0 && c < 1).sort((a, b) => b[0].length - a[0].length);
+  const cutOf = (label: string) => cuts.find(([name]) => label.includes(name))?.[1] ?? null;
   const orders = list.map(o => {
     const ops = (o.ops ?? {}) as Record<string, unknown>;
     const pid = typeof ops.x_proposal === "string" ? ops.x_proposal : null;
@@ -68,16 +74,24 @@ export async function sellerOrders(db: SupabaseClient, cfg?: SellerConfig, leads
     }
 
     let profit: number | null = null, profitBy: SellerOrder["profitBy"] = null;
+    // [what we sold, our profit on it, the apartment's cut when it is one of ours]
+    let parts: { sell: number; profit: number; cut: number | null }[] | null = null;
     if (typeof ov.profit === "number") { profit = ov.profit; profitBy = "manual"; }
     else if (prop) {
       const p = profitFromData(prop.data, apts);
-      if (p && p.lines.length) { profit = p.totalProfit; profitBy = "proposal"; }
+      if (p && p.lines.length) {
+        profit = p.totalProfit; profitBy = "proposal";
+        parts = p.lines.map(l => ({ sell: l.sell, profit: l.profit ?? 0, cut: l.cost === 0 ? cutOf(l.label) : null }));
+      }
     } else if (typeof ops.x_quote === "string" && quotes.has(ops.x_quote)) {
       const q = quotes.get(ops.x_quote)!;
       const source = apts.find(a => a.name === q.apartment_name)?.source ?? null;
       const est = apartmentProfit(q.apartment_name, source, q.apt_total + q.price_adjust, q.nights || 7).profit;
       const part = q.guests > 0 && Number(o.guests) > 0 && Number(o.guests) < q.guests ? Number(o.guests) / q.guests : 1;
-      if (est != null) { profit = Math.round(est * part); profitBy = "quote"; }
+      if (est != null) {
+        profit = Math.round(est * part); profitBy = "quote";
+        parts = [{ sell: (q.apt_total + q.price_adjust) * part, profit: est * part, cut: source === "la_cime" ? null : cutOf(q.apartment_name) }];
+      }
     }
 
     const seller = sellersOf(conf).find(s => s.email === owner);
@@ -87,8 +101,11 @@ export async function sellerOrders(db: SupabaseClient, cfg?: SellerConfig, leads
       checkin: o.checkin, checkout: o.checkout, guests: Number(o.guests) || 0, total: Number(o.total_eur) || 0,
       status: String(o.status), createdAt: String(o.created_at),
       owner, ownerBy, profit, profitBy,
-      share: seller && counts && profit != null ? Math.round(profit * seller.share) : null,
-      counts, proposalId: pid, suggested,
+      share: !seller || !counts || profit == null ? null
+        // Idan's own profit number: his percent of it, as before
+        : profitBy === "manual" || !parts ? Math.round(profit * seller.share)
+        : Math.round(parts.reduce((t, x) => t + (x.cut != null ? x.sell * x.cut : x.profit * seller.share), 0)),
+      counts, proposalId: pid, suggested, group: typeof ops.x_group === "string" ? ops.x_group : null,
     } satisfies SellerOrder;
   });
   return { orders, cfg: conf };
@@ -97,7 +114,8 @@ export async function sellerOrders(db: SupabaseClient, cfg?: SellerConfig, leads
 export function totals(orders: SellerOrder[]) {
   const mine = orders.filter(o => o.counts);
   return {
-    orders: mine.length,
+    // a group booking is one deal, however many friends paid
+    orders: new Set(mine.map(o => o.group || o.code)).size,
     sales: mine.reduce((s, o) => s + o.total, 0),
     profit: mine.reduce((s, o) => s + (o.profit ?? 0), 0),
     share: mine.reduce((s, o) => s + (o.share ?? 0), 0),
