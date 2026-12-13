@@ -1188,7 +1188,7 @@ export default function OrdersAdmin() {
                       alert(r.ok ? "✓ נשלח" : `לא נשלח: ${j.error || r.status}`);
                     }} className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium text-sm px-3 py-2 rounded-lg transition">מייל ציוד</button>
                   )}
-                  <EmailCustomer to={o.customer_email || ""} name={o.customer_name || ""} phone={o.customer_phone || ""} />
+                  <EmailCustomer to={o.customer_email || ""} name={o.customer_name || ""} phone={o.customer_phone || ""} orderId={o.id} />
                   {o.status === "approved" && waBookingLink(o) && (
                     <a href={waBookingLink(o)} target="_blank" rel="noreferrer"
                       title={waPhone(o.customer_phone) ? "פותח וואטסאפ עם הקוד והקישור לאזור האישי. השליחה ידנית" : "אין טלפון בהזמנה: וואטסאפ ייפתח עם ההודעה מוכנה, ותבחר למי לשלוח"}

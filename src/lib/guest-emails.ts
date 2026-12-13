@@ -322,3 +322,44 @@ export function buildWa(kind: MailKind, o: MailOrder, apts: Map<string, AptInfo>
   ];
   return f.pnr ? build("skishare_checkin_flight_v3", [...values, f.pnr], 2) : build("skishare_checkin_flight_nocode_v2", values, 1);
 }
+
+/** what the booking confirmation shows, on top of an order's usual fields */
+export type ConfirmOrder = MailOrder & {
+  apartment_name?: string | null; extra_apartment_name?: string | null; guests?: number | null; nights?: number | null;
+  total_eur?: number | string | null; share_amount?: number | string | null;
+  transfer?: boolean | null; ski_pass?: boolean | null; equipment?: boolean | null;
+};
+
+/**
+ * The booking confirmation the admin sends by hand from the order card ("✉️ מייל" → אישור הזמנה):
+ * the order's details, what's included and the total. Never the entry details: they go out 48 hours before.
+ */
+export function buildConfirm(o: ConfirmOrder, en: boolean): { subject: string; html: string } {
+  const t = (he: string, eng: string) => (en ? eng : he);
+  const eur = (v: unknown) => { const n = Number(v); return n > 0 ? `€${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : ""; };
+  const apts = [o.apartment_name, o.extra_apartment_name].filter(Boolean).map(esc).join(" + ");
+  const rows: [string, string][] = [[t("מספר הזמנה", "Booking number"), `<span dir="ltr" style="letter-spacing:1px">${esc(o.code)}</span>`]];
+  rows.push([t("יעד", "Destination"), t("ואל טורנס, צרפת", "Val Thorens, France")]);
+  if (apts) rows.push([t("דירה", "Apartment"), apts]);
+  if (o.checkin) rows.push([t("הגעה", "Arrival"), `${esc(fmtDay(o.checkin, en))} · ${t("כניסה מ-", "check-in from ")}${ltr(CHECKIN_TIME)}`]);
+  if (o.checkout) rows.push([t("עזיבה", "Departure"), `${esc(fmtDay(o.checkout, en))} · ${t("יציאה עד ", "check-out by ")}${ltr(CHECKOUT_TIME)}`]);
+  if (o.nights) rows.push([t("לילות", "Nights"), String(o.nights)]);
+  if (o.guests) rows.push([t("אורחים", "Guests"), String(o.guests)]);
+  const inc = [t("לינה", "Accommodation"), o.flight && t("טיסות", "Flights"), o.transfer && t("הסעות משדה התעופה ובחזרה", "Airport transfers"),
+    o.ski_pass && t("סקי פס", "Ski pass"), o.equipment && t("ציוד סקי", "Ski equipment")].filter(Boolean) as string[];
+  rows.push([t("כלול בהזמנה", "Included"), inc.map(esc).join(" · ")]);
+  const f = flightOf(o);
+  if (f) for (const [label, l] of [[t("טיסת הלוך", "Outbound flight"), f.out], [t("טיסת חזור", "Return flight"), f.ret]] as const)
+    if (l.date) rows.push([label, [esc(airlineText(f, en)), l.no && ltr(l.no), esc(fmtDay(l.date, en)), l.time && ltr(l.time)].filter(Boolean).join(" · ")]);
+  const share = eur(o.share_amount), total = eur(o.total_eur);
+  if (share) rows.push([t("החלק שלכם", "Your share"), share]);
+  else if (total) rows.push([t("סה״כ", "Total"), `<span style="font-size:18px">${total}</span>`]);
+  const h1 = `<h1 style="font-size:22px;margin:0 0 10px">${t("ההזמנה שלכם אושרה ✓", "Your booking is confirmed ✓")}</h1>`;
+  const intro = `<p style="margin:0 0 16px">${helloOf(o, en)}<br>${t("תודה שבחרתם ב-SkiShare! ההזמנה שלכם לוואל טורנס אושרה. אלה כל הפרטים:", "Thank you for booking with SkiShare! Your holiday in Val Thorens is confirmed. Here are all the details:")}</p>`;
+  const next = `<p style="margin:22px 0 0">${t("פרטי הכניסה לדירה יישלחו אליכם 48 שעות לפני ההגעה, במייל ובוואטסאפ.", "The apartment's entry details will be sent to you 48 hours before arrival, by email and WhatsApp.")}${f ? ` ${t("תזכורת לצ׳ק-אין לטיסה תגיע 24 שעות לפני כל טיסה.", "A flight check-in reminder will arrive 24 hours before each flight.")}` : ""}</p>`;
+  return {
+    subject: en ? `Your booking is confirmed (${o.code}) | SkiShare` : `אישור הזמנה ${o.code} | SkiShare`,
+    html: shell(h1 + intro + table(rows, en) + next + button(portalUrl(SITE, o), t("לאזור האישי", "Open my booking"))
+      + `<p style="margin:22px 0 0">${t("מחכים לכם,<br>צוות SkiShare", "See you soon,<br>The SkiShare team")}</p>`, en),
+  };
+}
