@@ -10,7 +10,7 @@ import { IconGift } from "@/components/seller/icons";
  * and /admin/sellers (the table and a preview of each seller's bar).
  */
 export type Goal = { orders?: number; share?: number; bonus?: number };
-type Order = { code: string; group?: string | null; owner?: string | null; counts: boolean; createdAt: string; share: number | null };
+type Order = { code?: string; group?: string | null; owner?: string | null; counts: boolean; createdAt: string; share: number | null };
 type GoalsData = { sellers?: { email: string; name: string }[]; orders: Order[] };
 
 export function GoalStrip({ month, goal, paid, share, loaded }: { month: string; goal: Goal | null; paid: number; share: number; loaded: boolean }) {
@@ -69,7 +69,7 @@ export function GoalsTable({ d, goals, reload }: { d: GoalsData; goals: Record<s
             <th className="px-4 py-2.5">איש מכירות</th><th className="px-3 py-2.5">שולמו החודש</th><th className="px-3 py-2.5">יעד עסקאות</th><th className="px-3 py-2.5">מתנה ביעד (€)</th><th className="px-3 py-2.5">יעד כסף (€)</th>
           </tr></thead>
           <tbody>{(d.sellers ?? []).map(s => {
-            const m = new Set(d.orders.filter(o => o.owner === s.email && o.counts && new Date(o.createdAt) >= monthStart).map(o => o.group || o.code)).size;
+            const m = new Set(d.orders.filter(o => o.owner === s.email && o.counts && new Date(o.createdAt) >= monthStart).map((o, i) => o.group || o.code || String(i))).size;
             const g = goals[s.email] ?? {};
             const field = (k: "orders" | "bonus" | "share") => (
               <input key={`${s.email}-${k}-${g[k] ?? ""}`} defaultValue={g[k] ?? ""} inputMode="numeric" placeholder="—" aria-label={`${k === "orders" ? "יעד עסקאות" : k === "bonus" ? "מתנה" : "יעד כסף"} ל${s.name}`}
