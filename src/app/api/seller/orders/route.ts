@@ -2,7 +2,30 @@ import { NextRequest, NextResponse } from "next/server";
 import { sellerAccess } from "@/lib/api-auth";
 import { createServerClient } from "@/lib/supabase-server";
 import { sellersOf, updateSellerConfig } from "@/lib/seller-store";
-import { sellerOrders, totals } from "@/lib/seller-orders";
+import { sellerOrders, totals, type SellerOrder } from "@/lib/seller-orders";
+
+/** a group booking (friends who each paid their share) is ONE order for the seller: one row, the sums together */
+function oneRowPerBooking(list: SellerOrder[]): SellerOrder[] {
+  const out: SellerOrder[] = [];
+  const byGroup = new Map<string, SellerOrder>();
+  for (const o of list) {
+    const g = o.group;
+    const prev = g ? byGroup.get(g) : undefined;
+    if (!g || !prev) {
+      const row = { ...o, apartment: o.apartment.replace(/ · הצעה \w+/g, "").replace(/ · החלק של [^·]+/g, "").trim() };
+      out.push(row);
+      if (g) byGroup.set(g, row);
+      continue;
+    }
+    prev.customer = [prev.customer, o.customer].filter(Boolean).join(", ");
+    prev.guests += o.guests;
+    prev.total += o.total;
+    prev.profit = prev.profit == null || o.profit == null ? null : prev.profit + o.profit;
+    prev.share = prev.share == null || o.share == null ? null : prev.share + o.share;
+    if (o.createdAt > prev.createdAt) prev.createdAt = o.createdAt;
+  }
+  return out;
+}
 
 /*
  * /seller/orders: a seller gets the paid orders Idan gave him, with his share; an admin gets
@@ -21,7 +44,7 @@ export async function GET(req: NextRequest) {
   }
   const me = access.seller!;
   // a seller sees only paid orders Idan gave him (Idan, 2.12.2026)
-  const mine = orders.filter(o => o.owner === me.email && o.counts).map(o => ({ ...o, suggested: null }));
+  const mine = oneRowPerBooking(orders.filter(o => o.owner === me.email && o.counts).map(o => ({ ...o, suggested: null })));
   return NextResponse.json({ ok: true, admin: false, seller: me, orders: mine, totals: totals(mine) });
 }
 
