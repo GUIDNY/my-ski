@@ -36,6 +36,7 @@ const INTL_ROUTES: { rest: string; he: string; priority: number; changeFrequency
   { rest: "/apartments", he: "/apartments", priority: 0.8, changeFrequency: "daily" },
   { rest: "/guide", he: "/guide", priority: 0.7, changeFrequency: "weekly" },
   { rest: "/val-thorens-weather", he: "/val-thorens-weather", priority: 0.7, changeFrequency: "daily" },
+  { rest: "/about", he: "/about", priority: 0.5, changeFrequency: "monthly" },
   { rest: "/terms", he: "/terms", priority: 0.2, changeFrequency: "monthly" },
   { rest: "/privacy", he: "/privacy", priority: 0.2, changeFrequency: "monthly" },
 ];

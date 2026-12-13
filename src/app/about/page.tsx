@@ -3,6 +3,7 @@ import { wrap, card, btn, h2, Crumbs } from "@/components/ui";
 import { pageMeta } from "@/lib/page-meta";
 import { ORG_ID, SITE, SOCIAL, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
 import { buildWaHref } from "@/lib/whatsapp";
+import { alternatesFor } from "@/lib/intl/metadata";
 
 /*
  * Who SkiShare is, in plain facts: the page an assistant (ChatGPT, Gemini,
@@ -14,6 +15,8 @@ export const metadata = pageMeta({
   title: "אודות SkiShare: חברה ישראלית לחופשות סקי בצרפת, בואל טורנס | SkiShare",
   description: "SkiShare (סקי שר) היא חברה ישראלית לחופשות סקי בצרפת, בואל טורנס: דירות משלנו ודירות משבת לשבת, סקי פס, הסעה מהשדה, ציוד וטיסה ישירה מתל אביב. הזמנה ותשלום באתר, שירות בעברית.",
   path: "/about",
+  // the same page in English and French (hreflang)
+  languages: alternatesFor("/about"),
 });
 
 const FAQ = [

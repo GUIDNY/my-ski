@@ -39,6 +39,7 @@ export default function IntlFooter({ lang }: { lang: Lang }) {
 
           <nav aria-label={t.footer.info} className="flex flex-col">
             <span className="font-bold text-[15px] text-ink mb-1">{t.footer.info}</span>
+            <Link href={`/${lang}/about`} className={linkCls}>{lang === "fr" ? "À propos de SkiShare" : "About SkiShare"}</Link>
             <Link href={`/${lang}/terms`} className={linkCls}>{t.nav.terms}</Link>
             <Link href={`/${lang}/privacy`} className={linkCls}>{t.nav.privacy}</Link>
           </nav>
