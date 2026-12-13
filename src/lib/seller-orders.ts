@@ -63,6 +63,8 @@ export async function sellerOrders(db: SupabaseClient, cfg?: SellerConfig, leads
     const prop = pid ? props.get(pid) : undefined;
     const phone = phoneDigits(o.customer_phone) || phoneDigits(prop?.phone);
     const ov = conf.orders[o.code] ?? {};
+    // Idan can give one order a different cut (e.g. 10% instead of the apartment's 5%): orders[code].cut
+    const cutFor = (label: string) => (typeof ov.cut === "number" ? ov.cut : cutOf(label));
 
     // whose order: only what Idan set (Idan, 2.12.2026: he gives a paid order to its seller himself, from the orders screen).
     // The automatic guess (a lead of his ordered after the conversation) is kept as a hint for Idan only.
@@ -81,7 +83,7 @@ export async function sellerOrders(db: SupabaseClient, cfg?: SellerConfig, leads
       const p = profitFromData(prop.data, apts);
       if (p && p.lines.length) {
         profit = p.totalProfit; profitBy = "proposal";
-        parts = p.lines.map(l => ({ sell: l.sell, profit: l.profit ?? 0, cut: l.cost === 0 ? cutOf(l.label) : null }));
+        parts = p.lines.map(l => ({ sell: l.sell, profit: l.profit ?? 0, cut: l.cost === 0 ? cutFor(l.label) : null }));
       }
     } else if (typeof ops.x_quote === "string" && quotes.has(ops.x_quote)) {
       const q = quotes.get(ops.x_quote)!;
@@ -90,7 +92,7 @@ export async function sellerOrders(db: SupabaseClient, cfg?: SellerConfig, leads
       const part = q.guests > 0 && Number(o.guests) > 0 && Number(o.guests) < q.guests ? Number(o.guests) / q.guests : 1;
       if (est != null) {
         profit = Math.round(est * part); profitBy = "quote";
-        parts = [{ sell: (q.apt_total + q.price_adjust) * part, profit: est * part, cut: source === "la_cime" ? null : cutOf(q.apartment_name) }];
+        parts = [{ sell: (q.apt_total + q.price_adjust) * part, profit: est * part, cut: source === "la_cime" ? null : cutFor(q.apartment_name) }];
       }
     }
 

@@ -24,7 +24,7 @@ import { DEFAULT_SELLERS, type Seller } from "@/lib/sellers";
 export type Touch = { phone: string; at: string };
 export type SavedCustomer = { name?: string; note?: string; saved?: boolean; at: string };
 export type SellerData = { telegram?: number; touched: Record<string, Touch>; customers: Record<string, SavedCustomer> };
-export type OrderOverride = { seller?: string; profit?: number };
+export type OrderOverride = { seller?: string; profit?: number; /** this order's own cut on our apartments (0.1 = 10%), instead of the apartment's */ cut?: number };
 export type LeadAssign = { seller: string; phone: string; at: string };
 export type AutoAssign = { seller: string; since: string };
 /** firstAt/lastAt like n8n's leads: "YYYY-MM-DD HH:mm", Israel time */
