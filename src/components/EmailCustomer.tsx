@@ -27,7 +27,7 @@ export default function EmailCustomer({ to = "", name = "", link = "", phone = "
   const [open, setOpen] = useState(false);
   // "confirm": the designed booking confirmation (HTML), sent from the SkiShare Gmail by the site
   const [mode, setMode] = useState<"free" | "confirm">("free");
-  const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
+  const [loaded, setLoaded] = useState<{ key: string; subject: string; html: string } | null>(null);
   const [send, setSend] = useState<{ state: string; row?: string; error?: string } | null>(null);
   const [email, setEmail] = useState(to);
   const digits = phone.replace(/\D/g, "");
@@ -42,8 +42,8 @@ export default function EmailCustomer({ to = "", name = "", link = "", phone = "
   const confLang = lang === "he" ? "he" : "en";
   useEffect(() => {
     if (!open || mode !== "confirm" || !orderId) return;
-    setPreview(null);
-    authFetch(`/api/admin/order-confirm?id=${orderId}&lang=${confLang}`).then(r => r.ok ? r.json() : null).then(j => setPreview(j)).catch(() => setPreview(null));
+    const key = `${orderId}|${confLang}`;
+    authFetch(`/api/admin/order-confirm?id=${orderId}&lang=${confLang}`).then(r => r.ok ? r.json() : null).then(j => setLoaded(j ? { key, ...j } : null)).catch(() => setLoaded(null));
   }, [open, mode, orderId, confLang]);
   useEffect(() => {
     if (!send?.row || send.state === "sent" || send.state === "failed") return;
@@ -60,6 +60,7 @@ export default function EmailCustomer({ to = "", name = "", link = "", phone = "
     const j = await r.json().catch(() => ({}));
     setSend(r.ok ? { state: "sending", row: j.row } : { state: "failed", row: j.row, error: j.error || String(r.status) });
   };
+  const preview = loaded?.key === `${orderId}|${confLang}` ? loaded : null;
   const mailto = `mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(text)}`;
   if (!open) return (
     <button type="button" onClick={() => setOpen(true)} className={className || "border border-gray-200 text-gray-700 hover:bg-gray-50 font-medium text-sm px-3 py-2 rounded-xl transition"}>✉️ מייל</button>
