@@ -99,6 +99,34 @@ export default async function TransfersPage({ searchParams }: Props) {
 
       <div className="bg-white border-t border-line" dir="rtl">
         <div className={`${wrap} py-12 md:py-16 flex flex-col gap-12 md:gap-14 max-w-[880px]`}>
+          {/* the short answer first: the numbers people (and AI answers) look for */}
+          <section className="flex flex-col gap-4" aria-labelledby="short">
+            <h2 id="short" className={h2}>בקצרה: הסעה משדה התעופה לואל טורנס</h2>
+            <p className={p}>
+              ההסעה יוצאת משדה התעופה בז&apos;נבה או בליון ומגיעה עד דלת הדירה בואל טורנס, ובסוף החופשה חזרה לשדה.
+              בהזמנה עם דירה היא עולה €{TRANSFER_PRICE} לאדם, הלוך וחזור. בהסעה בלבד בוחרים רכב פרטי או שאטל משותף, והמחיר המדויק מופיע בטופס לפי השדה, התאריך ומספר הנוסעים.
+            </p>
+            <div className={`${card} overflow-x-auto`}>
+              <table className="w-full text-[15px] md:text-[16px] leading-snug">
+                <thead>
+                  <tr className="bg-soft text-ink">
+                    {["שדה התעופה", "מרחק מואל טורנס", "זמן נסיעה בהסעה"].map(c => <th key={c} scope="col" className="text-start font-bold px-3 md:px-4 py-2.5">{c}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[["ז'נבה (GVA)", "201 ק״מ", "כשעתיים וחצי"], ["ליון (LYS)", "199 ק״מ", "כשלוש שעות"]].map(r => (
+                    <tr key={r[0]} className="border-t border-line">
+                      <th scope="row" className="text-start font-bold text-ink px-3 md:px-4 py-2.5">{r[0]}</th>
+                      <td className="px-3 md:px-4 py-2.5 text-body">{r[1]}</td>
+                      <td className="px-3 md:px-4 py-2.5 text-body">{r[2]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[14px] text-muted">המרחקים בכביש לפי אתר ואל טורנס. זמן הנסיעה תלוי בתנועה ובמזג האוויר בדרך למעלה.</p>
+          </section>
+
           <section className="flex flex-col gap-4" aria-labelledby="how">
             <h2 id="how" className={h2}>איך זה עובד</h2>
             <ol className="grid grid-cols-1 md:grid-cols-3 gap-3">

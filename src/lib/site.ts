@@ -8,6 +8,8 @@ export const SITE = "https://skisharebook.com";
 export const SOCIAL = { instagram: "https://www.instagram.com/ski_share/", facebook: "https://www.facebook.com/profile.php?id=100094751621075", trustpilot: "https://www.trustpilot.com/review/skisharebook.com" };
 /** where a customer writes a Trustpilot review (Idan, 10.12.2026) */
 export const TRUSTPILOT_REVIEW = "https://www.trustpilot.com/evaluate/skisharebook.com";
+/** the business on Google (Business Profile "סקי שר"): reviews and map */
+export const GOOGLE_PROFILE = "https://maps.google.com/?cid=941453451527916176";
 export const ORG_ID = `${SITE}/#org`;
 export const WEBSITE_ID = `${SITE}/#website`;
 export const VT_ID = `${SITE}/#val-thorens`;
@@ -34,7 +36,9 @@ export const SITE_LD = {
       "@type": "TravelAgency",
       "@id": ORG_ID,
       name: "SkiShare",
-      alternateName: ["סקי שר", "Ski Share"],
+      alternateName: ["סקי שר", "Ski Share", "SkiShare Book"],
+      legalName: "סקי שר בע״מ",
+      foundingDate: "2022",
       url: `${SITE}/`,
       logo: { "@type": "ImageObject", url: `${SITE}/skishare-logo.png` },
       image: `${SITE}/og.jpg`,
@@ -54,7 +58,9 @@ export const SITE_LD = {
         telephone: "+972547701899",
         availableLanguage: ["he", "en"],
       }],
-      sameAs: ["https://apps.apple.com/app/id6782095727", "https://www.instagram.com/ski_share/", "https://www.facebook.com/profile.php?id=100094751621075"],
+      // the same business on other sites: its Google Business Profile ("סקי שר"), Trustpilot page, app and social pages
+      sameAs: [GOOGLE_PROFILE, SOCIAL.trustpilot, "https://apps.apple.com/app/id6782095727", SOCIAL.instagram, SOCIAL.facebook],
+      hasMap: GOOGLE_PROFILE,
     },
     {
       "@type": "WebSite",
