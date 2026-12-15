@@ -9,7 +9,7 @@ import { SITE } from "@/lib/site";
  * "לקחתי" in the WhatsApp leads group (Idan 13.12.2026): the WAHA bot on our server ("שמואל") posts each new
  * lead once; the first seller who answers "לקחתי" gets it, here, as if Idan had assigned it in /seller/assign.
  * The seller is found by his WhatsApp number (the sellers table, /seller/assign).
- * Auth: Bearer CRON_SECRET (the WAHA server) or x-bot-key = RECEIPT_BOT_KEY (n8n: "לקחתי" on the 4903 quote alert). Server to server only.
+ * Auth: Bearer CRON_SECRET (the WAHA server) or x-claim-key = LEAD_CLAIM_KEY (n8n: "לקחתי" on the 4903 quote alert). Server to server only.
  * POST { action: "ping" }                         → { ok: true }
  * POST { lead, phone, name? }  lead = the lead id (WhatsApp digits / web_… / m_…), phone = who wrote "לקחתי"
  *   → { ok: true, seller: name } | { ok: false, reason: "unknown" (not a seller) | "taken", seller?: name }
@@ -19,9 +19,9 @@ export const dynamic = "force-dynamic";
 const LEAD = /^(web_[A-Za-z0-9_-]{16,64}|\d{8,15}|m_[a-z0-9]{10})$/;
 
 export async function POST(req: NextRequest) {
-  // the WAHA server sends CRON_SECRET; n8n (a seller's "לקחתי" on the 4903 quote alert, 15.12) sends the bot key
-  const secret = process.env.CRON_SECRET || "", botKey = process.env.RECEIPT_BOT_KEY || "";
-  const okAuth = (!!secret && req.headers.get("authorization") === `Bearer ${secret}`) || (!!botKey && req.headers.get("x-bot-key") === botKey);
+  // the WAHA server sends CRON_SECRET; n8n (a seller's "לקחתי" on the 4903 quote alert, 15.12) sends LEAD_CLAIM_KEY (its own key, 15.12)
+  const secret = process.env.CRON_SECRET || "", claimKey = process.env.LEAD_CLAIM_KEY || "";
+  const okAuth = (!!secret && req.headers.get("authorization") === `Bearer ${secret}`) || (!!claimKey && req.headers.get("x-claim-key") === claimKey);
   if (!okAuth) return NextResponse.json({ ok: false }, { status: 401 });
   const b = await req.json().catch(() => ({}));
   if (b.action === "ping") return NextResponse.json({ ok: true });
