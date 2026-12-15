@@ -2,6 +2,8 @@ import { confirmDepositPaid } from "@/lib/confirm-order";
 import { orderFromPayment } from "@/lib/payment-order";
 import { payplusPaymentApproved, payplusSignatureOk, txApproved } from "@/lib/payplus-verify";
 import { NextRequest, NextResponse } from "next/server";
+import { createServerClient } from "@/lib/supabase-server";
+import { markTransferHeld } from "@/lib/transfer-pay";
 
 // PayPlus server-to-server callback (IPN). First confirmation → order 'hold' +
 // "received" email + dates reserved. Idempotent (duplicate IPNs are ignored).
@@ -38,6 +40,31 @@ export async function POST(req: NextRequest) {
   if (!verified) {
     console.warn("[payplus] callback not confirmed", { order: orderCode || null, hasHash: !!req.headers.get("hash"), ua: req.headers.get("user-agent"), why: how });
     return NextResponse.json({ ok: false });
+  }
+
+  // a transfer request's card hold ("t:<transfer id>"): no order, the transfer itself is marked
+  if (orderCode.startsWith("t:")) {
+    const card = String(t.four_digits || t.card_suffix || "").trim();
+    const marked = await markTransferHeld(createServerClient(), orderCode.slice(2), {
+      uid: txUid, amount: Number(t.amount) || 0, currency: String(t.currency_code || t.currency || "ILS"), card,
+    });
+    console.info("[payplus] transfer card held", { transfer: orderCode.slice(2, 10), how, marked });
+    const alert = process.env.N8N_PAY_ALERT_URL;
+    if (alert && marked) {
+      try {
+        await fetch(alert, {
+          method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(5000),
+          body: JSON.stringify({
+            amount: Number(t.amount) || 0, currency: String(t.currency_code || t.currency || "ILS"),
+            description: `🚐 אשראי נשמר להסעה (לא חויב עד שמאשרים): ${String(t.more_info || payload.more_info || "").trim()}`,
+            name: String(t.customer_name || "").trim(), phone: String(t.customer_phone || t.phone || "").trim(),
+            email: String(t.customer_email || t.email || "").trim(), card: card ? `כרטיס שמסתיים ב-${card}` : "",
+            order: "", fromLink: true,
+          }),
+        });
+      } catch { /* saved either way */ }
+    }
+    return NextResponse.json({ ok: true });
   }
 
   // a payment with no order on the site behind it (a quote's pay button, a link the bot made):

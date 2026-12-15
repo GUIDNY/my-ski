@@ -387,6 +387,9 @@ export default function TransfersClient({ initial }: { initial: TransferInitial 
       };
       const res = await fetch("/api/transfers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!res.ok) throw new Error("שגיאה בשמירת ההזמנה");
+      // Idan 15.12.2026: on to PayPlus to leave a card. It is only held, and charged after we confirm the ride.
+      const saved = await res.json().catch(() => ({}));
+      if (typeof saved.pay_url === "string" && saved.pay_url) { window.location.href = saved.pay_url; return; }
       setSubmitted(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "שגיאה לא צפויה");
@@ -461,7 +464,7 @@ export default function TransfersClient({ initial }: { initial: TransferInitial 
   const submitButton = (
     <button type="button" onClick={handleSubmit} disabled={!canSubmit || submitting}
       className={`${btn.primaryLg} w-full`}>
-      {submitting ? "שולחים…" : "להזמין הסעה"}
+      {submitting ? "שולחים…" : "להזמין ולהשאיר אשראי"}
     </button>
   );
 
@@ -694,7 +697,7 @@ export default function TransfersClient({ initial }: { initial: TransferInitial 
                 {submitButton}
                 {!canSubmit && missing.length > 0 && <p className="text-[13px] text-muted text-center">כדי להזמין חסרים: {missing.join(", ")}</p>}
               </div>
-              <p className="text-center text-[14px] text-muted">משלמים רק אחרי שאנחנו מאשרים את ההסעה</p>
+              <p className="text-center text-[14px] text-muted">הכרטיס רק נשמר בדף מאובטח. החיוב רק אחרי שאנחנו מאשרים את ההסעה</p>
               {priceConfirmed && <p className="text-[13px] text-ok-text bg-ok-soft rounded-xl px-3 py-2 text-center">טיסת אל על ישירה: מחיר קבוע €{PRICE_PER_DIRECTION} לאדם לכיוון</p>}
             </div>
           </aside>

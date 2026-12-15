@@ -51,7 +51,8 @@ export async function POST(req: NextRequest) {
     ...(foreign ? { hide_identification_id: true, hide_payments_field: true } : {}),
     ...(keys?.terminalUid ? { terminal_uid: keys.terminalUid } : {}),
     // 1 = charge now · 2 = approval/J2 (hold, captured manually later)
-    charge_method: Number(process.env.PAYPLUS_CHARGE_METHOD || "1"),
+    // hold: a transfer request only keeps the card (J5); it is charged when the admin approves it
+    charge_method: b.hold === true ? 2 : Number(process.env.PAYPLUS_CHARGE_METHOD || "1"),
     amount,
     currency_code: CURRENCY,
     sendEmailApproval: true,
@@ -61,8 +62,9 @@ export async function POST(req: NextRequest) {
     refURL_cancel: `${back}/pay/failure`,
     refURL_callback: `${origin}/api/payplus/callback`,
     more_info: desc,
-    // the order on the site, or (no order yet) the quote it came from, "p:<proposal id>": the callback turns it into an order
-    ...(b.order_code ? { more_info_1: String(b.order_code) } : (typeof b.ref === "string" && /^p:[\w-]{6,60}$/.test(b.ref) ? { more_info_1: b.ref } : {})),
+    // the order on the site, or (no order yet) the quote it came from, "p:<proposal id>": the callback turns it into an order;
+    // "t:<transfer id>": a transfer request's card hold (the callback marks the transfer)
+    ...(b.order_code ? { more_info_1: String(b.order_code) } : (typeof b.ref === "string" && /^[pt]:[\w-]{6,60}$/.test(b.ref) ? { more_info_1: b.ref } : {})),
     customer: {
       customer_name: b.name || undefined,
       email: b.email || undefined,

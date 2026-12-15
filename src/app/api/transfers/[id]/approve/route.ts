@@ -5,6 +5,7 @@ import { bookTrip, quoteTrip, WinterideError } from "@/lib/winteride";
 import { partBooking, partQuote, requestParts, rideOptions, surelyNotBooked, type RequestPart } from "@/lib/order-transfer";
 import { placeOf } from "@/lib/residences";
 import { waPhone } from "@/lib/wa-booking";
+import { chargeTransfer } from "@/lib/transfer-pay";
 
 /*
  * A customer's request from the transfers page (admin only).
@@ -54,6 +55,29 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       .eq("id", id).or(`status.eq.check,and(status.eq.booking,booking_started_at.lt.${stale})`).select().maybeSingle();
     if (e) return fail(e.message, 500);
     return data ? NextResponse.json({ transfer: data }) : fail("ההזמנה עוד בתהליך, אפשר לנסות שוב בעוד 4 דקות", 409);
+  }
+
+  // Idan 15.12.2026: charge the card the customer left (held in PayPlus), e.g. after booking by hand
+  if (body.action === "charge") {
+    if (!t.pay_tx_uid) return fail("אין אשראי שמור בבקשה הזו", 400);
+    const c = await chargeTransfer(db, id);
+    const { data: now } = await db.from("transfers").select("*").eq("id", id).maybeSingle();
+    return c.ok ? NextResponse.json({ transfer: now, charged: !c.skipped }) : fail(`לא חויב: ${c.error}`, 502, { transfer: now });
+  }
+
+  // Idan 15.12.2026: booked by hand with another supplier (Cool Runnings and the like), not through Winteride
+  if (body.action === "manual") {
+    const supplier = String(body.supplier ?? "").trim().slice(0, 60);
+    if (!supplier) return fail("חסר שם הספק", 400);
+    const cost = Number(body.cost);
+    const { data, error: e } = await db.from("transfers")
+      .update({ status: "confirmed", supplier, supplier_ref: String(body.ref ?? "").trim().slice(0, 120) || null, supplier_cost: cost > 0 ? cost : null })
+      .eq("id", id).is("winteride_ref", null).or("status.is.null,status.eq.pending").select().maybeSingle();
+    if (e) return fail(e.message, 500);
+    if (!data) return fail("הבקשה כבר הוזמנה או בתהליך", 409);
+    const c = body.charge === true && data.pay_tx_uid ? await chargeTransfer(db, id) : null;
+    const { data: now } = await db.from("transfers").select("*").eq("id", id).maybeSingle();
+    return NextResponse.json({ transfer: now ?? data, charged: !!c?.ok && !c.skipped, chargeError: c && !c.ok ? c.error : undefined });
   }
 
   if (body.action !== "preview" && body.action !== "book") return fail("צריך לרענן את הדף ולנסות שוב", 400);
@@ -129,8 +153,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { data: saved, error: saveError } = await set({ ...booked(), status: "confirmed" }).select().single();
   const cents = done.reduce((s, b) => s + b.cents, 0);
+  // booked: now charge the card the customer left, if any (a failed charge never undoes the booking)
+  const c = t.pay_tx_uid ? await chargeTransfer(db, id) : null;
   return NextResponse.json({
-    transfer: saved ?? { ...claimed, ...booked(), status: "confirmed" }, totalCents: cents, priceDiffers: cents !== now.totalCents,
+    charged: !!c?.ok && !c.skipped, chargeError: c && !c.ok ? c.error : undefined,
+    transfer: saved ? { ...saved, ...(c?.ok && !c.skipped ? { pay_status: "charged" } : {}) } : { ...claimed, ...booked(), status: "confirmed" }, totalCents: cents, priceDiffers: cents !== now.totalCents,
     ...(saveError ? { warning: `ההזמנה נוצרה (${done.map(b => b.ref).join(", ")}) אבל לא נשמרה באתר: ${saveError.message}. לא להזמין שוב!` } : {}),
   });
 }
