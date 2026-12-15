@@ -41,10 +41,15 @@ function isValidDate(s: string) {
 // both also end in a €amount but aren't followed by "round trip". Returns
 // the matched line's index too, so the caller can walk back from it to
 // find which result row this price belongs to (for airline extraction).
+// When economy is sold out Google can show only a business seat, with "Business Class" right
+// under its price (TLV-GVA 28.2-7.3.2027: €1,865, the only result). That is not our price.
+const PREMIUM_CABIN = /^(business|first|premium economy)( class)?$/i;
+const premiumRow = (lines: string[], priceIdx: number) => lines.slice(priceIdx + 2, priceIdx + 5).some(l => PREMIUM_CABIN.test(l));
+
 function cheapestRoundTripResult(lines: string[]): { price: number; idx: number } | null {
   let best: { price: number; idx: number } | null = null;
   for (let i = 0; i < lines.length - 1; i++) {
-    if (lines[i + 1] !== "round trip") continue;
+    if (lines[i + 1] !== "round trip" || premiumRow(lines, i)) continue;
     const priceMatch = lines[i].match(/^€\s?([\d,]+)$/);
     if (!priceMatch) continue;
     const price = parseInt(priceMatch[1].replace(/,/g, ""), 10);
@@ -206,7 +211,7 @@ async function scrapePrice(outDate: string, retDate: string, origin: string, des
     if (!noNonstop) {
       let direct: { price: number; idx: number } | null = null;
       for (let i = 0; i < lines.length - 2; i++) {
-        if (lines[i + 1] !== "round trip" || !/^Nonstop/i.test(lines[i + 2])) continue;
+        if (lines[i + 1] !== "round trip" || !/^Nonstop/i.test(lines[i + 2]) || premiumRow(lines, i)) continue;
         const m = lines[i].match(/^€\s?([\d,]+)$/);
         const price = m ? parseInt(m[1].replace(/,/g, ""), 10) : NaN;
         if (Number.isFinite(price) && (!direct || price < direct.price)) direct = { price, idx: i };
