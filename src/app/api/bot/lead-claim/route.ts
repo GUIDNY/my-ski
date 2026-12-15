@@ -9,7 +9,7 @@ import { SITE } from "@/lib/site";
  * "לקחתי" in the WhatsApp leads group (Idan 13.12.2026): the WAHA bot on our server ("שמואל") posts each new
  * lead once; the first seller who answers "לקחתי" gets it, here, as if Idan had assigned it in /seller/assign.
  * The seller is found by his WhatsApp number (the sellers table, /seller/assign).
- * Auth: Bearer CRON_SECRET (server to server only).
+ * Auth: Bearer CRON_SECRET (the WAHA server) or x-bot-key = RECEIPT_BOT_KEY (n8n: "לקחתי" on the 4903 quote alert). Server to server only.
  * POST { action: "ping" }                         → { ok: true }
  * POST { lead, phone, name? }  lead = the lead id (WhatsApp digits / web_… / m_…), phone = who wrote "לקחתי"
  *   → { ok: true, seller: name } | { ok: false, reason: "unknown" (not a seller) | "taken", seller?: name }
@@ -19,8 +19,10 @@ export const dynamic = "force-dynamic";
 const LEAD = /^(web_[A-Za-z0-9_-]{16,64}|\d{8,15}|m_[a-z0-9]{10})$/;
 
 export async function POST(req: NextRequest) {
-  const secret = process.env.CRON_SECRET || "";
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ ok: false }, { status: 401 });
+  // the WAHA server sends CRON_SECRET; n8n (a seller's "לקחתי" on the 4903 quote alert, 15.12) sends the bot key
+  const secret = process.env.CRON_SECRET || "", botKey = process.env.RECEIPT_BOT_KEY || "";
+  const okAuth = (!!secret && req.headers.get("authorization") === `Bearer ${secret}`) || (!!botKey && req.headers.get("x-bot-key") === botKey);
+  if (!okAuth) return NextResponse.json({ ok: false }, { status: 401 });
   const b = await req.json().catch(() => ({}));
   if (b.action === "ping") return NextResponse.json({ ok: true });
 
@@ -45,7 +47,7 @@ export async function POST(req: NextRequest) {
     const chat = sellerData(cfg, me.email).telegram;
     if (chat) {
       const who = String(b.name || "").slice(0, 60) || leadPhone || "ליד";
-      try { await telegramSend(chat, `📌 הליד שלך (לקחת בקבוצה)\n${who}\n${SITE}/seller/chats?lead=${encodeURIComponent(lead)}`); } catch { /* saved either way */ }
+      try { await telegramSend(chat, `📌 הליד שלך (לקחת ב${b.via === "alert" ? "וואטסאפ" : "קבוצה"})\n${who}\n${SITE}/seller/chats?lead=${encodeURIComponent(lead)}`); } catch { /* saved either way */ }
     }
   }
   return NextResponse.json({ ok: true, seller: me.name });
