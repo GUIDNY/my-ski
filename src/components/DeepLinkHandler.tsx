@@ -32,7 +32,7 @@ export default function DeepLinkHandler() {
         document.addEventListener("click", onClick, true);
 
         const { App } = await import("@capacitor/app");
-        const handle = await App.addListener("appUrlOpen", ({ url }) => {
+        const open = (url: string) => {
           try {
             // skishare://open?path=%2Fq%2F... OR universal link https://skisharebook.com/q/...
             let path = "";
@@ -47,8 +47,18 @@ export default function DeepLinkHandler() {
               window.location.href = SITE + path;
             }
           } catch { /* ignore malformed urls */ }
-        });
+        };
+        const handle = await App.addListener("appUrlOpen", ({ url }) => open(url));
         remove = () => handle.remove();
+        // A link that STARTED the app (it was closed): its event fired while the home
+        // page was still loading, before this listener existed, so the person landed
+        // on the home page (Maya, 16.12.2026). Open it once; the launch link stays the
+        // same all session, so remember it, or going home later would jump back to it.
+        const launch = (await App.getLaunchUrl())?.url;
+        if (launch && sessionStorage.getItem("ss_launch_url") !== launch) {
+          sessionStorage.setItem("ss_launch_url", launch);
+          open(launch);
+        }
       } catch { /* @capacitor/app missing on web build — ignore */ }
     })();
     return () => {
