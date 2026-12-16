@@ -12,7 +12,12 @@ import QuotePreview from "@/components/QuotePreview";
  */
 
 type Free = { id: string; name: string; max_guests: number; beds: number | null; total: number; per_night: number; isLaCime: boolean; week: string | null; priceSource: string; image: string | null; cut?: number | null };
-type Assist = { ok: boolean; error?: string; checkin: string | null; checkout: string | null; datesGuessed: boolean; guests: number | null; skipass: boolean | null; threeValleys: boolean | null; skiDays: number | null; equipment: boolean | null; transfer: boolean | null; flights: boolean | null; airport: string | null; clientName: string | null; lang: "he" | "en"; summary: string; missing: string[]; notes: string[] };
+type Assist = { ok: boolean; error?: string; checkin: string | null; checkout: string | null; datesGuessed: boolean; guests: number | null; skipass: boolean | null; threeValleys: boolean | null; skiDays: number | null; equipment: boolean | null; transfer: boolean | null; flights: boolean | null; airport: string | null; clientName: string | null; lang: "he" | "en"; summary: string; missing: string[]; notes: string[];
+  flexible: { from: string; to: string; nights: number } | null; guestsOptions: number[]; noSaturday: boolean; noBunkBeds: boolean; cheapest: boolean };
+type ScanOpt = { apartmentId: string; name: string; maxGuests: number; checkin: string; checkout: string; nights: number; total: number; perPerson: number; agency: boolean };
+const dm = (d: string) => { const [, m, x] = d.split("-"); return `${Number(x)}.${Number(m)}`; };
+const DOW = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+const dow = (d: string) => DOW[new Date(d + "T12:00:00Z").getUTCDay()];
 type Made = { ok: boolean; reason?: string; message?: string; proposalId?: string; proposalNumber?: string; total?: number; perPerson?: number; apartments?: string; summary?: string };
 
 const eur = (n: number) => `€${Math.round(n).toLocaleString("en-US")}`;
@@ -48,6 +53,10 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
   const [askText, setAskText] = useState("");
   const [asking, setAsking] = useState(false);
   const [assist, setAssist] = useState<Assist | null>(null);
+  // flexible dates: the cheapest stays over the whole period, per group size
+  const [scans, setScans] = useState<{ guests: number; options: ScanOpt[] }[] | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const pendingPick = useRef<string | null>(null);
 
   const nights = checkin && checkout ? Math.round((+new Date(checkout) - +new Date(checkin)) / 86400000) : 0;
 
@@ -60,7 +69,10 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
       const j = await r.json().catch(() => null);
       if (!r.ok || !j?.ok || !Array.isArray(j.free)) { setError(j?.error || "לא הצלחנו לבדוק זמינות, נסה שוב"); setFree(null); return; }
       setFree(j.free);
-      setPicked(p => p.filter(id => j.free.some((f: Free) => f.id === id)));
+      const want = pendingPick.current;
+      pendingPick.current = null;
+      if (want && j.free.some((f: Free) => f.id === want)) setPicked([want]);
+      else setPicked(p => p.filter(id => j.free.some((f: Free) => f.id === id)));
     } finally { setLoading(false); }
   };
 
@@ -81,7 +93,7 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
 
   const ask = async () => {
     if (askText.trim().length < 3) return;
-    setAsking(true); setAssist(null); setError("");
+    setAsking(true); setAssist(null); setScans(null); setError("");
     try {
       const r = await authFetch("/api/quote-assist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: askText }) });
       const j: Assist | null = await r.json().catch(() => null);
@@ -102,7 +114,27 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
       setPicked([]);
       // search once the dates are in state (the button reads them from state)
       if (j.checkin && j.checkout) setTimeout(() => document.getElementById("qb-load")?.click(), 50);
+      else if (j.flexible) {
+        const sizes = j.guestsOptions.length ? j.guestsOptions : [j.guests || 2];
+        if (j.guestsOptions.length) setGuests(sizes[0]);
+        setScanning(true);
+        try {
+          const res = await Promise.all(sizes.map(async g => {
+            const r2 = await authFetch("/api/quote-assist", { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "scan", from: j.flexible!.from, to: j.flexible!.to, nights: j.flexible!.nights, guests: g, noSaturday: j.noSaturday, noBunkBeds: j.noBunkBeds }) });
+            const s2 = await r2.json().catch(() => null);
+            return { guests: g, options: (s2?.ok && Array.isArray(s2.options) ? s2.options : []) as ScanOpt[] };
+          }));
+          setScans(res);
+        } finally { setScanning(false); }
+      }
     } finally { setAsking(false); }
+  };
+
+  const takeOption = (g: number, o: ScanOpt) => {
+    pendingPick.current = o.apartmentId;
+    setCheckin(o.checkin); setCheckout(o.checkout); setGuests(g); setMade(null);
+    setTimeout(() => { document.getElementById("qb-load")?.click(); document.getElementById("qb-load")?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 50);
   };
 
   const toggle = (id: string) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
@@ -191,18 +223,48 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
           <button onClick={ask} disabled={asking || askText.trim().length < 3} className="bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-bold rounded-xl px-5 py-2 text-sm">
             {asking ? "קורא את ההודעה…" : "מלא לי את ההצעה"}
           </button>
-          {assist && <button onClick={() => { setAskText(""); setAssist(null); }} className="text-xs text-gray-500 underline">נקה</button>}
+          {assist && <button onClick={() => { setAskText(""); setAssist(null); setScans(null); }} className="text-xs text-gray-500 underline">נקה</button>}
         </div>
         {assist && (
           <div className="mt-3 text-sm text-gray-800 flex flex-col gap-1.5">
             {assist.summary && <div><b>מה הלקוח רוצה:</b> {assist.summary}</div>}
             {assist.datesGuessed && <div className="text-amber-700">⚠️ הלקוח לא נתן תאריכים מדויקים, בחרתי שבוע שמתאים. כדאי לוודא איתו.</div>}
-            {!assist.checkin && <div className="text-amber-700">⚠️ אין תאריכים בהודעה. בחר תאריכים למטה כדי לראות דירות.</div>}
+            {!assist.checkin && !assist.flexible && <div className="text-amber-700">⚠️ אין תאריכים בהודעה. בחר תאריכים למטה כדי לראות דירות.</div>}
+            {assist.flexible && <div><b>תאריכים גמישים:</b> {dm(assist.flexible.from)}–{dm(assist.flexible.to)}, {assist.flexible.nights} לילות{assist.noSaturday ? " · בלי כניסה/יציאה בשבת" : ""}{assist.noBunkBeds ? " · בלי מיטות קומתיים" : ""}</div>}
             {assist.notes.length > 0 && <div><b>שים לב:</b> {assist.notes.join(" · ")}</div>}
             {assist.missing.length > 0 && <div><b>לשאול את הלקוח:</b><ul className="list-disc mr-5">{assist.missing.map(m => <li key={m}>{m}</li>)}</ul></div>}
           </div>
         )}
       </div>
+
+      {(scanning || scans) && (
+        <div className="bg-white rounded-2xl border border-violet-100 shadow-sm p-5 mb-5">
+          <b className="text-gray-900">✨ האפשרויות הכי זולות בתקופה (לינה בלבד)</b>
+          {scanning && <p className="text-sm text-gray-500 mt-2">סורק את כל התקופה…</p>}
+          {scans?.map(s => (
+            <div key={s.guests} className="mt-3">
+              <div className="text-sm font-bold text-violet-800 mb-1.5">ל-{s.guests} אנשים</div>
+              {!s.options.length ? <p className="text-sm text-gray-400">לא נמצאה דירה פנויה שמתאימה</p> : (
+                <div className="flex flex-col gap-1.5">
+                  {s.options.map(o => (
+                    <div key={o.apartmentId + o.checkin} className="flex items-center justify-between gap-3 text-sm rounded-xl border border-gray-100 px-3 py-2 hover:bg-violet-50/40">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-gray-900 truncate">{o.name}</div>
+                        <div className="text-xs text-gray-500">{dow(o.checkin)} {dm(o.checkin)} – {dow(o.checkout)} {dm(o.checkout)} · {o.nights} לילות · עד {o.maxGuests} · {o.agency ? "סוכנות" : "שלנו"}</div>
+                      </div>
+                      <div className="text-left flex-shrink-0">
+                        <div className="font-black">{eur(o.total)}</div>
+                        <div className="text-[11px] text-gray-500">{eur(o.perPerson)} לאדם</div>
+                      </div>
+                      <button onClick={() => takeOption(s.guests, o)} className="bg-violet-600 text-white text-xs font-bold rounded-lg px-3 py-1.5 flex-shrink-0">בנה הצעה</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* 1. dates and group */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-5 grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
