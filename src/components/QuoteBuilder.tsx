@@ -12,6 +12,7 @@ import QuotePreview from "@/components/QuotePreview";
  */
 
 type Free = { id: string; name: string; max_guests: number; beds: number | null; total: number; per_night: number; isLaCime: boolean; week: string | null; priceSource: string; image: string | null; cut?: number | null };
+type Assist = { ok: boolean; error?: string; checkin: string | null; checkout: string | null; datesGuessed: boolean; guests: number | null; skipass: boolean | null; threeValleys: boolean | null; skiDays: number | null; equipment: boolean | null; transfer: boolean | null; flights: boolean | null; airport: string | null; clientName: string | null; lang: "he" | "en"; summary: string; missing: string[]; notes: string[] };
 type Made = { ok: boolean; reason?: string; message?: string; proposalId?: string; proposalNumber?: string; total?: number; perPerson?: number; apartments?: string; summary?: string };
 
 const eur = (n: number) => `€${Math.round(n).toLocaleString("en-US")}`;
@@ -43,6 +44,10 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
   const [lang, setLang] = useState<"he" | "en">("he");
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<Made | null>(null);
+  // AI helper: paste the customer's message, it fills the fields and searches (Idan, 16.12.2026)
+  const [askText, setAskText] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [assist, setAssist] = useState<Assist | null>(null);
 
   const nights = checkin && checkout ? Math.round((+new Date(checkout) - +new Date(checkin)) / 86400000) : 0;
 
@@ -74,6 +79,32 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
     }, 0);
   }, []);
 
+  const ask = async () => {
+    if (askText.trim().length < 3) return;
+    setAsking(true); setAssist(null); setError("");
+    try {
+      const r = await authFetch("/api/quote-assist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: askText }) });
+      const j: Assist | null = await r.json().catch(() => null);
+      if (!j?.ok) { setError(j?.error || "העוזר לא הצליח לקרוא את ההודעה, נסה שוב"); return; }
+      setAssist(j);
+      if (j.checkin) setCheckin(j.checkin);
+      if (j.checkout) setCheckout(j.checkout);
+      if (j.guests) setGuests(j.guests);
+      if (j.skipass != null) setSkipass(j.skipass);
+      if (j.threeValleys != null) setThreeValleys(j.threeValleys);
+      if (j.skiDays) setSkiDays(j.skiDays);
+      if (j.equipment != null) setEquipment(j.equipment);
+      if (j.transfer != null) setTransfer(j.transfer);
+      if (j.flights != null) setFlights(j.flights);
+      if (j.airport) { setAirport(j.airport); setOutAirport(j.airport === "LYS" ? "LYS" : ""); }
+      if (j.clientName) setClientName(j.clientName);
+      setLang(j.lang);
+      setPicked([]);
+      // search once the dates are in state (the button reads them from state)
+      if (j.checkin && j.checkout) setTimeout(() => document.getElementById("qb-load")?.click(), 50);
+    } finally { setAsking(false); }
+  };
+
   const toggle = (id: string) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
   const chosen = picked.map(id => free?.find(f => f.id === id)).filter(Boolean) as Free[];
   const cap = chosen.reduce((s, f) => s + (f.max_guests || 0), 0);
@@ -92,6 +123,29 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
         || (satWeek ? Number(b.isLaCime) - Number(a.isLaCime) || (a.isLaCime && b.isLaCime ? a.total - b.total : 0) : 0)
         || (mine(b) ?? -1) - (mine(a) ?? -1)
       : 0));
+  // ready-made picks over the apartments shown: one apartment for everyone, the cheapest mix, and (sellers) what pays most
+  const ideas = (() => {
+    if (!free || !shown.length) return [] as { label: string; ids: string[]; total: number; cap: number; my: number }[];
+    const out: { label: string; ids: string[]; total: number; cap: number; my: number }[] = [];
+    const sum = (l: Free[]) => ({ ids: l.map(f => f.id), total: l.reduce((s, f) => s + f.total, 0), cap: l.reduce((s, f) => s + (f.max_guests || 0), 0), my: l.reduce((s, f) => s + (mine(f) ?? 0), 0) });
+    const fit = shown.filter(f => (f.max_guests || 0) >= guests).sort((a, b) => a.total - b.total);
+    if (fit[0]) out.push({ label: "דירה אחת לכולם, הכי זולה", ...sum([fit[0]]) });
+    if (!fit.length || guests > 4) {
+      // cheapest per bed first, until everyone has a bed
+      const mix: Free[] = [];
+      for (const f of [...shown].filter(f => f.max_guests > 0).sort((a, b) => a.total / a.max_guests - b.total / b.max_guests)) {
+        if (mix.reduce((s, x) => s + x.max_guests, 0) >= guests) break;
+        mix.push(f);
+      }
+      const m = sum(mix);
+      if (mix.length > 1 && m.cap >= guests && (!fit[0] || m.total < fit[0].total)) out.push({ label: `הכי זול לכולם (${mix.length} דירות)`, ...m });
+    }
+    if (seller) {
+      const best = [...fit].sort((a, b) => (mine(b) ?? 0) - (mine(a) ?? 0))[0];
+      if (best && mine(best) && best.id !== fit[0]?.id) out.push({ label: "הכי משתלם לך", ...sum([best]) });
+    }
+    return out;
+  })();
   const myTotal = chosen.reduce((s, f) => s + (mine(f) ?? 0), 0);
 
   const create = async () => {
@@ -128,6 +182,28 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
           : "בוחרים תאריכים, מסמנים את הדירות שרוצים לשלב, ומקבלים הצעה מלאה עם סקי פס, ציוד, הסעה וקישורי תשלום. שום דבר לא נשלח ללקוח, אתה מקבל את הלינק."}</p>
       </div>
 
+      {/* 0. AI helper */}
+      <div className="bg-gradient-to-l from-violet-50 to-blue-50 rounded-2xl border border-violet-100 p-5 mb-5">
+        <b className="text-gray-900 text-sm">✨ עוזר AI: הדבק הודעה של לקוח, או כתוב בקצרה מה הוא רוצה</b>
+        <textarea className={`${input} mt-2 min-h-[84px]`} value={askText} onChange={e => setAskText(e.target.value)}
+          placeholder="לדוגמה: זוג, שבוע בסוף ינואר, צריכים טיסות ומזוודה, בלי ציוד" />
+        <div className="flex items-center gap-3 mt-2 flex-wrap">
+          <button onClick={ask} disabled={asking || askText.trim().length < 3} className="bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-bold rounded-xl px-5 py-2 text-sm">
+            {asking ? "קורא את ההודעה…" : "מלא לי את ההצעה"}
+          </button>
+          {assist && <button onClick={() => { setAskText(""); setAssist(null); }} className="text-xs text-gray-500 underline">נקה</button>}
+        </div>
+        {assist && (
+          <div className="mt-3 text-sm text-gray-800 flex flex-col gap-1.5">
+            {assist.summary && <div><b>מה הלקוח רוצה:</b> {assist.summary}</div>}
+            {assist.datesGuessed && <div className="text-amber-700">⚠️ הלקוח לא נתן תאריכים מדויקים, בחרתי שבוע שמתאים. כדאי לוודא איתו.</div>}
+            {!assist.checkin && <div className="text-amber-700">⚠️ אין תאריכים בהודעה. בחר תאריכים למטה כדי לראות דירות.</div>}
+            {assist.notes.length > 0 && <div><b>שים לב:</b> {assist.notes.join(" · ")}</div>}
+            {assist.missing.length > 0 && <div><b>לשאול את הלקוח:</b><ul className="list-disc mr-5">{assist.missing.map(m => <li key={m}>{m}</li>)}</ul></div>}
+          </div>
+        )}
+      </div>
+
       {/* 1. dates and group */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-5 grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
         <label className="text-sm font-semibold text-gray-700">הגעה<input type="date" className={input} value={checkin} onChange={e => setCheckin(e.target.value)} /></label>
@@ -154,6 +230,24 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
                 ))}
               </div>
             </div>
+            {ideas.length > 0 && (
+              <div className="px-5 py-3 border-b border-gray-100 bg-violet-50/40 flex flex-col gap-2">
+                <b className="text-xs text-violet-800">✨ אפשרויות מוכנות ל-{guests} אנשים</b>
+                {ideas.map(o => (
+                  <div key={o.label} className="flex items-center justify-between gap-3 text-sm bg-white rounded-xl border border-violet-100 px-3 py-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-gray-900">{o.label}</div>
+                      <div className="text-xs text-gray-500 truncate">{o.ids.map(id => free?.find(f => f.id === id)?.name).join(" + ")} · מקום ל-{o.cap}</div>
+                    </div>
+                    <div className="text-left flex-shrink-0">
+                      <div className="font-black">{eur(o.total)}</div>
+                      <div className="text-[11px] text-gray-500">לינה · {eur(o.total / Math.max(guests, 1))} לאדם{seller && o.my ? ` · לך ${eur(o.my)}` : ""}</div>
+                    </div>
+                    <button onClick={() => setPicked(o.ids)} className="bg-violet-600 text-white text-xs font-bold rounded-lg px-3 py-1.5 flex-shrink-0">בחר</button>
+                  </div>
+                ))}
+              </div>
+            )}
             {!shown.length ? <div className="p-10 text-center text-gray-400 text-sm">אין דירות פנויות בתאריכים האלה</div> : (
               <div className="divide-y divide-gray-50">
                 {shown.map((f, i) => {
