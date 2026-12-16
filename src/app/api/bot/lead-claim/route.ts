@@ -11,6 +11,7 @@ import { SITE } from "@/lib/site";
  * The seller is found by his WhatsApp number (the sellers table, /seller/assign).
  * Auth: Bearer CRON_SECRET (the WAHA server) or x-claim-key = LEAD_CLAIM_KEY (n8n: "לקחתי" on the 4903 quote alert). Server to server only.
  * POST { action: "ping" }                         → { ok: true }
+ * POST { action: "status", leads: [ids] }        → { ok: true, taken: { id: seller name } } (read only)
  * POST { lead, phone, name? }  lead = the lead id (WhatsApp digits / web_… / m_…), phone = who wrote "לקחתי"
  *   → { ok: true, seller: name } | { ok: false, reason: "unknown" (not a seller) | "taken", seller?: name }
  */
@@ -25,6 +26,19 @@ export async function POST(req: NextRequest) {
   if (!okAuth) return NextResponse.json({ ok: false }, { status: 401 });
   const b = await req.json().catch(() => ({}));
   if (b.action === "ping") return NextResponse.json({ ok: true });
+  // "איזה לידים נשארו?" in the group (Idan 16.12.2026): which of these leads already have a seller
+  // (by "לקחתי" in the group, on the 4903 alert, or by Idan in /seller/assign). Read only.
+  if (b.action === "status") {
+    const ids = (Array.isArray(b.leads) ? b.leads : []).map(String).filter((l: string) => LEAD.test(l)).slice(0, 200);
+    const cfg = await readSellerConfig(createServerClient());
+    const SELLERS = sellersOf(cfg);
+    const taken: Record<string, string> = {};
+    for (const id of ids) {
+      const s = cfg.leads[id]?.seller;
+      if (s) taken[id] = SELLERS.find(x => x.email === s)?.name || "מישהו";
+    }
+    return NextResponse.json({ ok: true, taken });
+  }
 
   const lead = String(b.lead || "");
   const phone = phoneDigits(String(b.phone || ""));
