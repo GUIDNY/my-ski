@@ -4,9 +4,9 @@
       {
         "appIDs": ["ZX5VG4RDTL.com.skishare.app"],
         "components": [
-          { "/": "/q/*", "comment": "quote links" },
-          { "/": "/p/*", "comment": "offer links" },
-          { "/": "/split/*", "comment": "split-payment links" },
+          { "/": "/q/*", "exclude": true, "comment": "quote links open in the browser: the app opened them on its home page (16.12.2026)" },
+          { "/": "/p/*", "exclude": true, "comment": "offer links: same" },
+          { "/": "/split/*", "exclude": true, "comment": "split-payment links: same" },
           { "/": "/my", "comment": "personal area" }
         ]
       }

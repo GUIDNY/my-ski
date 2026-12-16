@@ -16,8 +16,8 @@ export const dynamic = "force-dynamic";
 const idOf = (slug: string[] | string) => (Array.isArray(slug) ? slug[slug.length - 1] : slug) ?? "";
 const extrasOf = (sp: Record<string, string | string[] | undefined>) => (typeof sp.x === "string" && /^[a-z0-9-]{1,60}$/i.test(sp.x) ? sp.x : null);
 
-// A personal link: not for search results. On iPhone, Safari's own app banner
-// opens this same quote in the app (app-argument) when the app is installed.
+// A personal link: not for search results. It opens in the browser, not the app
+// (the app opened quote links on its home page; see .well-known/apple-app-site-association).
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const id = idOf((await params).slug);
   const x = extrasOf(await searchParams);
@@ -38,7 +38,6 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     openGraph: { title, description, images: [{ url: og, width: 1200, height: 630, type: "image/jpeg" }], type: "website", siteName: "SkiShare", locale: "he_IL" },
     twitter: { card: "summary_large_image", title, description, images: [og] },
     robots: { index: false, follow: false },
-    itunes: { appId: "6782095727", appArgument: `https://skisharebook.com/q/${encodeURIComponent(id)}${x ? `?x=${x}` : ""}` },
   };
 }
 
