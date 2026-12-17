@@ -55,7 +55,7 @@ export function aptDisplayName(a: AptLike) {
   if (!isAgency(a)) return `${a.name} · ${aptKind(a)}${who ? ` ${who}` : ""} בואל טורנס`;
   const { residence, title } = aptParts(a);
   const size = a.sqm ? ` · ${a.sqm} מ״ר` : "";
-  if (title) return `${title} בואל טורנס${who ? ` · ${who}` : ""}${size}`;
+  if (title) return `${title}${title.includes("בואל טורנס") ? "" : " בואל טורנס"}${who ? ` · ${who}` : ""}${size}`;
   return `${aptKind(a)}${who ? ` ${who}` : ""} בואל טורנס${size}${residence ? ` · ${residence}` : ""}`;
 }
 
