@@ -1,0 +1,223 @@
+{
+  "key": "equipment-rental",
+  "lang": "fr",
+  "emoji": "⛷️",
+  "published": "2026-12-18",
+  "updated": "2026-12-18",
+  "title": "Location de matériel de ski à Val Thorens : prix et ce qu'il faut savoir",
+  "metaTitle": "Location de ski à Val Thorens : prix jour et semaine 2026/27 | SkiShare",
+  "description": "Location de ski ou de snowboard à Val Thorens : prix par jour et par semaine, nombre de jours de ski, infos à donner, casque, matériel enfant, comment l'ajouter à la réservation.",
+  "keywords": [
+    "location ski val thorens",
+    "location snowboard val thorens",
+    "prix location ski",
+    "location matériel de ski",
+    "louer ses skis val thorens"
+  ],
+  "intro": "On loue les skis ou le snowboard sur place, à Val Thorens, pour ne pas les transporter en avion. Chez nous, le matériel de ski ou de snowboard coûte 30 € par jour et par personne, plafonné à 120 € jusqu'à six jours de ski. Une semaine du samedi au samedi compte six jours de ski : 120 € par personne. On ajoute le matériel à la réservation de l'appartement et on choisit combien de personnes en ont besoin. Voici le prix selon le nombre de jours, ce qu'il faut donner à la réservation, et ce qu'il faut savoir sur le casque et le matériel enfant.",
+  "sections": [
+    {
+      "heading": "Combien coûte la location de matériel chez nous ?",
+      "paragraphs": [
+        "Le prix est par personne et identique pour le ski et le snowboard : 30 € par jour, plafonné à 120 € jusqu'à six jours de ski, puis 20 € par jour au-delà. Voici ce que cela donne :"
+      ],
+      "table": {
+        "caption": "Prix de la location de ski ou de snowboard SkiShare, saison 2026/27",
+        "head": [
+          "Jours de ski",
+          "Par personne",
+          "Pour 4 personnes"
+        ],
+        "rows": [
+          [
+            "1",
+            "30 €",
+            "120 €"
+          ],
+          [
+            "2",
+            "60 €",
+            "240 €"
+          ],
+          [
+            "3",
+            "90 €",
+            "360 €"
+          ],
+          [
+            "4",
+            "120 €",
+            "480 €"
+          ],
+          [
+            "5",
+            "120 €",
+            "480 €"
+          ],
+          [
+            "6 (une semaine, samedi au samedi)",
+            "120 €",
+            "480 €"
+          ],
+          [
+            "7",
+            "140 €",
+            "560 €"
+          ],
+          [
+            "8",
+            "160 €",
+            "640 €"
+          ]
+        ]
+      },
+      "after": [
+        "**Ce que montre le tableau :** de quatre à six jours, le prix est le même, 120 €. Qui skie quatre jours ou plus paie le prix d'une semaine.",
+        "**Tout le monde n'est pas obligé de louer.** À la réservation, on choisit combien de personnes ont besoin de matériel, et chacun peut payer sa part."
+      ]
+    },
+    {
+      "heading": "Combien de jours de ski dans une semaine ?",
+      "paragraphs": [
+        "Nous comptons les jours de ski comme le nombre de nuits moins un, car on ne skie pas le jour d'arrivée ni le jour du départ. Une semaine du samedi au samedi, c'est 7 nuits, donc 6 jours de ski et 120 € par personne. Avec 4 nuits, 3 jours de ski : 90 € par personne.",
+        "Pour la saison 2026/27, les remontées de Val Thorens fonctionnent du 21 novembre 2026 au 2 mai 2027, et les 3 Vallées sont ouvertes du 5 décembre 2026 au 18 avril 2027. Les appartements à la semaine : [nos appartements](/fr/apartments)."
+      ]
+    },
+    {
+      "heading": "Que donner quand on réserve du matériel",
+      "paragraphs": [
+        "D'après Les 3 Vallées, quand on réserve du matériel à l'avance, on indique les tailles et le niveau, et le réglage final se fait à l'arrivée. Il faut donc recueillir auprès de chacun :"
+      ],
+      "list": [
+        "**La pointure.**",
+        "**La taille.**",
+        "**Le niveau :** débutant, intermédiaire ou confirmé.",
+        "**Ski ou snowboard.**"
+      ],
+      "after": [
+        "Dans un groupe, le plus simple est qu'une personne rassemble tout et l'envoie d'un coup. Plus de conseils pour l'organisateur : [ski entre amis](/fr/guide/ski-entre-amis-val-thorens)."
+      ]
+    },
+    {
+      "heading": "Ski ou snowboard ?",
+      "paragraphs": [
+        "Chez nous le prix est le même, on peut donc choisir selon ce qu'on veut apprendre. Quelques différences à connaître :"
+      ],
+      "list": [
+        "**Ski :** chaque pied sur son ski, avec des bâtons. Les chaussures de ski sont rigides et il faut un peu de temps pour s'habituer à marcher avec.",
+        "**Snowboard :** les deux pieds sur une seule planche, avec des chaussures plus souples. Sur les remontées, on détache un pied.",
+        "**Cours :** l'ESF propose un cours débutant en ski comme en snowboard, et la page du cours de ski indique que le matériel n'est pas inclus. Chez Evolution 2, le cours de snowboard débutant commence à 12 ans et le cours de ski à 14 ans."
+      ],
+      "after": [
+        "Plus sur le choix, les cours et le forfait qu'il faut : [Val Thorens pour débutants](/fr/guide/ski-debutant-val-thorens)."
+      ]
+    },
+    {
+      "heading": "Faut-il un casque ?",
+      "paragraphs": [
+        "Selon la SETAM, la société des remontées de Val Thorens, le casque réduit le risque de blessure à la tête de 35 % chez les adultes et de 61 % chez les enfants. À l'ESF, le casque est recommandé dans le cours adultes et obligatoire dans les cours enfants.",
+        "Vous avez un casque ? Emportez-le et essayez-le avec le masque avant le départ pour vérifier qu'ils vont ensemble. Vous n'en avez pas ? Demandez-nous avant de réserver ce que comprend la location."
+      ]
+    },
+    {
+      "heading": "Matériel de ski pour les enfants",
+      "list": [
+        "**L'école de ski ne fournit pas le matériel.** Selon l'ESF, l'enfant vient au cours avec skis et chaussures, gants, masque ou lunettes de soleil et crème solaire enfant.",
+        "**Les bâtons seulement à partir du niveau 1ère étoile,** selon l'ESF.",
+        "**Le casque est obligatoire** dans les cours enfants de l'ESF.",
+        "**L'ESF n'assure pas les élèves.** Vérifiez votre assurance voyage ; on peut ajouter l'assurance Carré Neige au forfait.",
+        "**Tailles :** relevez aussi la pointure et la taille des enfants, et demandez-nous avant de réserver ce qu'il en est des tailles enfant."
+      ],
+      "after": [
+        "Écoles par âge, garderies et ce qu'il faut savoir avant de partir avec des enfants : [Val Thorens en famille](/fr/guide/val-thorens-en-famille)."
+      ]
+    },
+    {
+      "heading": "Apporter son matériel ou louer ?",
+      "list": [
+        "**Louer :** skis ou snowboard, chaussures et bâtons. On ne les transporte pas en avion et le réglage final se fait sur place.",
+        "**Vous avez votre matériel ?** Vérifiez sur le site de la compagnie aérienne ce qui est autorisé et à quel prix avant de réserver un vol.",
+        "**À apporter de chez soi :** sous-vêtements thermiques, chaussettes de ski, gants, bonnet, masque et crème solaire. On ne les loue pas. La liste complète : [que mettre dans sa valise de ski](/fr/guide/que-mettre-dans-sa-valise-ski)."
+      ]
+    },
+    {
+      "heading": "Comment ajouter le matériel à la réservation ?",
+      "ordered": true,
+      "list": [
+        "**Choisissez un appartement :** à la nuit sur [la page des appartements](/fr/apartments), ou à la semaine du samedi au samedi.",
+        "**Sur la page de l'appartement, dans la partie « Matériel » :** cochez « ski ou snowboard pour tous les jours de ski » et choisissez combien de personnes en ont besoin. Le prix se met à jour selon le nombre de jours de ski.",
+        "**Ajoutez le reste :** forfait, transfert depuis l'aéroport de Genève ou de Lyon (180 € par personne, aller-retour, avec un appartement) et un vol direct depuis Tel Aviv quand il y en a un.",
+        "**Payez :** chacun dans le groupe peut payer sa part.",
+        "**Avant le départ :** rassemblez pointure, taille et niveau de chaque personne qui loue."
+      ]
+    }
+  ],
+  "faqs": [
+    {
+      "q": "Combien coûte la location de ski à Val Thorens ?",
+      "a": "Chez nous, le matériel de ski ou de snowboard coûte 30 € par jour et par personne, plafonné à 120 € jusqu'à six jours de ski. Au-delà, 20 € de plus par jour."
+    },
+    {
+      "q": "Combien coûte le matériel pour une semaine ?",
+      "a": "Une semaine du samedi au samedi compte six jours de ski : le matériel coûte 120 € par personne chez nous. Pour 4 personnes, 480 €."
+    },
+    {
+      "q": "La location de snowboard coûte-t-elle autant que celle du ski ?",
+      "a": "Oui. Chez nous le matériel de ski et de snowboard est au même prix : 30 € par jour, jusqu'à 120 € pour six jours."
+    },
+    {
+      "q": "Que donner quand on réserve du matériel de ski ?",
+      "a": "D'après Les 3 Vallées, on indique tailles et niveau lors d'une réservation à l'avance, et le réglage final se fait à l'arrivée. Recueillez pointure, taille, niveau et ski ou snowboard pour chaque personne."
+    },
+    {
+      "q": "Faut-il un casque pour skier ?",
+      "a": "C'est fortement conseillé. Selon la SETAM, le casque réduit le risque de blessure à la tête de 35 % chez les adultes et de 61 % chez les enfants. Il est obligatoire dans les cours enfants de l'ESF."
+    },
+    {
+      "q": "L'école de ski fournit-elle le matériel aux enfants ?",
+      "a": "Non. Selon l'ESF, l'école ne fournit pas le matériel : l'enfant vient avec skis et chaussures, gants, masque ou lunettes de soleil et crème solaire. Bâtons seulement à partir du niveau 1ère étoile."
+    }
+  ],
+  "sources": [
+    {
+      "title": "SkiShare : appartements à Val Thorens (matériel de ski ou de snowboard 30 € par jour, 120 € par semaine, 20 € par jour en plus, par personne)",
+      "url": "https://skisharebook.com/fr/apartments"
+    },
+    {
+      "title": "Les 3 Vallées : dossier de presse hiver 2026/27 (dates de saison)",
+      "url": "https://press.les3vallees.com/media/download/the-place-to-ski.pdf"
+    },
+    {
+      "title": "Les 3 Vallées : conseils pratiques (réserver le matériel avec tailles et niveau, réglage sur place)",
+      "url": "https://www.les3vallees.com/en/guide/useful-advice/peace-of-mind"
+    },
+    {
+      "title": "SETAM, société des remontées de Val Thorens : plan débutants EasyRider 2026/27 (casque, Carré Neige)",
+      "url": "https://ski.valthorens.com/wp-content/uploads/2026/10/PlanEasyRider-2027-MockUp-Web-ValTho_compressed.pdf"
+    },
+    {
+      "title": "ESF Val Thorens : conseils aux parents (matériel de l'enfant, casque obligatoire, bâtons, crème solaire)",
+      "url": "https://www.esf-valthorens.com/conseils/conseils-aux-parents/"
+    },
+    {
+      "title": "ESF Val Thorens : questions fréquentes (l'ESF ne fournit pas le matériel et n'assure pas les élèves)",
+      "url": "https://www.esf-valthorens.com/conseils/questions-frequentes/"
+    },
+    {
+      "title": "ESF Val Thorens : cours de ski débutant adultes (matériel non inclus, casque recommandé)",
+      "url": "https://www.esf-valthorens.com/adultes-decouvrir-et-progresser/ski-alpin/decouverte/"
+    },
+    {
+      "title": "ESF Val Thorens : cours de snowboard débutant adultes",
+      "url": "https://www.esf-valthorens.com/adultes-decouvrir-et-progresser/snowboard/decouverte/"
+    },
+    {
+      "title": "Evolution 2 Val Thorens : cours collectifs de snowboard adultes (dès 12 ans)",
+      "url": "https://evolution2.com/val-thorens/cours-collectifs-snowboard-adultes"
+    },
+    {
+      "title": "Evolution 2 Val Thorens : cours collectifs de ski adultes (dès 14 ans)",
+      "url": "https://evolution2.com/val-thorens/cours-ski-collectif-adulte"
+    }
+  ]
+}
