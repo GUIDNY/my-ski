@@ -107,6 +107,9 @@ export default function Home() {
           <source srcSet="/hero-vt.webp" type="image/webp" />
           <img src="/hero-vt.jpg" alt="רכבל מעל המסלולים בואל טורנס ביום שמש" fetchPriority="high" className="hero-settle absolute inset-0 w-full h-full object-cover object-[center_45%]" />
         </picture>
+        {/* desktop only: the same photo animated (chairlift moving uphill), fades in over the photo once playing;
+            raw HTML so the muted attribute reaches the markup and autoplay is allowed */}
+        <div className="hero-video hidden md:block" dangerouslySetInnerHTML={{ __html: '<video autoplay muted loop playsinline preload="auto" aria-hidden="true" onplaying="this.style.opacity=1" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;opacity:0;transition:opacity 1.2s ease"><source src="/hero-vt.webm" type="video/webm"><source src="/hero-vt.mp4" type="video/mp4"></video>' }} />
         <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(8,20,40,0.42) 0%, rgba(8,20,40,0.30) 45%, rgba(8,20,40,0.55) 100%)" }} />
         <Snow />
         </div>

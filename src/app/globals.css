@@ -97,6 +97,8 @@ body {
 /* the hero photo slowly settles in, once */
 @keyframes hero-settle { from { transform: scale(1.09); } to { transform: scale(1); } }
 .hero-settle { animation: hero-settle 14s cubic-bezier(.2,.6,.2,1) both; }
+/* desktop shows the hero video over the photo, so the photo stays still there */
+@media (min-width: 768px) { .hero-settle { animation: none; } }
 
 /* sections fade up as they scroll into view (components/home/RevealOnScroll.tsx) */
 .reveal-wait { opacity: 0; transform: translateY(28px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
@@ -146,6 +148,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .sticker, .polaroid, .card-pop { transition: none; animation: none; }
   .snow, .hero-settle { animation: none; }
+  .hero-video { display: none !important; }
   .snow { display: none; }
   .reveal-wait { opacity: 1; transform: none; transition: none; }
   .photo-zoom img { transition: none; }
