@@ -92,7 +92,7 @@ export function aptMetaDescription(a: AptLike & Pick<Apartment, "price_per_night
     const from = minWeekPrice(a);
     const size = a.sqm ? ` של ${a.sqm} מ״ר` : "";
     return fitDescription([
-      `${aptKind(a)}${size} בואל טורנס${who ? `, ${who}` : ""}.`,
+      `${aptKind(a)}${size} בואל טורנס${aptParts(a).residence ? `, ${aptParts(a).residence}` : ""}${who ? `, ${who}` : ""}.`,
       `שבוע שלם משבת לשבת${from ? `, החל מ-${eur(from)} לדירה` : ""}.`,
       extras,
     ]);
