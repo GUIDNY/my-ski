@@ -6,8 +6,8 @@ import { alternatesFor } from "@/lib/intl/metadata";
 export const revalidate = 1800;
 
 export const metadata = pageMeta({
-  title: "תחזית ואל טורנס: מזג אוויר ושלג ל-10 ימים | SkiShare",
-  description: "תחזית מזג האוויר לואל טורנס ל-10 ימים, מתעדכנת כל חצי שעה: טמפרטורה בכפר ובראש ההר, כמה שלג צפוי, רוח וקו קיפאון.",
+  title: "מזג אוויר ואל טורנס: תחזית ל-10 ימים, שלג וטמפרטורה | SkiShare",
+  description: "מזג האוויר בואל טורנס עכשיו ובעשרת הימים הקרובים: טמפרטורה בכפר ובראש ההר, מצב השלג וכמה שלג צפוי, רוח וקו קיפאון. מתעדכן כל חצי שעה.",
   path: "/val-thorens-weather",
   languages: alternatesFor("/val-thorens-weather"),
 });
