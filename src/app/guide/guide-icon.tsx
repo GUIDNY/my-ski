@@ -70,6 +70,8 @@ const PATHS: Record<string, React.ReactNode> = {
   sunglasses: <><path d="M2 10h20" /><path d="M3 10l1 5a3 3 0 0 0 3 2.5h1a3 3 0 0 0 3-2.5l.5-3" /><path d="M21 10l-1 5a3 3 0 0 1-3 2.5h-1a3 3 0 0 1-3-2.5l-.5-3" /><path d="M11.5 12h1" /></>,
   // a smartphone (apps for the ski holiday)
   phone: <><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M10.5 5.5h3M11 18.5h2" /></>,
+  // a medical cross (doctor and pharmacy)
+  medical: <><rect x="3" y="3" width="18" height="18" rx="4" /><path d="M12 8v8M8 12h8" /></>,
   // city buildings (a stopover in Lyon)
   // a train (getting to Val Thorens by rail)
   train: <><rect x="6" y="3" width="12" height="14" rx="3" /><path d="M6 10h12" /><path d="M9 14h.01M15 14h.01" /><path d="M8 21l2-4M16 21l-2-4" /></>,
@@ -78,7 +80,7 @@ const PATHS: Record<string, React.ReactNode> = {
 
 const BY_EMOJI: Record<string, string> = {
   "🏔️": "mountain", "📅": "calendar", "✈️": "plane", "🎫": "ticket", "👨‍👩‍👧‍👦": "family",
-  "🍻": "glass", "🏠": "home", "☀️": "sun", "⛷️": "route", "⚖️": "compare", "👥": "group", "🎒": "bag", "🎿": "skis", "🕎": "menorah", "🌤️": "cloudSun", "💰": "coins", "🗺️": "map", "❄️": "snowflake", "🎓": "cap", "🛡️": "shield", "💑": "heart", "🛷": "sled", "🏂": "board", "🚗": "car", "🌙": "moon", "🕯️": "candles", "🌷": "tulip", "🧓": "elder", "⚠️": "warning", "⏰": "clock", "♿": "wheelchair", "⭐": "star", "🧗": "ascent", "⛑️": "helmet", "⏳": "hourglass", "🧳": "luggage", "⚡": "bolt", "🧭": "compass", "🎧": "headphones", "😎": "sunglasses", "📱": "phone", "🏙️": "city", "🚆": "train",
+  "🍻": "glass", "🏠": "home", "☀️": "sun", "⛷️": "route", "⚖️": "compare", "👥": "group", "🎒": "bag", "🎿": "skis", "🕎": "menorah", "🌤️": "cloudSun", "💰": "coins", "🗺️": "map", "❄️": "snowflake", "🎓": "cap", "🛡️": "shield", "💑": "heart", "🛷": "sled", "🏂": "board", "🚗": "car", "🌙": "moon", "🕯️": "candles", "🌷": "tulip", "🧓": "elder", "⚠️": "warning", "⏰": "clock", "♿": "wheelchair", "⭐": "star", "🧗": "ascent", "⛑️": "helmet", "⏳": "hourglass", "🧳": "luggage", "⚡": "bolt", "🧭": "compass", "🎧": "headphones", "😎": "sunglasses", "📱": "phone", "🏙️": "city", "🚆": "train", "🩺": "medical",
 };
 
 export default function GuideIcon({ emoji, size = 24 }: { emoji: string; size?: number }) {
