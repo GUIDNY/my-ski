@@ -71,6 +71,7 @@ export const GUIDE_PAIRS: readonly GuidePair[] = [
   { key: "compare", en: "val-thorens-vs-meribel-vs-courchevel", fr: "val-thorens-meribel-ou-courchevel", he: "ואל-טורנס-מול-קורשבל-ומריבל" },
   { key: "groups", en: "val-thorens-ski-trip-with-friends", fr: "ski-entre-amis-val-thorens", he: "חופשת-סקי-לקבוצות-בואל-טורנס" },
   { key: "equipment-rental", en: "val-thorens-ski-rental", fr: "location-ski-val-thorens", he: "השכרת-ציוד-סקי-בואל-טורנס" },
+  { key: "ski-lessons", en: "val-thorens-ski-lessons", fr: "cours-de-ski-val-thorens", he: "שיעורי-סקי-בואל-טורנס" },
 ];
 
 /** The pair of the guide with this address in this language (a Hebrew slug may still be percent-encoded). */
