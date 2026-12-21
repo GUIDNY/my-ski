@@ -11,7 +11,7 @@ export default function CouponCorner({ total, description, inline }: { total: nu
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [ok, setOk] = useState<{ discount: number; label: string; amount: number; url: string } | null>(null);
+  const [ok, setOk] = useState<{ discount: number; label: string; amount: number; charged?: number; currency?: string; url: string } | null>(null);
   if (!(total > 0)) return null;
   const apply = async () => {
     if (!code.trim()) return;
@@ -28,7 +28,7 @@ export default function CouponCorner({ total, description, inline }: { total: nu
         <div className="inline-flex flex-col items-center gap-2 rounded-2xl border border-line bg-soft px-5 py-4">
           <p className="text-[14px] font-bold text-ok-text">קופון הוחל: {ok.label} (−€{ok.discount.toLocaleString("en-US")})</p>
           <a href={ok.url} className="inline-flex items-center justify-center min-h-[46px] rounded-[14px] bg-accent hover:bg-accent-hover text-white font-bold text-[15px] px-6 transition-colors">
-            לתשלום המעודכן — €{ok.amount.toLocaleString("en-US")}
+            לתשלום המעודכן — {ok.currency === "ILS" && ok.charged ? `₪${ok.charged.toLocaleString("en-US")} (€${ok.amount.toLocaleString("en-US")})` : `€${ok.amount.toLocaleString("en-US")}`}
           </a>
           <p className="text-[12px] text-muted">במקום €{total.toLocaleString("en-US")}</p>
         </div>

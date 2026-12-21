@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IconCreditCard } from "@/components/Icons";
 import { field, fieldLabel } from "@/components/ui";
 import { CONTACT_EMAIL, LAST_APARTMENT_KEY, cardFeeFor, type Lang } from "@/lib/intl/config";
@@ -8,6 +8,7 @@ import { fmtDayRange, fmtEur } from "@/lib/intl/format";
 import Dialog from "../Dialog";
 import { oaiCheckoutStarted } from "@/lib/oai-pixel";
 import { openPayment } from "@/lib/pay-frame";
+import { EUR_CARDS, ils } from "@/lib/pay-currency";
 
 export type Booking = {
   apartmentId: string;
@@ -45,6 +46,9 @@ export default function CheckoutDialog({ lang, booking: b, onClose, onTaken }: {
 
   const fee = cardFeeFor(b.total);
   const toPay = b.total + fee;
+  // the card is charged in shekels while the terminal can't charge euro: show that amount too
+  const [sellRate, setSellRate] = useState(0);
+  useEffect(() => { if (!EUR_CARDS) fetch("/api/fx").then(r => r.json()).then(d => setSellRate(Number(d.sell) || 0)).catch(() => {}); }, []);
 
   const submit = async () => {
     const n = name.trim(), e = email.trim(), p = phone.trim();
@@ -136,6 +140,7 @@ export default function CheckoutDialog({ lang, booking: b, onClose, onTaken }: {
           {row(c.bookingTotal, fmtEur(b.total, lang))}
           {row(c.cardFee, fmtEur(fee, lang))}
           {row(c.toPay, fmtEur(toPay, lang), true)}
+          {!EUR_CARDS && <p className="text-[13px] text-muted">{c.ilsNote(sellRate ? ils(toPay * sellRate) : "")}</p>}
         </div>
 
         {err && (

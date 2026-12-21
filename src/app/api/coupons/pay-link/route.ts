@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     const j = await r.json();
     if (!j?.url) return NextResponse.json({ valid: false });
     const label = hit.coupon.percent ? `${hit.coupon.percent}% הנחה` : `€${hit.coupon.amount} הנחה`;
-    return NextResponse.json({ valid: true, discount: hit.discount, label, amount, url: j.url });
+    return NextResponse.json({ valid: true, discount: hit.discount, label, amount, charged: j.amount, currency: j.currency, url: j.url });
   } catch {
     return NextResponse.json({ valid: false });
   }

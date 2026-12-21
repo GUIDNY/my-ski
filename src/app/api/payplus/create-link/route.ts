@@ -2,6 +2,7 @@ import { getEurToIls, SELL_MARKUP } from "@/lib/fx";
 import { NextRequest, NextResponse } from "next/server";
 import { landingUrl } from "@/lib/pay-landing";
 import { activeKeys } from "@/lib/payplus-keys";
+import { EUR_CARDS } from "@/lib/pay-currency";
 
 /**
  * Creates a PayPlus hosted payment-page link and returns its URL.
@@ -24,7 +25,9 @@ export async function POST(req: NextRequest) {
   if (!amountEur || amountEur <= 0) return NextResponse.json({ error: "invalid amount" }, { status: 400 });
 
   // currency chosen by the customer (falls back to env default)
-  const CURRENCY = (b.currency === "EUR" || b.currency === "ILS") ? b.currency : (process.env.PAYPLUS_CURRENCY || "ILS");
+  const asked = (b.currency === "EUR" || b.currency === "ILS") ? b.currency : (process.env.PAYPLUS_CURRENCY || "ILS");
+  // the terminal has no euro approval yet: a euro payment is charged in shekels (lib/pay-currency)
+  const CURRENCY = EUR_CARDS ? asked : "ILS";
 
   const origin = req.headers.get("origin") || `https://${req.headers.get("host")}`;
   // the English/French site sends lang "en"|"fr": its customers come back to /en/pay/… or /fr/pay/…
@@ -34,7 +37,8 @@ export async function POST(req: NextRequest) {
   // Convert EUR → ILS at the sell (cash) rate when charging in shekels
   let amount = amountEur;
   // native: the amount is already in the chosen currency (a link Idan asks the bot for, e.g. "₪1,500")
-  const native = b.native === true;
+  // (a native euro amount charged in shekels is still converted)
+  const native = b.native === true && asked === CURRENCY;
   if (CURRENCY === "ILS" && native) amount = Math.round(amountEur);
   else if (CURRENCY === "ILS") {
     const sell = (await getEurToIls()) * SELL_MARKUP;
@@ -90,7 +94,7 @@ export async function POST(req: NextRequest) {
       // original euro number, so callers can label the link correctly.
       // landing: a link to send as is (the bot): the site's page with the terms checkbox, then PayPlus
       if (b.landing === true) {
-        const page = landingUrl(origin, { u: link, a: amount, c: CURRENCY, t: String(b.description || "SkiShare").slice(0, 140) });
+        const page = landingUrl(origin, { u: link, a: amount, c: CURRENCY, t: desc.slice(0, 140) });
         return NextResponse.json({ url: page, payplus: link, amount, currency: CURRENCY });
       }
       return NextResponse.json({ url: link, amount, currency: CURRENCY });

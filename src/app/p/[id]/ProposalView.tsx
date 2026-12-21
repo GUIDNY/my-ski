@@ -10,6 +10,7 @@ import { heroOf } from "@/components/ProposalDocument";
 import { BANK } from "@/lib/bank";
 import type { ProposalBlock, ProposalData } from "@/types";
 import { openPayment } from "@/lib/pay-frame";
+import { EUR_CARDS, ils } from "@/lib/pay-currency";
 import type { Apartment } from "@/types";
 import LocationSection from "@/app/apartments/[id]/LocationSection";
 import { splitLocation } from "@/lib/apartment-location";
@@ -215,6 +216,8 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
   ];
   const what = changes.length ? ` (${changes.join(", ")})` : "";
   const wa = `https://wa.me/972555174903?text=${encodeURIComponent(`היי, לגבי הצעת המחיר${number ? ` ${number}` : ""}${changes.length ? ` (שיניתי: ${changes.join(", ")})` : ""}: `)}`;
+  const [sellRate, setSellRate] = useState(0);
+  useEffect(() => { if (!EUR_CARDS) fetch("/api/fx").then(r => r.json()).then(d => setSellRate(Number(d.sell) || 0)).catch(() => {}); }, []);
   const pay = async (key: string, amount: number, currency: "EUR" | "ILS", perHead: boolean) => {
     if (busy) return;
     if (!agreed) { setNeedAgree(true); return; }
@@ -231,14 +234,16 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
       openPayment(j.url); setBusy("");
     } catch { setPayErr(true); setBusy(""); }
   };
-  const payOptions: [string, string, number, "EUR" | "ILS", boolean][] = [
+  const inIls = (n: number) => (sellRate ? ` · ${ils(n * sellRate)} (${eur(n)})` : ` · ${eur(n)}`);
+  const allOptions: [string, string, number, "EUR" | "ILS", boolean][] = [
     ["eur", `לתשלום ביורו · ${eur(total)}`, total, "EUR", false],
-    ["ils", "בשקלים, כל הסכום", total, "ILS", false],
+    ["ils", EUR_CARDS ? "בשקלים, כל הסכום" : `לתשלום בכרטיס${inIls(total)}`, total, "ILS", false],
     ...(guests > 1 ? [
       ["pp-eur", `רק החלק שלי ביורו · ${eur(myShare)}`, myShare, "EUR", true] as [string, string, number, "EUR" | "ILS", boolean],
-      ["pp-ils", "רק החלק שלי בשקלים", myShare, "ILS", true] as [string, string, number, "EUR" | "ILS", boolean],
+      ["pp-ils", EUR_CARDS ? "רק החלק שלי בשקלים" : `רק החלק שלי${inIls(myShare)}`, myShare, "ILS", true] as [string, string, number, "EUR" | "ILS", boolean],
     ] : []),
   ];
+  const payOptions = allOptions.filter(o => EUR_CARDS || o[3] === "ILS");
 
   // phones and the app: the share sheet with the file (save it, send it); a computer downloads it
   const getPdf = async () => {
@@ -378,6 +383,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
             {busy === key ? "פותחים תשלום מאובטח…" : label}
           </button>
         ))}
+        {!EUR_CARDS && <p className="text-[13px] text-muted text-center">החיוב בכרטיס בשקלים, לפי שער ההמרה{sellRate ? ` (${sellRate.toFixed(3)})` : ""}.</p>}
         {payErr && <p className="text-[13px] text-danger text-center">לא הצלחנו לפתוח את התשלום. נסו שוב, או כתבו לנו בוואטסאפ.</p>}
         <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btn.outline} w-full`}>שאלה? וואטסאפ</a>
         <button type="button" onClick={getPdf} disabled={pdfState === "busy"} className={`${btn.link} self-center min-h-[44px]`}>

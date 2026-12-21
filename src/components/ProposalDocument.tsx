@@ -1,3 +1,4 @@
+import { EUR_CARDS } from "@/lib/pay-currency";
 import type { ProposalData, ProposalBlock, ProposalHero } from "@/types";
 import { Fragment, type ReactNode } from "react";
 import QRCode from "qrcode";
@@ -191,6 +192,13 @@ function Block({ block, link }: { block: ProposalBlock; link?: string }) {
   }
 }
 
+/** The blocks without the euro pay buttons, while euro cards are off and the quote also has a shekel one. */
+function payable(blocks: ProposalBlock[]): ProposalBlock[] {
+  const euro = (b: ProposalBlock) => b.type === "payment" && /€|ביורו/.test(b.label || "");
+  if (EUR_CARDS || !blocks.some(b => b.type === "payment" && !euro(b))) return blocks;
+  return blocks.filter(b => !euro(b));
+}
+
 /* ── the cover page ─────────────────────────────────────────────────────
  * Every quote opens with one full page: the apartment photo, the price per
  * person in big letters, what's included and a QR code to book. New quotes
@@ -375,7 +383,7 @@ export function heroOf(d: ProposalData): Required<Pick<ProposalHero, "chips" | "
     apartment: has(/לינה|דירה/), skipass: has(/סקי פס/), transfer: has(/הסעה/), equipment: has(/ציוד/), flight: has(/טיס/),
   } as Record<string, boolean>)[k]);
   const chips = h.chips ?? (d.subtitle || "").split(/\s*[|·]\s*/).map(s => s.trim()).filter(Boolean).slice(0, 4);
-  const payUrl = h.payUrl ?? (blocks.find(b => b.type === "payment" && (b as { url?: string }).url) as { url?: string } | undefined)?.url;
+  const payUrl = h.payUrl ?? (payable(blocks).find(b => b.type === "payment" && (b as { url?: string }).url) as { url?: string } | undefined)?.url;
   return { ...h, image, total, perPerson, included, chips, payUrl };
 }
 
@@ -476,11 +484,11 @@ export default function ProposalDocument({ data, link }: { data: ProposalData; l
         <section key={si}>
           {si === termsAt && <PayCard data={data} link={link} />}
           <h2><span className="num">{si + 1}</span>{sec.heading}</h2>
-          {sec.blocks.map((b, bi) => (
+          {payable(sec.blocks).map((b, bi, shown) => (
             <Fragment key={bi}>
               <Block block={b} link={link} />
               {/* after the pay buttons: some PDF viewers (WhatsApp's preview on a computer) don't open links */}
-              {b.type === "payment" && sec.blocks[bi + 1]?.type !== "payment" && (
+              {b.type === "payment" && shown[bi + 1]?.type !== "payment" && (
                 <p className="note pay-help">
                   הכפתורים נפתחים כשפותחים את הקובץ בטלפון או בתוכנת PDF רגילה. בתצוגה המהירה של וואטסאפ במחשב הם לפעמים לא נלחצים.
                   {link ? <> אם זה לא עובד, אפשר תמיד לשלם בדף ההצעה באתר: <a href={link}>{link.replace(/^https?:\/\//, "")}</a></> : " אם זה לא עובד, אפשר תמיד לשלם דרך הלינק להצעה ששלחנו לכם."}

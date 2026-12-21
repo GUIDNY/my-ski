@@ -1,4 +1,5 @@
 "use client";
+import { EUR_CARDS } from "@/lib/pay-currency";
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import AdminGate from "@/components/AdminGate";
@@ -373,12 +374,12 @@ function EditorInner() {
     try {
       const desc = data.title || p.proposal_number || "הצעת מחיר";
       const requests: { prefix: string; amount: number; currency: string }[] = [
-        { prefix: "לתשלום ביורו", amount: total, currency: "EUR" },
+        ...(EUR_CARDS ? [{ prefix: "לתשלום ביורו", amount: total, currency: "EUR" }] : []),
         { prefix: "לתשלום בשקל", amount: total, currency: "ILS" },
       ];
       if (guests > 1) {
         const perPerson = Math.round((total / guests) * 100) / 100;
-        requests.push({ prefix: `לתשלום לאדם (÷${guests})`, amount: perPerson, currency: "EUR" });
+        requests.push({ prefix: `לתשלום לאדם (÷${guests})`, amount: perPerson, currency: EUR_CARDS ? "EUR" : "ILS" });
       }
 
       // The route converts EUR→ILS server-side and hands back the real

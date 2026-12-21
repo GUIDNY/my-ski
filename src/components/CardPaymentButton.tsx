@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { IconCreditCard, IconX } from "@/components/Icons";
 import { oaiCheckoutStarted } from "@/lib/oai-pixel";
 import { openPayment } from "@/lib/pay-frame";
+import { EUR_CARDS } from "@/lib/pay-currency";
 
 type Props = {
   apartmentId?: string;
@@ -59,7 +60,7 @@ export default function CardPaymentButton(p: Props) {
   const effTotal = Math.max(0, p.grandTotal - (applied?.discount || 0));
   const cardFee = Math.round(effTotal * CARD_FEE_PCT);
   const totalWithFee = effTotal + cardFee;
-  const [currency, setCurrency] = useState<"EUR" | "ILS">("EUR");
+  const [currency, setCurrency] = useState<"EUR" | "ILS">(EUR_CARDS ? "EUR" : "ILS");
   const [sellRate, setSellRate] = useState<number | null>(null);
   useEffect(() => { fetch("/api/fx").then(r => r.json()).then(d => setSellRate(Number(d.sell) || null)).catch(() => {}); }, []);
   const ilsTotal = sellRate ? Math.round(totalWithFee * sellRate) : null;
@@ -184,18 +185,18 @@ export default function CardPaymentButton(p: Props) {
               <label className="flex items-start gap-3 cursor-pointer pt-1">
                 <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-1 w-5 h-5 shrink-0 accent-[#1652F0]" />
                 <span className="text-[14px] text-body leading-relaxed">
-                  קראתי את <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-accent underline font-bold">התקנון ומדיניות הביטולים</a>, והם מקובלים עליי. המחירים ביורו, ואפשר לשלם גם בשקלים לפי שער ההמרה.
+                  קראתי את <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-accent underline font-bold">התקנון ומדיניות הביטולים</a>, והם מקובלים עליי. {EUR_CARDS ? "המחירים ביורו, ואפשר לשלם גם בשקלים לפי שער ההמרה." : "המחירים ביורו, והחיוב בכרטיס בשקלים לפי שער ההמרה."}
                 </span>
               </label>
 
-              {/* currency choice */}
-              <div role="radiogroup" aria-label="מטבע לתשלום">
+              {/* currency choice (only when the terminal can charge euro) */}
+              {EUR_CARDS && <div role="radiogroup" aria-label="מטבע לתשלום">
                 <div className={labelCls}>מטבע לתשלום</div>
                 <div className="flex gap-2">
                   <button type="button" role="radio" aria-checked={currency === "EUR"} onClick={() => setCurrency("EUR")} className={seg(currency === "EUR")}>€ יורו</button>
                   <button type="button" role="radio" aria-checked={currency === "ILS"} onClick={() => setCurrency("ILS")} className={seg(currency === "ILS")}>₪ שקל</button>
                 </div>
-              </div>
+              </div>}
 
               {/* fee breakdown */}
               <div className="bg-soft rounded-2xl p-4 text-[15px] flex flex-col gap-2">

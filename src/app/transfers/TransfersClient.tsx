@@ -1,4 +1,5 @@
 "use client";
+import { EUR_CARDS } from "@/lib/pay-currency";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageTop, card, btn, field, fieldLabel, chip, wrap } from "@/components/ui";
@@ -695,6 +696,7 @@ export default function TransfersClient({ initial }: { initial: TransferInitial 
 
               <div className="hidden lg:flex flex-col gap-2">
                 {submitButton}
+                {!EUR_CARDS && <p className="text-[13px] text-muted text-center">הכרטיס מחויב בשקלים, לפי שער ההמרה. הסכום המדויק מופיע לפני התשלום.</p>}
                 {!canSubmit && missing.length > 0 && <p className="text-[13px] text-muted text-center">כדי להזמין חסרים: {missing.join(", ")}</p>}
               </div>
               <p className="text-center text-[14px] text-muted">הכרטיס רק נשמר בדף מאובטח. החיוב רק אחרי שאנחנו מאשרים את ההסעה</p>
