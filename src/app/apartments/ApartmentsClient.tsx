@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import type { Apartment } from "@/types";
-import { getEffectivePrice, calcTotalForRange, matchingWeek } from "@/lib/pricing";
+import { getEffectivePrice, calcTotalForRange, matchingWeek, wasTotal } from "@/lib/pricing";
 import type { PricingRule } from "@/lib/pricing";
 import SkiCalendar from "@/components/SkiCalendar";
 import { aptShortName, aptDisplayName, aptParts, minWeekPrice } from "@/lib/apartment-display";
@@ -230,6 +230,8 @@ function ApartmentCard({ apt, checkin, checkout, guests, rules, fromNightPrice, 
     : checkin && checkout && nights > 0
       ? calcTotalForRange(checkin, checkout, apt.price_per_night, rules)
       : apt.price_per_night * nights;
+  // the price before the last cut, crossed out (only real cuts, lib/price-was.ts)
+  const was = !weekMatch && checkin && checkout && nights > 0 ? wasTotal(checkin, checkout, apt.price_per_night, rules) : null;
 
   const minNightlyPrice = (() => {
     if (!checkin || !checkout) return apt.price_per_night;
@@ -289,7 +291,8 @@ function ApartmentCard({ apt, checkin, checkout, guests, rules, fromNightPrice, 
               </>
             ) : nights > 0 ? (
               <>
-                <span className="flex items-baseline gap-1.5">
+                <span className="flex items-baseline gap-1.5 flex-wrap">
+                  {was && <s className="text-[16px] text-muted font-bold" aria-label={`במקום ${eur(was)}`}>{eur(was)}</s>}
                   <span className="font-display font-extrabold text-[26px] leading-none text-ink">{eur(total)}</span>
                   <span className="text-[14px] text-muted">ל-{nights} לילות</span>
                 </span>

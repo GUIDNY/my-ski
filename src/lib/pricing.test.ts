@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calcTotalForRange, getEffectivePrice, stayBreakdown, type PricingRule } from "./pricing.ts";
+import { calcTotalForRange, getEffectivePrice, stayBreakdown, wasTotal, type PricingRule } from "./pricing.ts";
 import { airbnbClosedApartments, airbnbRules, HOSTEX_ONLY, hostexOnlyUnavailable, parseAirbnbCalendar } from "./airbnb-rules.ts";
 
 const APT = "12f063c0-20f2-4a07-b2dd-442790b92533";
@@ -135,4 +135,13 @@ test("an apartment with only Hostex's calendar is closed whenever it can't be ch
   assert.deepEqual(only(hostexOnlyUnavailable(cal(), "2027-02-27", "2027-03-03")), [id]); // before it
   assert.deepEqual(only(hostexOnlyUnavailable(cal({ apartmentId: "5da19468-db10-4336-a2fa-068a7e86f163" }), "2027-03-01", "2027-03-03")), [id]); // missing from it
   assert.deepEqual(only(hostexOnlyUnavailable(null, "2027-03-01", "2027-03-03")), [id]); // no calendar
+});
+
+test("crossed-out price: only for real cuts, from the night's price before the cut", () => {
+  const cal = parseAirbnbCalendar({ ok: true, start: "2027-01-10", days: 4, commission: 0.155, listings: [
+    { apartmentId: APT, listingId: "1", cleaning: 0, prices: [100, 100, 100, 100] }] });
+  const rules = airbnbRules(cal, APT, { "2027-01-10": 150, "2027-01-11": 150, "2027-01-12": 90 });
+  assert.ok(wasTotal("2027-01-10", "2027-01-14", 0, rules)! > calcTotalForRange("2027-01-10", "2027-01-14", 0, rules));
+  assert.equal(wasTotal("2027-01-12", "2027-01-14", 0, rules), null); // 90 < 100: never shown as "was"
+  assert.equal(wasTotal("2027-01-10", "2027-01-14", 0, airbnbRules(cal, APT)), null);
 });

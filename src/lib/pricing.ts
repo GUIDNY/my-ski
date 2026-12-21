@@ -56,6 +56,8 @@ export type PricingRule = {
   // "airbnb": not a database row but generated from the apartment's Airbnb
   // calendar, already net of the host commission (lib/airbnb-calendar.ts)
   source?: string;
+  // Airbnb nights only: the price before the last cut, when it was higher (lib/price-was.ts)
+  was?: number;
 };
 
 export const AIRBNB_SOURCE = "airbnb";
@@ -153,6 +155,18 @@ export function stayBreakdown(checkin: string, checkout: string, basePrice: numb
   const siteRules = rules.filter(r => !isAirbnb(r));
   const nights = dates.map(date => ({ date, price: nightPrice(date, basePrice, siteRules).price }));
   return { nights, fee: 0, shortStay, total: nights.reduce((s, n) => s + n.price, 0) + shortStay, source: "site" };
+}
+
+/**
+ * The stay's price before the last cut, to show crossed out, or null: only for stays priced
+ * from the Airbnb calendar, and only when it is at least 5% and €20 above today's total.
+ */
+export function wasTotal(checkin: string, checkout: string, basePrice: number, rules: PricingRule[]): number | null {
+  if (!rules.some(r => r.was)) return null;
+  const now = stayBreakdown(checkin, checkout, basePrice, rules);
+  if (now.source !== "airbnb" || !(now.total > 0)) return null;
+  const before = stayBreakdown(checkin, checkout, basePrice, rules.map(r => (r.was ? { ...r, price: r.was } : r))).total;
+  return before >= now.total * 1.05 && before - now.total >= 20 ? before : null;
 }
 
 export function calcTotalForRange(checkin: string, checkout: string, basePrice: number, rules: PricingRule[]): number {

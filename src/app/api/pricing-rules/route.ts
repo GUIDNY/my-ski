@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { getAirbnbCalendar } from "@/lib/airbnb-calendar";
 import { airbnbRules } from "@/lib/airbnb-rules";
+import { priceWas } from "@/lib/price-was";
 import { requireAdmin } from "@/lib/api-auth";
 
 const supabase = createClient(
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   // Our own apartments: the Airbnb calendar (net of commission) as rules, so
   // every page prices the stay like the bots do (lib/airbnb-calendar.ts)
-  const airbnb = airbnbRules(cal, apartment_id).map(r => ({ ...r, apartment_id }));
+  const airbnb = airbnbRules(cal, apartment_id, priceWas(apartment_id)).map(r => ({ ...r, apartment_id }));
   return NextResponse.json([...airbnb, ...(data ?? [])]);
 }
 

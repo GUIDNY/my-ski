@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PricingRule } from "@/lib/pricing";
 import { parseAirbnbCalendar, airbnbRules, type AirbnbCalendar } from "@/lib/airbnb-rules";
+import { priceWas } from "@/lib/price-was";
 
 /**
  * Our own apartments are priced like the WhatsApp/Telegram bots price them:
@@ -136,6 +137,6 @@ export async function rulesWithAirbnb(db: SupabaseClient, apartmentIds: string[]
   ]);
   if (error) return null;
   for (const r of (data ?? []) as (PricingRule & { apartment_id: string })[]) byApt.get(r.apartment_id)?.push(r);
-  for (const id of apartmentIds) byApt.get(id)!.push(...airbnbRules(cal, id));
+  for (const id of apartmentIds) byApt.get(id)!.push(...airbnbRules(cal, id, priceWas(id)));
   return byApt;
 }

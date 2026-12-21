@@ -65,21 +65,25 @@ export function parseAirbnbCalendar(j: unknown): AirbnbCalendar {
  * plus its cleaning fee as a once-per-stay rule. Empty for apartments that
  * aren't on Airbnb.
  */
-export function airbnbRules(cal: AirbnbCalendar | null, apartmentId: string): PricingRule[] {
+export function airbnbRules(cal: AirbnbCalendar | null, apartmentId: string, was: Record<string, number> = {}): PricingRule[] {
   const l = cal?.listings.find(x => x.apartmentId === apartmentId);
   if (!cal || !l) return [];
   const keep = 1 - cal.commission;
+  // the night's price before the last cut, when it was higher (lib/price-was.ts)
+  const wasOf = (i: number) => { const w = was[isoPlus(cal.start, i)] ?? 0; return w > l.prices[i] ? w : 0; };
   const rules: PricingRule[] = [];
   let i = 0;
   while (i < l.prices.length) {
     const p = l.prices[i];
     if (!(p > 0)) { i++; continue; }
+    const w = wasOf(i);
     let j = i;
-    while (j + 1 < l.prices.length && l.prices[j + 1] === p) j++;
+    while (j + 1 < l.prices.length && l.prices[j + 1] === p && wasOf(j + 1) === w) j++;
     const start = isoPlus(cal.start, i);
     rules.push({
       id: `airbnb:${apartmentId}:${start}`, label: "Airbnb (אוטומטי)", type: "date_range", price_type: "absolute",
       start_date: start, end_date: isoPlus(cal.start, j), price: p * keep, priority: 50, source: AIRBNB,
+      ...(w ? { was: w * keep } : {}),
     });
     i = j + 1;
   }

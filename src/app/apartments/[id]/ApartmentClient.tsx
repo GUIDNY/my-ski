@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { aptIdOf } from "@/lib/apartment-url";
 import type { Apartment, SkiPass } from "@/types";
-import { stayBreakdown, matchingWeek, skiDaysFromNights, equipCost } from "@/lib/pricing";
+import { stayBreakdown, wasTotal, matchingWeek, skiDaysFromNights, equipCost } from "@/lib/pricing";
 import type { PricingRule } from "@/lib/pricing";
 import {
   IconSkis, IconBus, IconShield, IconUser, IconBot, IconCheck, IconCalendar, IconChevronLeft,
@@ -531,6 +531,8 @@ function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Init
 
   /* Per-night breakdown for the collapsible panel (+ the stay's cleaning fee) */
   const breakdown = stay ? stay.nights : [];
+  // the stay's price before the last cut, crossed out (only real cuts, lib/price-was.ts)
+  const wasStay = stay && apt ? wasTotal(checkin, checkout, basePrice, rules) : null;
   const cleaningFee = stay ? stay.fee : 0;
   const shortStayFee = stay ? stay.shortStay : 0; // under 4 nights (lib/pricing)
 
@@ -959,6 +961,11 @@ function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Init
                 {/* the stay's price */}
                 {stay && breakdown.length > 0 && (
                   <div className="flex flex-col gap-2 -mt-1">
+                    {wasStay && (
+                      <p className="text-[14px] text-body">
+                        <span className="font-bold text-ok-text">המחיר ירד:</span> לינה <s className="text-muted" aria-label={`במקום ${eur(wasStay)}`}>{eur(wasStay)}</s> <b className="text-ink">{eur(aptTotal)}</b>
+                      </p>
+                    )}
                     <div className="flex items-center justify-between gap-3 text-[15px]">
                       <span className="text-body text-[14px]">
                         {eur(avgNightlyPrice)} {breakdown.length > 1 ? "ללילה בממוצע" : "ללילה"}
