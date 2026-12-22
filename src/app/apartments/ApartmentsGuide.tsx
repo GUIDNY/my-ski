@@ -256,6 +256,19 @@ export default function ApartmentsGuide({ apartments, passes }: { apartments: Ap
                 </tbody>
               </table>
             </div>
+            {/* the list above shows only its first cards: here every apartment of ours has a plain link */}
+            {own.length > 0 && (
+              <>
+                <h3 className="font-display font-bold text-[19px] md:text-[21px] text-ink">כל הדירות שלנו בואל טורנס</h3>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-[16px] md:text-[17px]">
+                  {own.map(a => (
+                    <li key={a.id}>
+                      <Link href={aptPath(a)} className="inline-flex items-center min-h-[44px] font-bold text-accent hover:text-accent-hover">{aptDisplayName(a)}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </section>
 
           <section className={sec} aria-labelledby="addons">
