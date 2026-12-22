@@ -44,6 +44,55 @@
       ]
     },
     {
+      "heading": "What does a whole ski week cost per person?",
+      "paragraphs": [
+        "An example for four adults sharing the cheapest apartment for four still free on 22 December 2026, Saturday to Saturday, with six days of skiing:"
+      ],
+      "table": {
+        "caption": "Val Thorens ski week, price per person for a group of four, 2027",
+        "head": [
+          "Week",
+          "Apartment share",
+          "6-day 3 Vallées pass",
+          "Ski rental",
+          "Total per person"
+        ],
+        "rows": [
+          [
+            "9 to 16 January",
+            "€277",
+            "€421",
+            "€120",
+            "**€818**"
+          ],
+          [
+            "6 to 13 February",
+            "€476",
+            "€421",
+            "€120",
+            "**€1,017**"
+          ],
+          [
+            "13 to 20 February",
+            "€612",
+            "€421",
+            "€120",
+            "**€1,153**"
+          ],
+          [
+            "3 to 10 April",
+            "€244",
+            "€421",
+            "€120",
+            "**€785**"
+          ]
+        ]
+      },
+      "after": [
+        "Travel to the resort, food and the 1.9% card fee are not included. With the Val Thorens-Orelle pass (€367.50) instead of the 3 Vallées, each total is €53.50 lower. The lift pass prices are SETAM's, and the rental price is ours: [ski rental in Val Thorens](/en/guide/val-thorens-ski-rental)."
+      ]
+    },
+    {
       "heading": "Why does the price change from week to week?",
       "paragraphs": [
         "Because of school holidays: in our table the dearest weeks are holiday weeks, and in 2027 they bunch up in February. France's three zones take two weeks each between 6 February and 8 March, so the weeks of 13 and 20 February each have two French zones off at once, as well as English, Belgian or Dutch pupils."
@@ -167,7 +216,7 @@
       ],
       "list": [
         "**Search.** On the apartments page, add your dates and the number of guests, or click a Saturday in the table above.",
-        "**Choose.** On an weekly apartment's page, pick one of its free weeks; on one of our own, your dates are priced night by night.",
+        "**Choose.** On a weekly apartment's page, pick one of its free weeks; on one of our own, your dates are priced night by night.",
         "**Check every line.** You see the week or the nights, the cleaning fee where there is one, the total, the 1.9% card fee and the total by card.",
         "**Reserve.** Enter your details, accept the booking terms and give your card on PayPlus's secure payment page.",
         "**Wait for the confirmation.** The amount is held, a SkiShare representative confirms the booking, and only then is your card charged."
@@ -249,7 +298,7 @@
   "faqs": [
     {
       "q": "How much does a week in Val Thorens cost?",
-      "a": "It depends on the week, the apartment and the lift pass. On our site, a week at the height of the February school holidays costs about three times a week in late November or April, and SETAM's official 6-day adult pass for 2026/27 costs €330.50 to €421."
+      "a": "For four adults sharing, about €818 per person for 9 to 16 January 2027, €1,153 for 13 to 20 February and €785 for 3 to 10 April: the cheapest apartment for four free on our site on 22 December 2026, a 6-day 3 Vallées pass (€421) and ski rental (€120). Travel and food are extra."
     },
     {
       "q": "How much does an apartment in Val Thorens cost in January 2027?",
@@ -265,7 +314,7 @@
     },
     {
       "q": "Can I rent an apartment in Val Thorens from Sunday to Sunday?",
-      "a": "Not an weekly apartment: those are rented by the full week, Saturday to Saturday. SkiShare's own apartments are priced per night for the dates you choose."
+      "a": "Not a weekly apartment: those are rented by the full week, Saturday to Saturday. SkiShare's own apartments are priced per night for the dates you choose."
     },
     {
       "q": "When is February half-term 2027?",

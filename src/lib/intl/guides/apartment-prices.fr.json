@@ -44,6 +44,55 @@
       ]
     },
     {
+      "heading": "Combien coûte une semaine de ski complète par personne ?",
+      "paragraphs": [
+        "Un exemple pour quatre adultes qui partagent l'appartement pour quatre le moins cher encore libre le 22 décembre 2026, du samedi au samedi, avec six jours de ski :"
+      ],
+      "table": {
+        "caption": "Semaine de ski à Val Thorens, prix par personne à quatre, 2027",
+        "head": [
+          "Semaine",
+          "Part de l'appartement",
+          "Forfait 6 jours 3 Vallées",
+          "Location de ski",
+          "Total par personne"
+        ],
+        "rows": [
+          [
+            "Du 9 au 16 janvier",
+            "277 €",
+            "421 €",
+            "120 €",
+            "**818 €**"
+          ],
+          [
+            "Du 6 au 13 février",
+            "476 €",
+            "421 €",
+            "120 €",
+            "**1 017 €**"
+          ],
+          [
+            "Du 13 au 20 février",
+            "612 €",
+            "421 €",
+            "120 €",
+            "**1 153 €**"
+          ],
+          [
+            "Du 3 au 10 avril",
+            "244 €",
+            "421 €",
+            "120 €",
+            "**785 €**"
+          ]
+        ]
+      },
+      "after": [
+        "Transport jusqu'à la station, repas et frais de carte de 1,9 % non compris. Avec le forfait Val Thorens-Orelle (367,50 €) au lieu des 3 Vallées, chaque total baisse de 53,50 €. Les prix des forfaits sont ceux de la SETAM, et celui de la location est le nôtre : [location de ski à Val Thorens](/fr/guide/location-ski-val-thorens)."
+      ]
+    },
+    {
       "heading": "Pourquoi le prix change-t-il d'une semaine à l'autre ?",
       "paragraphs": [
         "À cause des vacances scolaires : dans notre tableau, les semaines les plus chères sont celles des vacances, et en 2027 elles tombent surtout en février. Les trois zones françaises partent chacune deux semaines entre le 6 février et le 8 mars : les semaines du 13 et du 20 février comptent donc chacune deux zones en vacances, plus des écoliers belges, néerlandais ou anglais."
@@ -249,7 +298,7 @@
   "faqs": [
     {
       "q": "Combien coûte une semaine à Val Thorens ?",
-      "a": "Cela dépend de la semaine, de l'appartement et du forfait. Chez nous, une semaine au cœur des vacances de février coûte environ trois fois plus qu'une semaine fin novembre ou en avril ; le forfait 6 jours adulte officiel de la SETAM coûte de 330,50 € à 421 €."
+      "a": "À quatre adultes, environ 818 € par personne du 9 au 16 janvier 2027, 1 153 € du 13 au 20 février et 785 € du 3 au 10 avril : l'appartement pour quatre le moins cher libre sur notre site le 22 décembre 2026, le forfait 6 jours 3 Vallées (421 €) et la location de ski (120 €). Transport et repas en plus."
     },
     {
       "q": "Combien coûte un appartement à Val Thorens en janvier 2027 ?",
