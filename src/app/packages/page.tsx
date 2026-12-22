@@ -21,7 +21,7 @@ import { HOLIDAY_WEEKS } from "@/lib/holiday-weeks";
 export const revalidate = 3600;
 
 export const metadata = pageMeta({
-  title: "חבילות סקי לואל טורנס 2026/27: מחיר לאדם לכל שבוע | SkiShare",
+  title: "חבילות סקי לואל טורנס 2027: מחיר לאדם, גם כולל טיסה | SkiShare",
   description: "חבילות סקי בואל טורנס לשבוע: דירה משבת לשבת, סקי פס והסעה מהשדה, במחיר לאדם לזוג, ל-4 ול-6, וגם מחיר משוער כולל טיסה ישירה. כל אחד משלם את החלק שלו.",
   path: "/packages",
 });
