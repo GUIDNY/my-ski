@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Montserrat, Inter, Heebo, Rubik } from "next/font/google";
+import { Montserrat, Inter, Rubik } from "next/font/google";
+import { heeboVariables } from "./heebo";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import Footer from "@/components/Footer";
@@ -30,13 +31,7 @@ const inter = Inter({
 });
 
 // Hebrew glyphs: Montserrat and Inter have none, so Hebrew text used to fall
-// back to whatever the device had. Heebo for body text, Rubik for headings.
-const heebo = Heebo({
-  variable: "--font-heebo",
-  subsets: ["hebrew", "latin"],
-  weight: ["400", "500", "700", "800"],
-});
-
+// back to whatever the device had. Heebo for body text (./heebo), Rubik for headings.
 const rubik = Rubik({
   variable: "--font-rubik",
   subsets: ["hebrew", "latin"],
@@ -99,7 +94,7 @@ export default function RootLayout({
       lang="he"
       dir="rtl"
       suppressHydrationWarning
-      className={`${montserrat.variable} ${inter.variable} ${heebo.variable} ${rubik.variable} h-full antialiased`}
+      className={`${montserrat.variable} ${inter.variable} ${heeboVariables} ${rubik.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* points AI tools at the facts file (React moves this link into <head>) */}
