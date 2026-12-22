@@ -93,7 +93,7 @@ export default async function GuideArticle({ params }: { params: Promise<{ slug:
   const weekPrices = guide.sections.some(s => s.liveWeeks) ? await loadWeekPrices() : null;
 
   // the package price per person of the next open weeks, as of this build (refreshed in the browser too)
-  const packages = await loadPackageWeeks().catch(() => null);
+  const packages = await loadPackageWeeks(false).catch(() => null);
 
   // about 200 words a minute
   const words = [guide.intro, ...guide.sections.flatMap(sectionStrings), ...guide.faqs.flatMap(f => [f.q, f.a])]
