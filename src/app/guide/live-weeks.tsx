@@ -65,13 +65,14 @@ const L: Record<TableLang, {
   },
 };
 
-type Options = { notes: Record<string, string>; only?: string[]; count?: boolean; lang?: TableLang };
+type Options = { notes: Record<string, string>; only?: string[]; next?: number; count?: boolean; lang?: TableLang };
 
-function asTable(p: WeekPrices, { notes, only, count, lang = "he" }: Options): GuideTable {
+function asTable(p: WeekPrices, { notes, only, next, count, lang = "he" }: Options): GuideTable {
   const t = L[lang];
   const byWeek = new Map(p.weeks.map(w => [w[0], w]));
   // `only`: just those Saturdays, and one that has nothing open still gets its row
-  const weeks = only ? only.filter(w => w >= p.asOf) : p.weeks.map(w => w[0]);
+  // `next`: only the first few of them, so the table moves on with the season
+  const weeks = (only ? only.filter(w => w >= p.asOf) : p.weeks.map(w => w[0])).slice(0, next);
   return {
     caption: t.caption(t.asOf(p.asOf), !!count),
     head: t.head(!!count),
