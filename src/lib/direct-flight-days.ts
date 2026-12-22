@@ -10,13 +10,18 @@
 //   Or) showed up in essentially every week checked from 2026-12-01 through
 //   2027-04-29 — the closest thing to a standing weekly slot on this route.
 // - Saturday: a real, consistent nonstop Transavia flight, but only across
-//   the CORE season — every Saturday from 2026-12-12 through 2027-03-06 had
-//   one. The season's opening Saturday (2026-12-05) and every Saturday from
-//   2027-03-13 onward had none — this reads as a "שבת עד שבת" ski-charter
-//   block bounded to high season, not a year-round Saturday slot.
-// - Wednesday, Friday, Sunday, Monday: no nonstop option in any check.
+//   the CORE season — every Saturday from 2026-12-12 through 2027-03-27 had
+//   one. Rechecked 22.12.2026: 13.3 and 20.3 (there and back on the Saturday
+//   after), and out on 27.3; on 2027-04-03 there was none. The season's
+//   opening Saturday (2026-12-05) had none either.
+// - Sunday: a nonstop El Al flight (6:00) on every Sunday from 2027-01-10
+//   through 2027-02-28 (the site's own price checks, 27.11–17.12.2026).
+//   Outside those dates only single Sundays had one, so they aren't marked.
+// - Wednesday, Friday, Monday: no nonstop option in any check.
 const SATURDAY_CHARTER_START = "2026-12-12";
-const SATURDAY_CHARTER_END = "2027-03-06";
+const SATURDAY_CHARTER_END = "2027-03-27";
+const SUNDAY_START = "2027-01-10";
+const SUNDAY_END = "2027-02-28";
 
 const toIso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -27,6 +32,10 @@ export function hasDirectFlight(date: Date): boolean {
   if (day === 6) {
     const iso = toIso(date);
     return iso >= SATURDAY_CHARTER_START && iso <= SATURDAY_CHARTER_END;
+  }
+  if (day === 0) {
+    const iso = toIso(date);
+    return iso >= SUNDAY_START && iso <= SUNDAY_END;
   }
   return false;
 }
