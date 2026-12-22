@@ -140,7 +140,7 @@ export default function Home() {
         <div className="relative z-10 w-full max-w-[1100px] mx-auto px-4 pt-12 pb-14 md:pt-16 md:pb-20 flex flex-col items-center gap-5 md:gap-6 text-center">
           <a href={GOOGLE_PROFILE} target="_blank" rel="noopener noreferrer" className="sticker text-[14px] md:text-[15px]">★ {GOOGLE_RATING.stars} בגוגל · {GOOGLE_RATING.count} ביקורות</a>
           <h1 className="flex flex-col items-center gap-2 md:gap-3 font-display text-white" style={{ textWrap: "balance", textShadow: "0 2px 24px rgba(0,0,0,.35)" }}>
-            <span className="text-[17px] md:text-[22px] font-bold tracking-wide text-white/90">חופשת סקי בואל טורנס</span>
+            <span className="text-[17px] md:text-[22px] font-bold tracking-wide text-white/90">חופשת סקי בואל טורנס</span>{" "}
             <span className="font-extrabold text-[46px] leading-[1.05] md:text-[76px] md:leading-[1.02] tracking-tight">יאללה, עולים להר.</span>
           </h1>
           <p className="animate-fade-up-delay-1 text-[17px] md:text-[23px] leading-relaxed text-[#F1F5FB] max-w-[720px]" style={{ textShadow: "0 1px 12px rgba(0,0,0,.35)" }}>

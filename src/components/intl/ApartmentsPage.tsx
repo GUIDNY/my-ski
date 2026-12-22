@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Lang } from "@/lib/intl/config";
 import { getApartments, getRules, todayIso } from "@/lib/intl/data";
 import { buildItems } from "@/lib/intl/items";
-import { bySize } from "@/lib/intl/apartment-sizes";
+import { bySize, byType, studioWeeks } from "@/lib/intl/apartment-sizes";
+import { bedroomsOf } from "@/lib/residences";
 import { isAgencyApt, upcomingWeeks } from "@/lib/intl/pricing-view";
 import { parseSearch } from "@/lib/intl/search";
 import { addDays, fmtEur, fmtLong, fmtRange } from "@/lib/intl/format";
@@ -10,6 +11,12 @@ import { loadWeekPrices } from "@/lib/week-prices-server";
 import { cheapestOwnWeeks, loadOwnWeeks } from "@/lib/own-weeks-server";
 import { ListingSearch, ListingView } from "./Listing";
 import ApartmentsInfo from "./ApartmentsInfo";
+
+/** the number of bedrooms, or 0 (not counted) when it doesn't fit the number of rooms in the listing's type ("3 חדרים" = 2 bedrooms) */
+function roomsAgree(type: string | null | undefined, bed: "studio" | number): "studio" | number {
+  const rooms = Number(/^(\d+) חדרים/.exec((type ?? "").trim())?.[1]);
+  return bed === "studio" || !rooms || rooms === bed + 1 ? bed : 0;
+}
 
 /*
  * /en/apartments, /fr/apartments: a static page (regenerated every few
@@ -30,7 +37,7 @@ export default async function ApartmentsPage({ lang }: { lang: Lang }) {
   ]);
   const items = buildItems(lang, apartments, rules, today);
   const ownWeeksOf = new Map(ownRows.map(r => [r.id, r.available_weeks]));
-  const sizes = bySize(apartments.map(a => ({ max_guests: a.max_guests, sqm: a.sqm, weeks: isAgencyApt(a) ? upcomingWeeks(a, today) : ownWeeksOf.get(a.id) ?? [] })));
+  const bookable = apartments.map(a => ({ id: a.id, bed: roomsAgree(a.type, bedroomsOf(a)), max_guests: a.max_guests, sqm: a.sqm, weeks: isAgencyApt(a) ? upcomingWeeks(a, today) : ownWeeksOf.get(a.id) ?? [] }));
   // the price of each of the next weeks, in words near the top: a search engine or an AI
   // answer that reads only the start of the page used to say "date search required"
   const next = (weekPrices?.weeks ?? []).slice(0, 5);
@@ -42,7 +49,7 @@ export default async function ApartmentsPage({ lang }: { lang: Lang }) {
       <Suspense fallback={<ListingView {...props} search={parseSearch({}, today)} taken={null} checking={false} />}>
         <ListingSearch {...props} />
       </Suspense>
-      <ApartmentsInfo lang={lang} weekPrices={weekPrices} ownWeeks={cheapestOwnWeeks(ownRows)} sizes={sizes} apartments={items.map(x => ({ id: x.id, path: x.path, name: x.name }))} />
+      <ApartmentsInfo lang={lang} weekPrices={weekPrices} ownWeeks={cheapestOwnWeeks(ownRows)} sizes={bySize(bookable)} types={byType(bookable)} studios={studioWeeks(bookable)} apartments={items.map(x => ({ id: x.id, path: x.path, name: x.name }))} />
     </>
   );
 }

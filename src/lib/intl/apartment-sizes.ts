@@ -15,3 +15,29 @@ export function bySize(rows: Row[]): SizeRow[] {
     return { min, max, count: fit.length, sqm: sqm.length ? [Math.min(...sqm), Math.max(...sqm)] as [number, number] : null, best };
   }).filter(r => r.count > 0);
 }
+
+type RoomRow = Row & { id: string; bed: "studio" | number };
+export type RoomSize = "studio" | 1 | 2 | 3 | 4;
+export type TypeRow = { bed: RoomSize; count: number; sleeps: [number, number] | null; sqm: [number, number] | null; best: { week: string; price: number; id: string } | null };
+
+const TYPES: RoomSize[] = ["studio", 1, 2, 3, 4];
+type Offer = { week: string; price: number; id: string };
+const cheaper = (m: Offer | null, w: Offer) => !m || w.price < m.price || (w.price === m.price && w.week < m.week) ? w : m;
+const range = (ns: number[]): [number, number] | null => { const ok = ns.filter(n => n > 0); return ok.length ? [Math.min(...ok), Math.max(...ok)] : null; };
+const offers = (rows: RoomRow[]): Offer[] => rows.flatMap(r => r.weeks.filter(w => w.price > 0).map(w => ({ week: w.week, price: w.price, id: r.id })));
+
+/** The apartments grouped by rooms (4 = four bedrooms or more). An apartment whose number of bedrooms is unknown (0) is left out. */
+export function byType(rows: RoomRow[]): TypeRow[] {
+  return TYPES.map(bed => {
+    const fit = rows.filter(r => r.weeks.length > 0 && (bed === 4 ? typeof r.bed === "number" && r.bed >= 4 : r.bed === bed));
+    return { bed, count: fit.length, sleeps: range(fit.map(r => Number(r.max_guests))), sqm: range(fit.map(r => Number(r.sqm))), best: offers(fit).reduce(cheaper, null as Offer | null) };
+  }).filter(r => r.count > 0);
+}
+
+export type StudioWeek = Offer & { free: number };
+/** The cheapest free studio of every week, and how many studios are free that week. */
+export function studioWeeks(rows: RoomRow[]): StudioWeek[] {
+  const byWeek = new Map<string, Offer[]>();
+  for (const o of offers(rows.filter(r => r.bed === "studio"))) byWeek.set(o.week, [...(byWeek.get(o.week) ?? []), o]);
+  return [...byWeek.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, os]) => ({ ...os.reduce(cheaper, null as Offer | null)!, free: os.length }));
+}

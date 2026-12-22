@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { wrap } from "@/components/ui";
 import ApartmentsBySize from "./ApartmentsBySize";
-import type { SizeRow } from "@/lib/intl/apartment-sizes";
+import ApartmentsByType from "./ApartmentsByType";
+import type { SizeRow, StudioWeek, TypeRow } from "@/lib/intl/apartment-sizes";
 import OwnWeeksTable from "@/components/OwnWeeksTable";
 import type { OwnWeek } from "@/lib/own-weeks-server";
 import LiveWeeks from "@/app/guide/live-weeks";
@@ -30,8 +31,8 @@ const OWN: Record<Lang, { h: string; p: string }> = {
   },
 };
 
-export default function ApartmentsInfo({ lang, weekPrices, ownWeeks, sizes, apartments }: {
-  lang: Lang; weekPrices: WeekPrices | null; ownWeeks: OwnWeek[]; sizes: SizeRow[]; apartments: { id: string; path: string; name: string }[];
+export default function ApartmentsInfo({ lang, weekPrices, ownWeeks, sizes, types, studios, apartments }: {
+  lang: Lang; weekPrices: WeekPrices | null; ownWeeks: OwnWeek[]; sizes: SizeRow[]; types: TypeRow[]; studios: StudioWeek[]; apartments: { id: string; path: string; name: string }[];
 }) {
   const d = DICT[lang];
   const t = d.guides;
@@ -75,6 +76,7 @@ export default function ApartmentsInfo({ lang, weekPrices, ownWeeks, sizes, apar
           <p className="text-[16px] md:text-[17px] leading-[1.7] text-body">{t.aptsText}</p>
           <LiveWeeks initial={weekPrices} notes={notes} count lang={lang} />
           <ApartmentsBySize lang={lang} rows={sizes} />
+          <ApartmentsByType lang={lang} types={types} studios={studios} paths={new Map(apartments.map(a => [a.id, a.path]))} />
           <h2 id="apts-faq" className="mt-8 font-display font-bold text-[22px] md:text-[26px] leading-tight tracking-tight text-ink">{t.aptsFaqTitle}</h2>
           <dl className="flex flex-col gap-5">
             {t.aptsFaq.map(f => (
