@@ -3,6 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { landingUrl } from "@/lib/pay-landing";
 import { activeKeys } from "@/lib/payplus-keys";
 import { EUR_CARDS } from "@/lib/pay-currency";
+import { createServerClient } from "@/lib/supabase-server";
+
+/** A payment page was asked for (or refused): kept in sync_log (job 'pay_open'), so a customer who
+ *  stopped at the payment can be seen. No customer details, only the quote or order and the amount. */
+async function noteOpen(ok: boolean, detail: Record<string, unknown>) {
+  try { await createServerClient().from("sync_log").insert({ job: "pay_open", ok, detail }); } catch { /* never blocks a payment */ }
+}
 
 /**
  * Creates a PayPlus hosted payment-page link and returns its URL.
@@ -88,6 +95,10 @@ export async function POST(req: NextRequest) {
     });
     const json = await res.json();
     const link = json?.data?.payment_page_link;
+    await noteOpen(json?.results?.status === "success" && !!link, {
+      ref: payload.more_info_1 ?? null, eur: amountEur, amount, currency: CURRENCY, foreign, hold: b.hold === true, link_only: b.landing === true,
+      ...(link ? {} : { why: String(json?.results?.message ?? res.status).slice(0, 120) }),
+    });
     if (json?.results?.status === "success" && link) {
       // Return the actual charged amount/currency too — when converting
       // EUR→ILS, `amount` here is the real shekel figure, not the caller's
