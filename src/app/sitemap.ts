@@ -43,11 +43,15 @@ const INTL_ROUTES: { rest: string; he: string; priority: number; changeFrequency
 const INTL_REST_OF_HE = new Map(INTL_ROUTES.map(r => [r.he, r.rest]));
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // no made-up "last modified" dates: only the guides have a real one
+  // no made-up "last modified" dates: the guides have their own, and the pages with live
+  // prices or the forecast do change every day (they show the date they were updated)
+  const today = new Date(new Date().toISOString().slice(0, 10));
+  const LIVE = new Set(["/apartments", "/packages", "/weekly", "/val-thorens-weather"]);
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map(r => {
     const rest = INTL_REST_OF_HE.get(r.path);
     return {
       url: siteUrl(r.path),
+      ...(LIVE.has(r.path) ? { lastModified: today } : {}),
       changeFrequency: r.changeFrequency,
       priority: r.priority,
       ...(rest !== undefined ? { alternates: { languages: alternatesFor(rest) } } : {}),
@@ -56,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const intlEntries: MetadataRoute.Sitemap = INTL_ROUTES.flatMap(r => (["en", "fr"] as const).map(lang => ({
     url: siteUrl(`/${lang}${r.rest}`),
+    ...(LIVE.has(r.rest) ? { lastModified: today } : {}),
     changeFrequency: r.changeFrequency,
     priority: r.priority,
     alternates: { languages: alternatesFor(r.rest) },
