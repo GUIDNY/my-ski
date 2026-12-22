@@ -13,7 +13,7 @@
   ],
   "emoji": "👥",
   "published": "2026-11-03",
-  "updated": "2026-11-03",
+  "updated": "2026-12-22",
   "intro": "**En bref :** Val Thorens convient très bien à une bande d'amis. Le village est à 2 300 m, la neige y est donc bonne toute la saison (du 21 novembre 2026 au 2 mai 2027). La station fait partie des 3 Vallées, 600 km de pistes reliées : les skieurs confirmés ne s'ennuient pas et les débutants trouvent des pistes faciles. C'est l'une des capitales de l'après-ski des Alpes. Et elle compte beaucoup d'appartements avec cuisine, ce qui rend un séjour en groupe moins cher : un appartement pour 4 à 8 personnes, un prix partagé entre tous, et des dîners préparés sur place.",
   "sections": [
     {
@@ -26,6 +26,50 @@
       ],
       "after": [
         "Deux points faciles à manquer. **Les lits :** « pour 8 » comprend souvent des lits superposés ou un canapé convertible, alors décidez qui dort où avant de réserver. **Les salles de bains :** certains appartements pour 6 ou 8 n'en ont qu'une, il faudra donc se relayer le matin. La description de chaque appartement indique ses lits, ses salles d'eau et ses WC, et ce qui est compris : dans la plupart des appartements à la semaine, le linge de lit, les serviettes et le ménage de fin de séjour sont en option. Tous sont sur [notre page appartements](/fr/apartments)."
+      ]
+    },
+    {
+      "heading": "Combien ça coûte à 6 ou à 8 ?",
+      "paragraphs": [
+        "Les options les moins chères encore libres sur notre site le 22 décembre 2026, pour 7 nuits, du samedi au samedi :"
+      ],
+      "table": {
+        "caption": "Appartements à Val Thorens pour un groupe, 2027 (logement entier, relevé du 22 décembre 2026)",
+        "head": [
+          "Semaine",
+          "6 personnes",
+          "8 personnes, un appartement",
+          "8 personnes, deux appartements"
+        ],
+        "rows": [
+          [
+            "Du 9 au 16 janvier",
+            "1 950 €",
+            "3 258 €",
+            "2 212 € (277 € chacun)"
+          ],
+          [
+            "Du 16 au 23 janvier",
+            "1 950 €",
+            "3 547 €",
+            "2 418 € (302 € chacun)"
+          ],
+          [
+            "Du 6 au 13 mars",
+            "2 158 €",
+            "4 601 €",
+            "3 167 € (396 € chacun)"
+          ],
+          [
+            "Du 3 au 10 avril",
+            "1 513 €",
+            "3 027 €",
+            "1 954 € (244 € chacun)"
+          ]
+        ]
+      },
+      "after": [
+        "À huit, deux appartements pour quatre coûtent environ un tiers de moins qu'un grand sur ces semaines. Chaque appartement se réserve séparément, et ils peuvent être dans des immeubles différents. Les prix du jour : [appartements à Val Thorens](/fr/apartments)."
       ]
     },
     {
@@ -77,6 +121,10 @@
     {
       "q": "Val Thorens est-elle adaptée à un groupe d'amis ?",
       "a": "Oui. Le village est à 2 300 m, la neige y est donc bonne toute la saison ; les 3 Vallées offrent 600 km de pistes reliées pour tous les niveaux ; et l'après-ski est parmi les plus connus des Alpes. Un appartement avec cuisine permet au groupe de partager les frais."
+    },
+    {
+      "q": "Combien coûte un appartement pour 8 personnes à Val Thorens ?",
+      "a": "Le 22 décembre 2026, du 9 au 16 janvier 2027 : dès 3 258 € pour un appartement de 8 personnes, ou dès 2 212 € pour deux appartements de quatre, soit environ 277 € par personne pour 7 nuits. Forfaits et transport en plus."
     },
     {
       "q": "Combien de personnes dans un appartement ?",

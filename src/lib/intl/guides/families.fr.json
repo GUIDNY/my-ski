@@ -14,7 +14,7 @@
   ],
   "emoji": "👨‍👩‍👧‍👦",
   "published": "2026-10-28",
-  "updated": "2026-10-28",
+  "updated": "2026-12-22",
   "intro": "Oui, Val Thorens convient aux familles : la station a le label Famille Plus, quatre tapis entièrement gratuits pour débutants, des cours de ski dès 2 ans et une garderie qui accueille les bébés dès 3 mois. Les moins de 5 ans skient gratuitement, et avec Family Flex les parents paient eux aussi leur forfait au prix enfant. Voici ce que les parents doivent savoir pour la saison 2026/27, d'après les sites de la station et des écoles de ski (vérifiés le 23 octobre 2026).",
   "sections": [
     {
@@ -22,6 +22,62 @@
       "paragraphs": [
         "Val Thorens a le label Famille Plus. D'après le site de la station, le label comprend six engagements, dont l'accueil des familles, des réductions sur les forfaits, des activités pour tous les âges, des soins médicaux sur place pour les petits bobos et des services de garde pour les enfants.",
         "La station elle-même aide aussi. Les 3 Vallées la décrit comme une station piétonne que l'on traverse à pied en une vingtaine de minutes, avec une navette gratuite entre les quartiers. Val Thorens a aussi une vie d'après-ski et de nuit animée : si le calme le soir compte pour vous, demandez ce qu'il y a autour de l'appartement avant de réserver. Quel quartier choisir en famille : [où loger à Val Thorens](/fr/guide/ou-loger-a-val-thorens)."
+      ]
+    },
+    {
+      "heading": "Combien coûte un appartement pour une famille ?",
+      "paragraphs": [
+        "L'appartement le moins cher encore libre sur notre site le 22 décembre 2026, pour le logement entier et 7 nuits, du samedi au samedi :"
+      ],
+      "table": {
+        "caption": "Appartement à Val Thorens pour une famille, hiver 2027 (relevé du 22 décembre 2026)",
+        "head": [
+          "Semaine",
+          "Vacances scolaires",
+          "Famille de 4",
+          "Famille de 5 ou 6"
+        ],
+        "rows": [
+          [
+            "Du 9 au 16 janvier",
+            "Hors vacances",
+            "1 106 €",
+            "1 950 €"
+          ],
+          [
+            "Du 6 au 13 février",
+            "Zone C",
+            "1 904 €",
+            "3 188 €"
+          ],
+          [
+            "Du 13 au 20 février",
+            "Zones A et C",
+            "2 446 €",
+            "8 284 €"
+          ],
+          [
+            "Du 20 au 27 février",
+            "Zones A et B",
+            "2 292 €",
+            "5 335 €"
+          ],
+          [
+            "Du 27 février au 6 mars",
+            "Zone B",
+            "2 292 €",
+            "3 541 €"
+          ],
+          [
+            "Du 3 au 10 avril",
+            "Vacances de printemps, zone C",
+            "977 €",
+            "1 513 €"
+          ]
+        ]
+      },
+      "after": [
+        "À quatre, l'appartement coûte moins de la moitié début janvier ou en avril par rapport à la mi-février. Forfaits, cours et transport non compris. Les prix changent et les appartements partent : voyez ceux du jour sur [appartements à Val Thorens par semaine](/fr/apartments)."
       ]
     },
     {
@@ -167,6 +223,10 @@
     {
       "q": "Val Thorens est-elle adaptée aux familles ?",
       "a": "Oui. Val Thorens a le label Famille Plus, quatre tapis gratuits pour débutants, des cours de ski dès 2 ans et une garderie dès 3 mois. Les moins de 5 ans skient gratuitement, et avec Family Flex les parents paient aussi le prix enfant."
+    },
+    {
+      "q": "Combien coûte une semaine à Val Thorens pour une famille de quatre ?",
+      "a": "Pour l'appartement seul, le 22 décembre 2026 : dès 1 106 € du 9 au 16 janvier 2027, 1 904 € du 6 au 13 février, 2 446 € du 13 au 20 février et 977 € du 3 au 10 avril. C'est le prix du logement entier pour 7 nuits. Forfaits, cours et transport en plus."
     },
     {
       "q": "À partir de quel âge un enfant peut-il skier à Val Thorens ?",

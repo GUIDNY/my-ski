@@ -13,7 +13,7 @@
   ],
   "emoji": "👥",
   "published": "2026-11-03",
-  "updated": "2026-11-03",
+  "updated": "2026-12-22",
   "intro": "**Short answer:** Val Thorens suits a group of friends well. The village is at 2,300 m, so the snow is good for the whole season (21 November 2026 to 2 May 2027). It is part of Les 3 Vallées, 600 km of linked pistes, so experienced skiers won't get bored and beginners have easy runs. It is one of the après-ski capitals of the Alps. And it has many apartments with a kitchen, which is what makes a group holiday cheaper: one apartment for 4 to 8 people, its price shared between everyone, and dinners cooked at home.",
   "sections": [
     {
@@ -26,6 +26,50 @@
       ],
       "after": [
         "Two things are easy to miss. **Beds:** \"for 8\" usually includes bunk beds or a sofa bed, so decide who sleeps where before you book. **Bathrooms:** some apartments for 6 or 8 have only one, which means taking turns in the morning. Each apartment's description lists its beds, bathrooms and toilets, and what is included: in most weekly apartments, bed linen, towels and end-of-stay cleaning are optional extras. All of them are on [our apartments page](/en/apartments)."
+      ]
+    },
+    {
+      "heading": "What does it cost for 6 or 8 friends?",
+      "paragraphs": [
+        "The cheapest options still free on our site on 22 December 2026, for 7 nights, Saturday to Saturday:"
+      ],
+      "table": {
+        "caption": "Val Thorens apartments for a group, 2027 (whole apartment, checked on 22 December 2026)",
+        "head": [
+          "Week",
+          "6 people",
+          "8 people, one apartment",
+          "8 people, two apartments"
+        ],
+        "rows": [
+          [
+            "9 to 16 January",
+            "€1,950",
+            "€3,258",
+            "€2,212 (€277 each)"
+          ],
+          [
+            "16 to 23 January",
+            "€1,950",
+            "€3,547",
+            "€2,418 (€302 each)"
+          ],
+          [
+            "6 to 13 March",
+            "€2,158",
+            "€4,601",
+            "€3,167 (€396 each)"
+          ],
+          [
+            "3 to 10 April",
+            "€1,513",
+            "€3,027",
+            "€1,954 (€244 each)"
+          ]
+        ]
+      },
+      "after": [
+        "For eight, two apartments for four cost about a third less than one big one in these weeks. You book each apartment separately, and they may be in different buildings. See today's prices: [Val Thorens apartments](/en/apartments)."
       ]
     },
     {
@@ -77,6 +121,10 @@
     {
       "q": "Is Val Thorens good for a group of friends?",
       "a": "Yes. The village is at 2,300 m, so the snow is good all season; Les 3 Vallées has 600 km of linked pistes for every level; and the après-ski is among the best known in the Alps. Apartments with a kitchen let a group share the cost."
+    },
+    {
+      "q": "How much is a Val Thorens apartment for 8 people?",
+      "a": "On 22 December 2026, for 9 to 16 January 2027: from €3,258 for one apartment that sleeps 8, or from €2,212 for two apartments for four, about €277 per person for 7 nights. Lift passes and travel are extra."
     },
     {
       "q": "How many people fit in one apartment?",

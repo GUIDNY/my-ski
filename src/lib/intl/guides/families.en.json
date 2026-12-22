@@ -15,7 +15,7 @@
   ],
   "emoji": "👨‍👩‍👧‍👦",
   "published": "2026-10-28",
-  "updated": "2026-10-28",
+  "updated": "2026-12-22",
   "intro": "Yes, Val Thorens works well for families: it holds the Famille Plus label, has four completely free beginner lifts, ski lessons from age 2 and a nursery that takes babies from 3 months. Children under 5 ski for free, and with Family Flex the parents pay the child price for their lift pass too. This guide covers what parents need to know for the 2026/27 season, from the resort's own websites and the ski schools themselves (checked 23 October 2026).",
   "sections": [
     {
@@ -23,6 +23,62 @@
       "paragraphs": [
         "Val Thorens holds the Famille Plus label. According to the resort's website, the label comes with six commitments, among them a welcome for families, lift pass discounts, activities for every age, on-site medical care for minor problems, and childcare.",
         "The layout helps too. Les 3 Vallées describes a pedestrian-friendly village you can cross on foot in about 20 minutes, with a free shuttle between the areas. Val Thorens also has après-ski and nightlife, so if quiet evenings matter to you, ask what is near the apartment before you book. Which area suits families: [where to stay in Val Thorens](/en/guide/where-to-stay-in-val-thorens)."
+      ]
+    },
+    {
+      "heading": "What does an apartment cost for a family?",
+      "paragraphs": [
+        "The cheapest apartment still free on our site on 22 December 2026, for the whole apartment and 7 nights, Saturday to Saturday:"
+      ],
+      "table": {
+        "caption": "Val Thorens apartment for a family, winter 2027 (checked on 22 December 2026)",
+        "head": [
+          "Week",
+          "School holidays",
+          "Family of 4",
+          "Family of 5 or 6"
+        ],
+        "rows": [
+          [
+            "9 to 16 January",
+            "No school holidays",
+            "€1,106",
+            "€1,950"
+          ],
+          [
+            "6 to 13 February",
+            "French zone C",
+            "€1,904",
+            "€3,188"
+          ],
+          [
+            "13 to 20 February",
+            "English half-term, French zones A and C",
+            "€2,446",
+            "€8,284"
+          ],
+          [
+            "20 to 27 February",
+            "French zones A and B",
+            "€2,292",
+            "€5,335"
+          ],
+          [
+            "27 February to 6 March",
+            "French zone B",
+            "€2,292",
+            "€3,541"
+          ],
+          [
+            "3 to 10 April",
+            "Easter holidays, French zone C",
+            "€977",
+            "€1,513"
+          ]
+        ]
+      },
+      "after": [
+        "For four, early January or April costs less than half of mid-February. Lift passes, lessons and travel are not included. Prices change and apartments go, so check today's: [Val Thorens apartments by week](/en/apartments)."
       ]
     },
     {
@@ -168,6 +224,10 @@
     {
       "q": "Is Val Thorens good for families?",
       "a": "Yes. Val Thorens holds the Famille Plus label, has four free beginner lifts, ski lessons from age 2 and a nursery from 3 months. Children under 5 ski for free, and with Family Flex the parents pay the child price too."
+    },
+    {
+      "q": "How much is a week in Val Thorens for a family of four?",
+      "a": "For the apartment alone, on 22 December 2026: from €1,106 for 9 to 16 January 2027, €1,904 for 6 to 13 February, €2,446 for the English half-term week of 13 February, and €977 for 3 to 10 April. That is the whole apartment for 7 nights. Lift passes, lessons and travel are extra."
     },
     {
       "q": "From what age can children ski in Val Thorens?",

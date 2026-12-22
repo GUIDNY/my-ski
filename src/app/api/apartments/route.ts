@@ -19,7 +19,11 @@ export async function GET(req: NextRequest) {
   const { data, error } = await q;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   // the public list shows the size the listing itself states (the admin sees the raw rows)
-  return NextResponse.json(all ? data : ((data ?? []) as unknown as Apartment[]).map(withListedSize));
+  if (all) return NextResponse.json(data);
+  // kept a minute at the edge: /search waits for this list (1.6 s without it). What is free, and
+  // the nightly prices of our own apartments, are other calls, always live
+  return NextResponse.json(((data ?? []) as unknown as Apartment[]).map(withListedSize),
+    { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" } });
 }
 
 export async function POST(req: NextRequest) {
