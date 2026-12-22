@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { byType, studioWeeks } from "./apartment-sizes.ts";
+import { byGroup, byType, studioWeeks } from "./apartment-sizes.ts";
 
 const w = (week: string, price: number) => ({ week, price });
 const rows = [
@@ -23,4 +23,10 @@ test("studios by week: the cheapest free one and how many are free, in date orde
     { week: "2027-01-09", price: 650, id: "b", free: 2 },
     { week: "2027-04-17", price: 530, id: "a", free: 1 },
   ]);
+});
+
+test("by group: apartments that hold everyone, the cheapest winter and April week, nothing after the lifts close", () => {
+  const g = byGroup([...rows, { id: "g", bed: 5, max_guests: 12, sqm: 100, weeks: [w("2027-04-10", 4000), w("2027-05-01", 10)] }], [2, 6, 12, 14], "2027-04-24");
+  assert.deepEqual(g.map(r => [r.people, r.count]), [[2, 6], [6, 2], [12, 2]]);
+  assert.deepEqual(g[2], { people: 12, count: 2, winter: { week: "2027-01-09", price: 5000, id: "d" }, spring: { week: "2027-04-10", price: 4000, id: "g" } });
 });

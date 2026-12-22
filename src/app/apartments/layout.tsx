@@ -3,7 +3,7 @@ import { alternatesFor } from "@/lib/intl/metadata";
 
 export const metadata = pageMeta({
   title: "דירות בואל טורנס לשבוע: מחירים וזמינות 2026/27 | SkiShare",
-  description: "דירות בואל טורנס לחבר'ה, לקבוצות ולזוגות: מסטודיו ועד דירה ל-8, מחיר לכל שבוע וזמינות אמיתית. אפשר להוסיף סקי פס, הסעה וציוד באותה הזמנה.",
+  description: "דירות בואל טורנס לחבר'ה, לקבוצות ולזוגות: מסטודיו לזוג ועד דירה ל-12, מחיר לכל שבוע וזמינות אמיתית. אפשר להוסיף סקי פס, הסעה וציוד באותה הזמנה.",
   path: "/apartments",
   languages: alternatesFor("/apartments"),
 });

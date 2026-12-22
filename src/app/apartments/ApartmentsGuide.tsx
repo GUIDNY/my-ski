@@ -1,11 +1,14 @@
 import { aptPath } from "@/lib/apartment-url";
 import Link from "next/link";
 import OwnWeeksTable from "@/components/OwnWeeksTable";
-import type { OwnWeek } from "@/lib/own-weeks-server";
+import type { OwnRow, OwnWeek } from "@/lib/own-weeks-server";
 import type { Apartment, SkiPass } from "@/types";
 import { wrap, card, h2, btn } from "@/components/ui";
 import { aptDisplayName, aptKind } from "@/lib/apartment-display";
 import { TRANSFER_PRICE, LIFT_DATES } from "@/lib/deal-pricing";
+import { byGroup, studioWeeks } from "@/lib/intl/apartment-sizes";
+import { addDays } from "@/lib/intl/format";
+import { bedroomsOf } from "@/lib/residences";
 import { SITE, ORG_ID, WEBSITE_ID, VAL_THORENS, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
 
 /*
@@ -52,26 +55,46 @@ export function apartmentsIntro() {
   );
 }
 
-export default function ApartmentsGuide({ apartments, passes, ownWeeks }: { apartments: Apartment[]; passes: SkiPass[]; ownWeeks: OwnWeek[] }) {
+export default function ApartmentsGuide({ apartments, passes, ownWeeks, ownRows }: { apartments: Apartment[]; passes: SkiPass[]; ownWeeks: OwnWeek[]; ownRows: OwnRow[] }) {
   const today = new Date().toISOString().slice(0, 10);
   const agency = apartments.filter(a => a.source === "la_cime");
   const own = apartments.filter(a => a.source !== "la_cime");
   const openWeeks = (a: Apartment) => (a.available_weeks ?? []).filter(w => w.week >= today && w.price > 0).sort((x, y) => x.week.localeCompare(y.week));
 
+  // only weeks with the lifts open to the end (a week that starts later is cheap for a reason)
+  const lastWeek = addDays(LIFT_DATES.val_thorens[1], -7);
   // the cheapest open apartment of every Saturday, and how many are open
   const byWeek = new Map<string, { min: number; count: number }>();
   for (const a of agency) for (const w of openWeeks(a)) {
     const cur = byWeek.get(w.week);
     byWeek.set(w.week, cur ? { min: Math.min(cur.min, w.price), count: cur.count + 1 } : { min: w.price, count: 1 });
   }
-  const weeks = [...byWeek.entries()].sort(([x], [y]) => x.localeCompare(y));
-  const mins = weeks.map(([, v]) => v.min);
-  const cheapestWeek = mins.length ? Math.min(...mins) : null;
-  const dearestWeek = mins.length ? Math.max(...mins) : null;
+  const weeks = [...byWeek.entries()].filter(([w]) => w <= lastWeek).sort(([x], [y]) => x.localeCompare(y));
   // the cheapest Saturdays right now, by date
   const cheapDates = [...weeks].sort(([, a], [, b]) => a.min - b.min).slice(0, 3).map(([w]) => w).sort();
   const listHe = (xs: string[]) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ו-${xs[xs.length - 1]}`;
   const cheapText = listHe(cheapDates.map(dm));
+
+  // all the apartments together, ours too: by the size of the group, and the studios week by week.
+  const byId = new Map(apartments.map(a => [a.id, a]));
+  const ownWeeksOf = new Map(ownRows.map(r => [r.id, r.available_weeks]));
+  const bookable = apartments.map(a => ({ id: a.id, bed: bedroomsOf(a), max_guests: a.max_guests, sqm: a.sqm, weeks: a.source === "la_cime" ? openWeeks(a) : ownWeeksOf.get(a.id) ?? [] }));
+  const groups = byGroup(bookable, [2, 4, 6, 8, 10, 12], lastWeek);
+  const studios = studioWeeks(bookable).filter(w => w.week <= lastWeek);
+  const studioLow = studios.length ? studios.reduce((m, w) => (w.price < m.price ? w : m)) : null;
+  const studioHigh = studios.length ? studios.reduce((m, w) => (w.price > m.price ? w : m)) : null;
+  const stayHref = (o: { id: string; week: string }, guests?: number) => {
+    const a = byId.get(o.id);
+    return `${a ? aptPath(a) : `/apartments/${o.id}`}?checkin=${o.week}&checkout=${addDays(o.week, 7)}${guests ? `&guests=${guests}` : ""}`;
+  };
+  const bigGroup = groups.filter(g => g.people >= 10).pop() ?? null;
+  // the season's cheapest and dearest "cheapest apartment of the week", agency and ours together
+  const allMins = new Map<string, number>(weeks.map(([w, v]) => [w, v.min]));
+  for (const w of ownWeeks) allMins.set(w.week, Math.min(allMins.get(w.week) ?? Infinity, w.price));
+  const skiWeeks = [...allMins.entries()].filter(([w]) => w <= lastWeek);
+  const lowAll = skiWeeks.length ? Math.min(...skiWeeks.map(([, m]) => m)) : null;
+  const highAll = skiWeeks.length ? Math.max(...skiWeeks.map(([, m]) => m)) : null;
+  const lowDates = listHe(skiWeeks.slice().sort(([, x], [, y]) => x - y).slice(0, 3).map(([w]) => w).sort().map(dm));
 
   // one apartment through the season: the one with the most open weeks
   const sample = [...agency].sort((x, y) => openWeeks(y).length - openWeeks(x).length)[0];
@@ -93,9 +116,9 @@ export default function ApartmentsGuide({ apartments, passes, ownWeeks }: { apar
   const kinds = [
     { key: "סטודיו", title: "סטודיו", fit: "לזוג, או לשלושה–ארבעה חברים שלא אכפת להם מצפיפות. \"עד 4 אנשים\" בסטודיו פירושו בדרך כלל מיטות קומותיים בכניסה וספה נפתחת בסלון." },
     { key: "דירת 2 חדרים", title: "2 חדרים", fit: "סלון וחדר שינה. מתאים למשפחה קטנה או לחבורה של ארבעה." },
-    { key: "big", title: "3–4 חדרים", fit: "לחבורה גדולה, עם חדרי שינה נפרדים." },
+    { key: "big", title: "3 חדרים ומעלה", fit: "לחבורה גדולה, עם חדרי שינה נפרדים." },
   ].map(k => {
-    const list = agency.filter(a => k.key === "big" ? /^דירת [34] חדרים$/.test(aptKind(a)) : aptKind(a) === k.key);
+    const list = agency.filter(a => k.key === "big" ? /^דירת ([3-9]|1\d) חדרים$/.test(aptKind(a)) : aptKind(a) === k.key);
     return { ...k, count: list.length, people: range(list.map(a => a.max_guests ?? 0)), sqm: median(list.map(a => a.sqm ?? 0)) };
   }).filter(k => k.count > 0);
 
@@ -106,9 +129,17 @@ export default function ApartmentsGuide({ apartments, passes, ownWeeks }: { apar
   const agencyPeople = range(agency.map(a => a.max_guests ?? 0));
 
   const faq: { q: string; a: string }[] = [
-    ...(cheapestWeek && dearestWeek ? [{
+    ...(lowAll && highAll ? [{
       q: "כמה עולה דירה בואל טורנס לשבוע?",
-      a: `בעונת 2026/27 הדירה הכי זולה שעוד פנויה עולה בין ${eur(cheapestWeek)} ל-${eur(dearestWeek)} לשבוע, לפי השבוע. המחיר לדירה כולה, ומתחלק בין כולם. השבועות הכי זולים עכשיו מתחילים ב-${cheapText}. הכי יקר בחג המולד ובחופשות החורף של צרפת בפברואר. המחיר המדויק של כל דירה בכל שבוע מופיע בעמוד שבת עד שבת.`,
+      a: `בעונת 2026/27 הדירה הכי זולה שעוד פנויה עולה בין ${eur(lowAll)} ל-${eur(highAll)} לשבוע, לפי השבוע (נכון ל-${dmy(today)}). המחיר לדירה כולה, ומתחלק בין כולם. השבועות הכי זולים עכשיו מתחילים ב-${lowDates}. הכי יקר בחג המולד ובחופשות החורף של צרפת בפברואר. המחיר המדויק של כל דירה בכל שבוע מופיע בעמוד שבת עד שבת.`,
+    }] : []),
+    ...(studioLow && studioHigh && studios.length > 1 ? [{
+      q: "כמה עולה סטודיו בואל טורנס?",
+      a: `הסטודיו הכי זול שעוד פנוי עולה מ-${eur(studioLow.price)} לשבוע (מ-${dmy(studioLow.week)}) ועד ${eur(studioHigh.price)} (מ-${dmy(studioHigh.week)}), לדירה כולה. המחיר לכל שבוע מופיע בעמוד, נכון ל-${dmy(today)}.`,
+    }] : []),
+    ...(bigGroup ? [{
+      q: `יש דירה ל-${bigGroup.people} אנשים בואל טורנס?`,
+      a: `כן, ${bigGroup.count === 1 ? "דירה אחת" : `${bigGroup.count} דירות`} באתר ל-${bigGroup.people} אנשים, מ-${eur(Math.min(...[bigGroup.winter, bigGroup.spring].filter(o => o !== null).map(o => o.price)))} לשבוע לדירה כולה. שווה להשוות לשתי דירות קטנות יותר באותו שבוע: לפעמים זה זול יותר.`,
     }] : []),
     {
       q: "מי משכיר את הדירות?",
@@ -167,6 +198,64 @@ export default function ApartmentsGuide({ apartments, passes, ownWeeks }: { apar
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(ld) }} />
       <div className={`${wrap} py-12 md:py-16 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-10 lg:gap-14 items-start`}>
         <div className="flex flex-col gap-12 md:gap-14 min-w-0 max-w-[800px]">
+
+          {groups.length > 0 && (
+            <section className={sec} aria-labelledby="people">
+              <h2 id="people" className={`${h2} scroll-mt-24`}>כמה אתם? מחיר דירה בואל טורנס לפי מספר אנשים</h2>
+              <p className={p}>
+                הדירה הכי זולה שעוד פנויה ומתאימה לכולכם, לשבוע משבת לשבת, מתוך כל הדירות באתר. למעלה המחיר לדירה כולה, ומתחתיו כמה זה יוצא לאדם.
+              </p>
+              <div className={`${card} overflow-hidden`}>
+                <table className="w-full text-[14px] md:text-[16px] leading-snug tabular-nums">
+                  <caption className="sr-only">מחיר דירה לשבוע לפי גודל הקבוצה, בינואר עד מרץ ובאפריל</caption>
+                  <thead><tr>{["אנשים", "דירות", "ינואר עד מרץ, מ-", "אפריל, מ-"].map(h => <th key={h} scope="col" className={`${th} align-bottom`}>{h}</th>)}</tr></thead>
+                  <tbody>
+                    {groups.map(g => (
+                      <tr key={g.people}>
+                        <th scope="row" className={`${td} text-start font-bold text-ink`}>{g.people}</th>
+                        <td className={`${td} text-body`}>{g.count}</td>
+                        {[g.winter, g.spring].map((o, i) => (
+                          <td key={i} className={td}>
+                            {o ? (
+                              <>
+                                <Link href={stayHref(o, g.people)} className="font-bold text-accent hover:text-accent-hover">{eur(o.price)}</Link>
+                                <span className="block text-[13px] text-muted">{eur(o.price / g.people)} לאדם · {dm(o.week)}</span>
+                              </>
+                            ) : <span className="text-muted">אין פנוי</span>}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-[14px] text-muted">
+                נכון ל-{dmy(today)}. לוחצים על מחיר והדירה נפתחת עם התאריכים. רוצים מחיר שכולל גם סקי פס והסעה? <Link href="/packages" className="font-bold text-accent hover:text-accent-hover">חבילת סקי, מחיר לאדם</Link>. חבורה? <Link href="/guide/חופשת-סקי-לקבוצות-בואל-טורנס" className="font-bold text-accent hover:text-accent-hover">חופשת סקי לקבוצות</Link>.
+              </p>
+            </section>
+          )}
+
+          {studioLow && studios.length > 1 && (
+            <section className={sec} aria-labelledby="studios">
+              <h2 id="studios" className={`${h2} scroll-mt-24`}>סטודיו בואל טורנס: מחיר לכל שבוע</h2>
+              <p className={p}>
+                סטודיו הוא חדר אחד עם מיטות ומטבחון, ולכן זו בדרך כלל הדירה הכי זולה לזוג. הסטודיו הכי זול שעוד פנוי בכל שבוע, לפי שבת הכניסה, לדירה כולה ל-7 לילות:
+              </p>
+              <ul className="flex flex-wrap gap-2" aria-label="מחיר סטודיו לשבוע לפי שבת הכניסה">
+                {studios.map(w => (
+                  <li key={w.week}>
+                    <Link href={stayHref(w)} className="rounded-xl border border-line bg-soft hover:border-line-strong px-3 min-h-[44px] text-[14px] md:text-[15px] inline-flex items-center gap-1.5">
+                      <span className="text-muted">{dm(w.week)}</span>
+                      <bdi className="font-bold text-ink tabular-nums">{eur(w.price)}</bdi>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[14px] text-muted">
+                נכון ל-{dmy(today)}. שבוע שלא מופיע: אין בו סטודיו פנוי. <Link href="/guide/חופשת-סקי-לזוגות-בואל-טורנס" className="font-bold text-accent hover:text-accent-hover">חופשת סקי לזוגות: איזה שבוע וכמה זה עולה</Link>
+              </p>
+            </section>
+          )}
 
           {ownWeeks.length > 0 && (
             <section className={sec} aria-labelledby="own-week">

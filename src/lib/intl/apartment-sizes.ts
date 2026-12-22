@@ -41,3 +41,18 @@ export function studioWeeks(rows: RoomRow[]): StudioWeek[] {
   for (const o of offers(rows.filter(r => r.bed === "studio"))) byWeek.set(o.week, [...(byWeek.get(o.week) ?? []), o]);
   return [...byWeek.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, os]) => ({ ...os.reduce(cheaper, null as Offer | null)!, free: os.length }));
 }
+
+export type GroupRow = { people: number; count: number; winter: Offer | null; spring: Offer | null };
+/**
+ * "How many are you?": the apartments that hold the whole group, and the cheapest free week of
+ * January to March and of April, whole apartment. `lastWeek` = the last Saturday with ski lifts all
+ * week: the cheapest weeks of the list are after the lifts close.
+ */
+export function byGroup(rows: RoomRow[], groups: number[], lastWeek: string): GroupRow[] {
+  const inMonths = (os: Offer[], a: string, b: string) => os.filter(o => o.week.slice(5, 7) >= a && o.week.slice(5, 7) <= b).reduce(cheaper, null as Offer | null);
+  return groups.map(people => {
+    const fit = rows.map(r => ({ ...r, weeks: r.weeks.filter(w => w.week <= lastWeek && w.price > 0) })).filter(r => r.weeks.length > 0 && Number(r.max_guests) >= people);
+    const os = offers(fit);
+    return { people, count: fit.length, winter: inMonths(os, "01", "03"), spring: inMonths(os, "04", "04") };
+  }).filter(r => r.count > 0 && (r.winter || r.spring));
+}
