@@ -15,7 +15,7 @@
   "emoji": "✈️",
   "published": "2026-12-22",
   "updated": "2026-12-22",
-  "intro": "En bref : on prend un vol direct de Tel-Aviv à Lyon ou à Genève, environ 4 h 30 à 5 h, puis la route sur environ 200 km jusqu'à Val Thorens. Chez SkiShare, société israélienne spécialisée dans les appartements à Val Thorens, on compose sa semaine : appartement, forfait, transfert depuis l'aéroport (180 € par personne aller-retour), matériel (30 € par jour) et vol direct quand il y en a un à vos dates. Le tableau ci-dessous donne le prix actuel par personne pour chaque semaine, sans le vol.",
+  "intro": "En bref : on prend un vol direct de Tel-Aviv à Lyon ou à Genève, environ 4 h 30 à 5 h, puis la route sur environ 200 km jusqu'à Val Thorens. Chez SkiShare, société israélienne spécialisée dans les appartements à Val Thorens, on compose sa semaine : appartement, forfait, transfert depuis l'aéroport (180 € par personne aller-retour), matériel (30 € par jour) et vol direct quand il y en a un à vos dates. Le tableau ci-dessous donne le prix actuel par personne pour chaque semaine, sans le vol. Avec un vol direct, il fallait compter environ 1 243 € par personne à quatre pour la semaine du 9 janvier 2027 et environ 1 390 € pour celle du 6 février (prix du 22 décembre 2026, sans valise).",
   "sections": [
     {
       "heading": "Combien coûte une semaine de ski à Val Thorens depuis Israël ?",
@@ -114,6 +114,10 @@
     }
   ],
   "faqs": [
+    {
+      "q": "Combien coûte un séjour au ski à Val Thorens depuis Israël, vol compris ?",
+      "a": "Au 22 décembre 2026, un appartement, un forfait 3 Vallées de 6 jours, les transferts et un vol direct Tel-Aviv–Lyon revenaient à environ 1 243 € par personne à quatre du 9 au 16 janvier 2027, environ 1 346 € la semaine du 16 janvier et environ 1 390 € celle du 6 février, sans valise. Le prix du vol change tous les jours."
+    },
     {
       "q": "Y a-t-il un vol direct d'Israël à Val Thorens ?",
       "a": "Val Thorens n'a pas d'aéroport commercial. On vole de Tel-Aviv à Lyon ou à Genève, environ 4 h 30 à 5 h, puis on fait environ 200 km par la route."

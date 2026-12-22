@@ -15,7 +15,7 @@
   "emoji": "✈️",
   "published": "2026-12-22",
   "updated": "2026-12-22",
-  "intro": "In short: fly direct from Tel Aviv to Lyon or Geneva, about 4.5 to 5 hours, then continue about 200 km by road to Val Thorens. With SkiShare, an Israeli company focused on apartments in Val Thorens, a week is built from parts: apartment, ski pass, airport transfer (€180 per person return), equipment (€30 a day) and, when there is one for your dates, a direct flight. The table below shows the current price per person for every week, without the flight.",
+  "intro": "In short: fly direct from Tel Aviv to Lyon or Geneva, about 4.5 to 5 hours, then continue about 200 km by road to Val Thorens. With SkiShare, an Israeli company focused on apartments in Val Thorens, a week is built from parts: apartment, ski pass, airport transfer (€180 per person return), equipment (€30 a day) and, when there is one for your dates, a direct flight. The table below shows the current price per person for every week, without the flight. With a direct flight, it came to about €1,243 per person for four people for the week of 9 January 2027 and about €1,390 for 6 February (prices of 22 December 2026, no suitcase).",
   "sections": [
     {
       "heading": "How much is a ski week in Val Thorens from Israel?",
@@ -114,6 +114,10 @@
     }
   ],
   "faqs": [
+    {
+      "q": "How much is a ski holiday to Val Thorens from Israel with flights?",
+      "a": "On 22 December 2026, an apartment, a 6-day 3 Vallées pass, airport transfers and a direct Tel Aviv–Lyon flight came to about €1,243 per person for four people for 9 to 16 January 2027, about €1,346 for 16 January and about €1,390 for 6 February, without a suitcase. The flight price changes every day."
+    },
     {
       "q": "Is there a direct flight from Israel to Val Thorens?",
       "a": "Val Thorens has no commercial airport. You fly from Tel Aviv to Lyon or Geneva, about 4.5 to 5 hours, then travel about 200 km by road."
