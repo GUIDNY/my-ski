@@ -40,7 +40,8 @@
         "count": true
       },
       "after": [
-        "Il affiche l'appartement à la semaine le moins cher, quelle que soit sa taille. Pour le prix de votre groupe, indiquez vos dates et le nombre de voyageurs sur la [page des appartements](/fr/apartments) : seuls s'affichent les appartements libres et assez grands, avec leur prix."
+        "Il affiche l'appartement à la semaine le moins cher, quelle que soit sa taille. Pour le prix de votre groupe, indiquez vos dates et le nombre de voyageurs sur la [page des appartements](/fr/apartments) : seuls s'affichent les appartements libres et assez grands, avec leur prix.",
+        "Vous partez à deux ou en petite famille ? Voyez [le studio libre le moins cher de chaque semaine](/fr/apartments#studios), et [les prix par nombre de pièces](/fr/apartments#apts-type)."
       ]
     },
     {
