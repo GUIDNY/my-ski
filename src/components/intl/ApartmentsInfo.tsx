@@ -10,6 +10,7 @@ import LiveWeeks from "@/app/guide/live-weeks";
 import GuideIcon from "@/app/guide/guide-icon";
 import type { Lang } from "@/lib/intl/config";
 import { DICT } from "@/lib/intl/dict";
+import { addDays, fmtEur, fmtLong, fmtRange } from "@/lib/intl/format";
 import { intlGuides } from "@/lib/intl/guides";
 import type { WeekPrices } from "@/lib/week-prices";
 import { ORG_ID, SITE, VT_ID, WEBSITE_ID, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
@@ -37,6 +38,22 @@ export default function ApartmentsInfo({ lang, weekPrices, ownWeeks, sizes, grou
 }) {
   const d = DICT[lang];
   const t = d.guides;
+  // two questions people type as they are ("studio for 2", "apartment for 8"), answered with today's numbers
+  const eur = (n: number) => fmtEur(Math.round(n), lang);
+  const wk = (w: string) => fmtRange(w, addDays(w, 7), lang);
+  const lo = studios.length > 1 ? studios.reduce((m, w) => (w.price < m.price ? w : m)) : null;
+  const hi = studios.length > 1 ? studios.reduce((m, w) => (w.price > m.price ? w : m)) : null;
+  const g8 = groups.find(g => g.people === 8);
+  const o8 = g8 ? [g8.winter, g8.spring].filter((o): o is NonNullable<typeof o> => !!o).sort((a, b) => a.price - b.price)[0] : null;
+  const live: { q: string; a: string }[] = [
+    ...(lo && hi ? [lang === "fr"
+      ? { q: "Combien coûte la location d’un studio à Val Thorens pour 2 personnes ?", a: `Au ${fmtLong(today, lang)}, le studio libre le moins cher coûte ${eur(lo.price)} la semaine (${wk(lo.week)}), soit ${eur(lo.price / 2)} par personne à deux, et jusqu’à ${eur(hi.price)} la semaine la plus chère (${wk(hi.week)}). Le prix est celui du studio entier pour 7 nuits ; le tableau ci-dessus donne chaque semaine.` }
+      : { q: "How much is a studio in Val Thorens for 2 people?", a: `On ${fmtLong(today, lang)}, the cheapest studio still free costs ${eur(lo.price)} for the week (${wk(lo.week)}), which is ${eur(lo.price / 2)} each for two, and up to ${eur(hi.price)} in the dearest week (${wk(hi.week)}). The price is for the whole studio for 7 nights; the table above has every week.` }] : []),
+    ...(g8 && o8 ? [lang === "fr"
+      ? { q: "Combien coûte un appartement pour 8 personnes à Val Thorens ?", a: `Au ${fmtLong(today, lang)}, ${g8.count} appartements accueillent 8 personnes ou plus, et le moins cher encore libre coûte ${eur(o8.price)} la semaine (${wk(o8.week)}), soit ${eur(o8.price / 8)} par personne. Deux appartements pour 4 reviennent souvent moins cher : comparez dans le tableau par nombre de personnes.` }
+      : { q: "How much is a Val Thorens apartment for 8 people?", a: `On ${fmtLong(today, lang)}, ${g8.count} apartments sleep 8 or more, and the cheapest still free costs ${eur(o8.price)} for the week (${wk(o8.week)}), which is ${eur(o8.price / 8)} per person. Two apartments for 4 often cost less: compare them in the table by group size.` }] : []),
+  ];
+  const faq = [...live, ...t.aptsFaq];
   // who rents, the list and the questions shown below, for search engines and AI answers (same text as on the page)
   const ld = [
     {
@@ -56,7 +73,7 @@ export default function ApartmentsInfo({ lang, weekPrices, ownWeeks, sizes, grou
         itemListElement: apartments.map((a, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE}/${lang}/apartments/${a.path}`, name: a.name })),
       },
     },
-    faqLd(t.aptsFaq),
+    faqLd(faq),
     breadcrumbLd([[d.nav.home, `/${lang}`], [d.nav.apartments, `/${lang}/apartments`]]),
   ];
   const guides = intlGuides(lang);
@@ -81,7 +98,7 @@ export default function ApartmentsInfo({ lang, weekPrices, ownWeeks, sizes, grou
           <ApartmentsByType lang={lang} types={types} studios={studios} paths={new Map(apartments.map(a => [a.id, a.path]))} />
           <h2 id="apts-faq" className="mt-8 font-display font-bold text-[22px] md:text-[26px] leading-tight tracking-tight text-ink">{t.aptsFaqTitle}</h2>
           <dl className="flex flex-col gap-5">
-            {t.aptsFaq.map(f => (
+            {faq.map(f => (
               <div key={f.q}>
                 <dt className="font-bold text-[16px] md:text-[17px] text-ink">{f.q}</dt>
                 <dd className="mt-1 text-[16px] md:text-[17px] leading-[1.7] text-body">{f.a}</dd>
