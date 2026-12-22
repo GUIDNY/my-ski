@@ -160,6 +160,18 @@ export function stayBreakdown(checkin: string, checkout: string, basePrice: numb
 }
 
 /**
+ * A stay in a weekly ("שבת עד שבת") apartment: the real price of the week it
+ * falls in, always the full week, spread over the nights for display. null
+ * for our own apartments, and when that week isn't open.
+ */
+export function weekStay(apt: Apartment, checkin: string, checkout: string): StayBreakdown | null {
+  const week = matchingWeek(apt, checkin, checkout);
+  if (!week) return null;
+  const dates = stayBreakdown(checkin, checkout, 0, []).nights.map(n => n.date);
+  return { nights: dates.map(date => ({ date, price: week.price / dates.length })), fee: 0, shortStay: 0, total: week.price, source: "site" };
+}
+
+/**
  * The stay's price before the last cut, to show crossed out, or null: only for stays priced
  * from the Airbnb calendar, and only when it is at least 5% and €20 above today's total.
  */

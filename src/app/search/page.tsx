@@ -304,7 +304,7 @@ function ComboCard({ a, b, total, cap, checkin, checkout, guests, nights, flight
           )}
           <ul className="mt-1 flex flex-col gap-1.5 text-[15px] text-ink">
             <li className="flex items-center gap-2"><Check />הזמנה אחת לשתי הדירות</li>
-            <li className="flex items-center gap-2"><Check />כל החבורה באותו מקום</li>
+            <li className="flex items-center gap-2"><Check />שתיהן בואל טורנס</li>
           </ul>
         </div>
         <div className="md:w-[210px] shrink-0 flex flex-col gap-3 border-t md:border-t-0 border-line pt-4 md:pt-0 md:items-end md:justify-between">
@@ -451,12 +451,15 @@ function SearchPage() {
   const maxSingleCap = available.length ? Math.max(...available.map(capacity)) : 0;
   // more people than any one apartment or any pair takes: the chat bot combines 3+ apartments
   const bigGroup = guests > maxSingleCap;
-  const combos = (fits.length === 0 && guests > maxSingleCap)
-    ? available.flatMap((a, i) => available.slice(i + 1)
-        .filter(b => capacity(a) + capacity(b) >= guests)
-        .map(b => ({ a, b, total: priceFor(a) + priceFor(b), cap: capacity(a) + capacity(b) })))
-        .sort((x, y) => cmp(x.total, y.total))
-    : [];
+  const pairs = () => available.flatMap((a, i) => available.slice(i + 1)
+    .filter(b => capacity(a) + capacity(b) >= guests)
+    .map(b => ({ a, b, total: priceFor(a) + priceFor(b), cap: capacity(a) + capacity(b) })))
+    .sort((x, y) => cmp(x.total, y.total));
+  const combos = (fits.length === 0 && guests > maxSingleCap) ? pairs() : [];
+  // a group that does fit in one apartment: pairs that cost less than the cheapest one
+  const cheapestFit = Math.min(...fits.map(priceFor));
+  const cheaperPairs = guests >= 5 && nights > 0 && fits.length > 0 && Number.isFinite(cheapestFit)
+    ? pairs().filter(c => c.total < cheapestFit).slice(0, 3) : [];
 
   /* "From €X a night": the lowest average night among our own apartments
      that are free for these dates and big enough for the group (agency
@@ -690,6 +693,21 @@ function SearchPage() {
             />
           ) : (
             <div className="flex flex-col gap-4 md:gap-[18px]">
+              {cheaperPairs.length > 0 && (
+                <section aria-labelledby="pairs" className="flex flex-col gap-3">
+                  <div>
+                    <h2 id="pairs" className="font-display font-bold text-[20px] md:text-[22px] text-ink">שתי דירות יחד, במחיר נמוך יותר</h2>
+                    <p className="text-[15px] text-muted">
+                      הדירה הכי זולה ל-{guests} עולה {eur(cheapestFit)}. שתי דירות יחד מתחילות ב-{eur(cheaperPairs[0].total)}.{full ? " המחירים כאן הם לדירות בלבד, בלי סקי פס והסעה." : ""}
+                    </p>
+                  </div>
+                  {cheaperPairs.map(c => (
+                    <ComboCard key={c.a.id + c.b.id} flightQuery={flight.flight?.manual ? { mf: flight.flight.manual.id, ...(withFlight ? { flight: "1" } : {}) } : {}} a={c.a} b={c.b} total={c.total} cap={c.cap}
+                      checkin={checkin} checkout={checkout} guests={guests} nights={nights} />
+                  ))}
+                  <h2 className="font-display font-bold text-[20px] md:text-[22px] text-ink mt-2">דירה אחת לכולם</h2>
+                </section>
+              )}
               {shown.map(apt => (
                 <AptCard key={apt.id} apt={apt} nights={nights}
                   checkin={checkin} checkout={checkout} guests={guests} deal={deal}

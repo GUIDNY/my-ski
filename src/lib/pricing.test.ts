@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calcTotalForRange, getEffectivePrice, stayBreakdown, wasTotal, type PricingRule } from "./pricing.ts";
+import { calcTotalForRange, getEffectivePrice, stayBreakdown, wasTotal, weekStay, type PricingRule } from "./pricing.ts";
 import { airbnbClosedApartments, airbnbRules, HOSTEX_ONLY, hostexOnlyUnavailable, parseAirbnbCalendar } from "./airbnb-rules.ts";
 
 const APT = "12f063c0-20f2-4a07-b2dd-442790b92533";
@@ -147,4 +147,15 @@ test("crossed-out price: only for real cuts, from the night's price before the c
   assert.ok(wasTotal("2027-01-10", "2027-01-14", 0, rules)! > calcTotalForRange("2027-01-10", "2027-01-14", 0, rules));
   assert.equal(wasTotal("2027-01-12", "2027-01-14", 0, rules), null); // 90 < 100: never shown as "was"
   assert.equal(wasTotal("2027-01-10", "2027-01-14", 0, airbnbRules(cal, APT)), null);
+});
+
+test("weekStay: a weekly apartment costs its real week, never the base price by the night", () => {
+  const apt = { source: "la_cime", price_per_night: 123.57, available_weeks: [{ week: "2027-01-09", price: 1106 }] } as unknown as Parameters<typeof weekStay>[0];
+  const w = weekStay(apt, "2027-01-09", "2027-01-16")!;
+  assert.equal(w.total, 1106);
+  assert.equal(w.nights.length, 7);
+  assert.equal(Math.round(w.nights.reduce((s, n) => s + n.price, 0)), 1106);
+  assert.equal(weekStay(apt, "2027-01-10", "2027-01-15")!.total, 1106); // part of the week: still the full week
+  assert.equal(weekStay(apt, "2027-01-16", "2027-01-23"), null);        // that week isn't open
+  assert.equal(weekStay({ ...apt, source: null } as unknown as typeof apt, "2027-01-09", "2027-01-16"), null); // ours: by the night
 });

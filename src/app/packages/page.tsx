@@ -291,7 +291,7 @@ export default async function PackagesPage() {
           <section aria-labelledby="group-8" className="flex flex-col gap-4">
             <h2 id="group-8" className={h2}>ואם אנחנו 8?</h2>
             <p className={p}>
-              לפעמים שתי דירות זולות יותר מדירה אחת גדולה. הנה האפשרות הכי זולה שעוד פנויה בכל שבוע, לאדם. בשתי דירות, מזמינים כל דירה בנפרד.
+              לפעמים שתי דירות זולות יותר מדירה אחת גדולה. הנה האפשרות הכי זולה שעוד פנויה בכל שבוע, לאדם. לוחצים על מחיר ורואים את הדירות, וגם שתי דירות יחד אפשר לסגור בהזמנה אחת.
             </p>
             <div className={`${card} overflow-x-auto`}>
               <table className="w-full text-[14px] md:text-[16px] leading-snug tabular-nums">
@@ -310,7 +310,7 @@ export default async function PackagesPage() {
                   {eights.map(({ w, e, air }) => (
                     <tr key={w.week}>
                       <th scope="row" className={`${td} font-bold text-ink`}>{dm(w.week)}</th>
-                      <td className={`${td} font-bold text-ink`}>{eur(e.perPerson)}</td>
+                      <td className={td}><Link href={`/search?checkin=${w.week}&checkout=${addDays(w.week, 7)}&guests=8&deal=full`} className="inline-flex items-center min-h-[32px] font-bold text-accent hover:text-accent-hover">{eur(e.perPerson)}</Link></td>
                       <td className={`${td} text-body`}>{air !== null ? `כ-${eur(air)}` : <span className="text-muted">לא נבדק</span>}</td>
                       <td className={`${td} text-body`}>{e.apartments === 1 ? "דירה אחת" : "שתי דירות"}</td>
                     </tr>

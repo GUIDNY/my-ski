@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { Apartment, SkiPass } from "@/types";
-import { stayBreakdown, skiDaysFromNights, equipCost } from "@/lib/pricing";
+import { stayBreakdown, weekStay, skiDaysFromNights, equipCost } from "@/lib/pricing";
 import type { PricingRule } from "@/lib/pricing";
 import CardPaymentButton from "@/components/CardPaymentButton";
 import SaveTripButton from "@/components/SaveTripButton";
@@ -211,8 +211,16 @@ function ComboInner() {
   );
 
   // each apartment priced like the bots price it (Airbnb calendar + cleaning for ours)
-  const stayA = nights > 0 ? stayBreakdown(checkin, checkout, Number(a.price_per_night), rulesA) : null;
-  const stayB = nights > 0 ? stayBreakdown(checkin, checkout, Number(b.price_per_night), rulesB) : null;
+  // a weekly apartment ("שבת עד שבת") costs its real week price, as on its own page; never its base price by the night
+  const agencyClosed = nights > 0 && [a, b].some(x => x.source === "la_cime" && !weekStay(x, checkin, checkout));
+  if (agencyClosed) return (
+    <div className={`${wrap} max-w-[720px] py-12 md:py-16`}>
+      <EmptyState title="אחת הדירות לא פנויה בתאריכים האלה" text="דירות לשבוע מושכרות משבת עד שבת. אפשר לחפש שוב לתאריכים שלכם."
+        action={<><Link href="/search" className={btn.primary}>לחיפוש דירות</Link><Link href="/apartments" className={btn.outline}>לכל הדירות</Link></>} />
+    </div>
+  );
+  const stayA = nights > 0 ? weekStay(a, checkin, checkout) ?? stayBreakdown(checkin, checkout, Number(a.price_per_night), rulesA) : null;
+  const stayB = nights > 0 ? weekStay(b, checkin, checkout) ?? stayBreakdown(checkin, checkout, Number(b.price_per_night), rulesB) : null;
   const totalA = stayA ? stayA.total : Number(a.price_per_night);
   const totalB = stayB ? stayB.total : Number(b.price_per_night);
   const cleaningFee = (stayA ? stayA.fee : 0) + (stayB ? stayB.fee : 0);
