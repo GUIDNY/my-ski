@@ -23,7 +23,7 @@ export default async function ApartmentsPage({ lang }: { lang: Lang }) {
   if (!apartments) throw new Error("apartments: database unavailable");
   const [rules, weekPrices, ownRows] = await Promise.all([
     getRules(apartments.filter(a => !isAgencyApt(a)).map(a => a.id)),
-    loadWeekPrices(),
+    loadWeekPrices(true),
     loadOwnWeeks(),
   ]);
   const items = buildItems(lang, apartments, rules, today);

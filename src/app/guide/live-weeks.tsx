@@ -91,16 +91,18 @@ function asTable(p: WeekPrices, { notes, only, count, lang = "he" }: Options): G
  */
 export default function LiveWeeks({ initial, ...options }: Options & { initial: WeekPrices | null }) {
   const [prices, setPrices] = useState(initial);
+  // the English and French tables count our own apartments too (see loadWeekPrices)
+  const own = (options.lang ?? "he") !== "he";
   useEffect(() => {
     let alive = true;
-    fetch("/api/week-prices")
+    fetch(own ? "/api/week-prices?own=1" : "/api/week-prices")
       .then(r => (r.ok ? r.json() : null))
       .then((d: (WeekPrices & { ok?: boolean }) | null) => {
         if (alive && d?.ok && Array.isArray(d.weeks) && typeof d.asOf === "string") setPrices({ asOf: d.asOf, weeks: d.weeks });
       })
       .catch(() => {});
     return () => { alive = false; };
-  }, []);
+  }, [own]);
   if (!prices) return null;
   const table = asTable(prices, options);
   if (table.rows.length === 0) return null;

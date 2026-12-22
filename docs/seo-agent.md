@@ -252,3 +252,5 @@ Done:
 - /packages, home, the Hebrew guides, /transfers, the from-Israel guides and llms.txt used to price a week from the agency apartments only. The cheapest open apartment is now taken from ours too (live Airbnb calendar + cleaning, the same total as the apartment page), and the price links to that apartment with the full deal.
 - New table of our own apartments by week on /apartments, /en/apartments and /fr/apartments (OwnWeeksTable). Without the live calendar (for example locally, no N8N_SITE_URL) only agency weeks are shown.
 - Weather pages: official webcams section. The groups guide title no longer starts with the main phrase of the home page.
+- /en and /fr weekly prices (BookWeeks, LiveWeeks) count our own apartments too; Hebrew LiveWeeks stays agency only, because it links to /weekly.
+- The "from X a night" of our own apartments used to include booked nights (Glaciers 35 showed €34, its cheapest open night is €67). Booked nights are now left out (PricingRule.closed).

@@ -86,7 +86,7 @@ export default async function GuidePage({ lang, slug }: { lang: Lang; slug: stri
   const guideFaqLd = guide.faqs.length ? faqLd(guide.faqs.map(f => ({ q: plainText(f.q), a: plainText(f.a) }))) : null;
   const crumbsLd = breadcrumbLd([[t.nav.home, `/${lang}`], [g.hubTitle, `/${lang}/guide`], [guide.title, path]]);
 
-  const weekPrices = guide.sections.some(s => s.liveWeeks) ? await loadWeekPrices() : null;
+  const weekPrices = guide.sections.some(s => s.liveWeeks) ? await loadWeekPrices(true) : null;
   const packages = guide.sections.some(s => s.livePackages) ? await loadPackageWeeks().catch(() => null) : null;
   // the next open weeks with a real price, shown after the first part of every guide
   const offers = await loadWeekOffers().catch(() => null);

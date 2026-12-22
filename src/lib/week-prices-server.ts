@@ -1,26 +1,35 @@
 import { createServerClient } from "@/lib/supabase-server";
 import { weekMins, type WeekPrices } from "@/lib/week-prices";
+import { loadOwnWeeks } from "@/lib/own-weeks-server";
 
-/** the open agency weeks now; null when the database doesn't answer */
-export async function loadWeekPrices(): Promise<WeekPrices | null> {
-  const { data, error } = await createServerClient().from("apartments").select("available_weeks")
-    .eq("source", "la_cime").eq("available", true);
+/**
+ * The open weeks now; null when the database doesn't answer. Agency weeks
+ * only, as on /weekly (the Hebrew tables link there); `own` adds our own
+ * apartments, for the English and French tables, whose links list both.
+ */
+export async function loadWeekPrices(own = false): Promise<WeekPrices | null> {
+  const [{ data, error }, ours] = await Promise.all([
+    createServerClient().from("apartments").select("available_weeks").eq("source", "la_cime").eq("available", true),
+    own ? loadOwnWeeks() : [],
+  ]);
   if (error || !data) return null;
   const today = new Date().toISOString().slice(0, 10);
-  return { asOf: today, weeks: weekMins(data as Parameters<typeof weekMins>[0], today) };
+  return { asOf: today, weeks: weekMins([...(data as Parameters<typeof weekMins>[0]), ...ours], today) };
 }
 
 /** a Saturday, the cheapest open apartment that week, how many it sleeps, and how many apartments are open */
 export type WeekOffer = { week: string; price: number; guests: number; open: number };
 
-/** the next open agency weeks with the cheapest apartment of each (for the booking block of the English and French pages) */
+/** the next open weeks, ours and the agency's, with the cheapest apartment of each (for the booking block of the English and French pages) */
 export async function loadWeekOffers(): Promise<{ asOf: string; weeks: WeekOffer[] } | null> {
-  const { data, error } = await createServerClient().from("apartments").select("max_guests,available_weeks")
-    .eq("source", "la_cime").eq("available", true);
+  const [{ data, error }, ours] = await Promise.all([
+    createServerClient().from("apartments").select("max_guests,available_weeks").eq("source", "la_cime").eq("available", true),
+    loadOwnWeeks(),
+  ]);
   if (error || !data) return null;
   const today = new Date().toISOString().slice(0, 10);
   const best = new Map<string, WeekOffer>();
-  for (const a of data as { max_guests: number | null; available_weeks: { week: string; price: number }[] | null }[])
+  for (const a of [...(data as { max_guests: number | null; available_weeks: { week: string; price: number }[] | null }[]), ...ours])
     for (const w of a.available_weeks ?? []) {
       if (!(w.week >= today && w.price > 0)) continue;
       const m = best.get(w.week);
