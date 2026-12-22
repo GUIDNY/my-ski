@@ -18,7 +18,7 @@ const boxLink = "inline-flex items-center min-h-[44px]";
 
 function TermsEn() {
   return (
-    <LegalPage lang="en" title="Booking and cancellation terms" updated="October 2026"
+    <LegalPage lang="en" title="Booking and cancellation terms" updated="December 2026"
       intro={<>This page translates the parts of SkiShare&apos;s booking terms (<a href="/terms" hrefLang="he">original in Hebrew</a>) that apply to booking an apartment, and the apartment part of our policy for emergencies, war and force majeure (<a href="/emergency-policy" hrefLang="he">original in Hebrew</a>). Clause numbers are those of the original.</>}>
       <H2>1. Introduction</H2>
       <p>1.1. We are sorry to hear that you wish to cancel your holiday, and we promise to be by your side at every stage of the process.</p>
@@ -28,7 +28,9 @@ function TermsEn() {
 
       <H2>2. Cancellation terms</H2>
       <p>2.1. Cancellation of the booking is subject to the Consumer Protection Law, 5741-1981 (Israel), and the Consumer Protection (Cancellation of Transaction) Regulations, 5771-2010.</p>
-      <p>2.1.1. A booking made on the website, by phone or on WhatsApp may be cancelled within 14 days of being made, provided the cancellation is made more than 7 days (not counting rest days) before the service begins. In that case the payment is refunded less a cancellation fee of 5% of the transaction price or ILS 100, whichever is lower.</p>
+      <p>2.1.1. A booking made on the website, by phone or on WhatsApp may be cancelled within 14 days of being made or of receiving a document with the details of the transaction, whichever is later, provided the cancellation is made more than 7 days (not counting rest days) before the service begins. In that case the payment is refunded less a cancellation fee of 5% of the transaction price or ILS 100, whichever is lower.</p>
+      <p>2.1.2. The refund is made within 14 days of the notice of cancellation. No cancellation fee is charged when the cancellation is due to non-supply, a mismatch or another breach by the company. The law gives senior citizens, people with disabilities and new immigrants to Israel a cancellation period of 4 months, under the conditions it sets.</p>
+      <p>2.1.3. Nothing in these terms takes away a right to cancel under the law.</p>
       <p>2.2. Refund terms:</p>
       <UL>
         <li>From 14 days after the booking date until 15 days before the arrival date: a refund of 50% of the total transaction.</li>
@@ -134,7 +136,7 @@ function TermsEn() {
 
 function TermsFr() {
   return (
-    <LegalPage lang="fr" title="Conditions de réservation et d'annulation" updated="octobre 2026"
+    <LegalPage lang="fr" title="Conditions de réservation et d'annulation" updated="décembre 2026"
       intro={<>Cette page traduit les parties des conditions de réservation de SkiShare (<a href="/terms" hrefLang="he">original en hébreu</a>) qui s&apos;appliquent à la réservation d&apos;un appartement, ainsi que la partie «&nbsp;appartements&nbsp;» de notre politique en cas d&apos;urgence, de guerre et de force majeure (<a href="/emergency-policy" hrefLang="he">original en hébreu</a>). La numérotation des clauses est celle de l&apos;original.</>}>
       <H2>1. Introduction</H2>
       <p>1.1. Nous sommes désolés d&apos;apprendre que vous souhaitez annuler vos vacances, et nous nous engageons à être à vos côtés à chaque étape de la procédure.</p>
@@ -144,7 +146,9 @@ function TermsFr() {
 
       <H2>2. Conditions d&apos;annulation</H2>
       <p>2.1. L&apos;annulation de la réservation est soumise à la loi sur la protection du consommateur, 5741-1981 (Israël), et au règlement sur la protection du consommateur (annulation de transaction), 5771-2010.</p>
-      <p>2.1.1. Une réservation faite sur le site, par téléphone ou sur WhatsApp peut être annulée dans les 14 jours suivant sa conclusion, à condition que l&apos;annulation intervienne plus de 7 jours (hors jours de repos) avant le début du service. Le paiement est alors remboursé, déduction faite de frais d&apos;annulation de 5&nbsp;% du prix de la transaction ou de 100&nbsp;ILS, le montant le plus bas étant retenu.</p>
+      <p>2.1.1. Une réservation faite sur le site, par téléphone ou sur WhatsApp peut être annulée dans les 14 jours suivant sa conclusion ou la réception d&apos;un document détaillant la transaction, la date la plus tardive étant retenue, à condition que l&apos;annulation intervienne plus de 7 jours (hors jours de repos) avant le début du service. Le paiement est alors remboursé, déduction faite de frais d&apos;annulation de 5&nbsp;% du prix de la transaction ou de 100&nbsp;ILS, le montant le plus bas étant retenu.</p>
+      <p>2.1.2. Le remboursement est effectué dans les 14 jours suivant l&apos;avis d&apos;annulation. Aucuns frais ne sont retenus lorsque l&apos;annulation est due à un défaut de fourniture, à une non-conformité ou à un autre manquement de la société. La loi accorde aux personnes âgées, aux personnes handicapées et aux nouveaux immigrants en Israël un délai d&apos;annulation de 4 mois, dans les conditions qu&apos;elle fixe.</p>
+      <p>2.1.3. Rien dans ces conditions ne limite un droit d&apos;annulation prévu par la loi.</p>
       <p>2.2. Conditions de remboursement&nbsp;:</p>
       <UL>
         <li>À partir de 14 jours après la date de réservation et jusqu&apos;à 15 jours avant la date d&apos;arrivée&nbsp;: remboursement de 50&nbsp;% du montant total de la transaction.</li>

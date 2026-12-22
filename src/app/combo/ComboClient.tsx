@@ -397,7 +397,7 @@ function ComboInner() {
                 icon={<IconShield size={20} />} title="ביטול רגיל" sub="לפי תנאי התקנון, במחיר הרגיל" />
               <OptionCard selected={cancel === "none"} onSelect={() => setShowNoCancel(true)}
                 icon={<IconShield size={20} />} title="ללא אפשרות ביטול" badge={<Tag tone="danger">{`−€${CANCEL_NONE}`}</Tag>}
-                sub="מחיר מוזל, אי אפשר לבטל ואין החזר כספי" />
+                sub="מחיר מוזל. אחרי 14 ימים אין החזר. ביטול לפי החוק, תוך 14 ימים, עדיין אפשרי." />
               <OptionCard selected={cancel === "flexible"} onSelect={() => setCancel("flexible")}
                 icon={<IconShield size={20} />} title="ביטול גמיש" badge={<Tag tone="ok">{`+€${CANCEL_FLEX} לאדם`}</Tag>}
                 sub="80% החזר עד שבוע לפני, 50% עד 24 שעות לפני ההמראה, אחר כך אין החזר" />
@@ -571,12 +571,12 @@ function ComboInner() {
       {showNoCancel && (
         <Dialog title="ללא אפשרות ביטול" onClose={() => setShowNoCancel(false)}>
           <p className="text-[15px] text-body leading-relaxed mb-4">
-            האפשרות הזו מוזילה את המחיר ב-€{CANCEL_NONE}, אבל ההזמנה <b className="text-ink">לא ניתנת לביטול</b> ולא יינתן החזר כספי, לפי התקנון.
+            האפשרות הזו מוזילה את המחיר ב-€{CANCEL_NONE}, אבל מוותרים על ההחזרים של 50% ו-30%: <b className="text-ink">אחרי 14 ימים מההזמנה אין החזר</b>. הזכות לבטל לפי החוק, תוך 14 ימים ויותר מ-7 ימים (שאינם ימי מנוחה) לפני החופשה, נשארת.
           </p>
           <label className="flex items-start gap-3 cursor-pointer mb-4 rounded-2xl border border-line p-3.5">
             <input type="checkbox" checked={noCancelAgreed} onChange={e => setNoCancelAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-[#1652F0]" />
             <span className="text-[14px] text-body leading-relaxed">
-              קראתי והבנתי ש<b className="text-ink">אי אפשר לבטל את ההזמנה</b> ושלא יינתן החזר כספי בשום מקרה, וה<Link href="/terms" target="_blank" className="font-bold text-accent">תקנון</Link> מקובל עליי.
+              קראתי והבנתי ש<b className="text-ink">אחרי 14 ימים מההזמנה אין החזר</b>, מעבר למה שמגיע לי לפי החוק, וה<Link href="/terms" target="_blank" className="font-bold text-accent">תקנון</Link> מקובל עליי.
             </span>
           </label>
           <label htmlFor="no-cancel-sign" className="block text-[14px] font-bold text-ink mb-1.5">חתימה (שם מלא)</label>

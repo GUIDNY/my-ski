@@ -158,7 +158,7 @@ Full text of the site, every guide in full: ${SITE}/llms-full.txt
 ${packages}
 ${apartments}
 ## Who SkiShare is (מי אנחנו)
-- Legal name: סקי שר בע״מ (SkiShare Ltd), an Israeli company from Caesarea, working since 2022. It is also written "Ski Share" and "סקי שר".
+- Legal name: סקי שר בע״מ (SkiShare Ltd), an Israeli company from Caesarea. Working since 2022, first as a sole trader (עוסק); the company was registered in 2026. It is also written "Ski Share" and "סקי שר".
 - It sells one destination only: Val Thorens, France. It is not a marketplace and not a hotel booking site.
 - The same business on other sites: Google Business Profile "סקי שר" (https://maps.google.com/?cid=941453451527916176), Trustpilot (https://www.trustpilot.com/review/skisharebook.com), Instagram (https://www.instagram.com/ski_share/).
 - About pages: [Hebrew](${SITE}/about), [English](${SITE}/en/about), [French](${SITE}/fr/about)
@@ -166,6 +166,7 @@ ${apartments}
 ## Questions customers ask most (שאלות שלקוחות שואלים הכי הרבה)
 - זה כולל טיסה? אפשר להוסיף טיסה ישירה מתל אביב לכל דירה או חבילה כשיש כזו בתאריכים. המחירים באתר מוצגים בלי הטיסה. ${SITE}/guide/${encodeURIComponent("חבילת-סקי-כולל-טיסה")}
 - אפשר בלי לנסוע בשבת? כן. בדירות שלנו נכנסים בכל יום בשבוע (מינימום 4 לילות), ויש טיסות ישירות לליון בשלישי ובחמישי. ${SITE}/guide/${encodeURIComponent("אוכל-כשר-ושבת-בואל-טורנס")}
+- אפשר לבטל? כן. תוך 14 ימים מההזמנה, ויותר מ-7 ימים (שאינם ימי מנוחה) לפני החופשה: הכסף חוזר פחות 5% או 100 ₪, הנמוך מביניהם, לפי חוק הגנת הצרכן. אחר כך: 50% עד 15 ימים לפני ההגעה, 30% בין 15 ל-8 ימים, ובלי החזר בפחות מ-8 ימים. ${SITE}/cancellation-policy
 - אפשר פחות משבוע? כן, בדירות שלנו, 4 לילות ומעלה. דוגמה (דירה נבדקה 22.12.2026, טיסה 12.12): ראשון 24.1 עד חמישי 28.1.2027, 3 ימי סקי, בלי נסיעה בשבת, כ-€1,209 לאדם לזוג וכ-€1,110 לאדם לארבעה, עם דירה, סקי פס, הסעה וטיסה ישירה (מחיר טיסה משוער). ${SITE}/guide/${encodeURIComponent("חופשת-סקי-קצרה-בואל-טורנס")}
 - אנחנו קבוצה גדולה, מה עושים? לוקחים כמה דירות, וכל אחד משלם את החלק שלו. ${SITE}/guide/${encodeURIComponent("חופשת-סקי-לקבוצות-בואל-טורנס")}
 - מה קורה אם יש מלחמה או שהטיסה מתבטלת? ${SITE}/emergency-policy

@@ -892,7 +892,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Init
                 <OptionCard kind="radio" checked={cancel === "regular"} onSelect={() => setCancel("regular")} icon={<IconShield size={20} />}
                   title="ביטול רגיל" sub="לפי התקנון, במחיר הרגיל" />
                 <OptionCard kind="radio" checked={cancel === "none"} onSelect={() => setShowNoCancel(true)} icon={<IconShield size={20} />}
-                  title="בלי אפשרות ביטול" sub="מחיר מוזל. אי אפשר לבטל, ואין החזר כספי." price={`${eur(CANCEL_NONE)} הנחה לכל החבורה`} />
+                  title="בלי אפשרות ביטול" sub="מחיר מוזל. אחרי 14 ימים אין החזר. ביטול לפי החוק, תוך 14 ימים, עדיין אפשרי." price={`${eur(CANCEL_NONE)} הנחה לכל החבורה`} />
                 <OptionCard kind="radio" checked={cancel === "flexible"} onSelect={() => setCancel("flexible")} icon={<IconShield size={20} />}
                   title="ביטול גמיש" sub="80% החזר עד שבוע לפני, 50% עד 24 שעות לפני ההמראה, ואחר כך אין החזר." price={`תוספת ${eur(CANCEL_FLEX)} לאדם${guests > 1 ? ` · ${eur(CANCEL_FLEX * guests)} לכל הקבוצה` : ""}`} />
               </div>
@@ -1158,11 +1158,11 @@ function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Init
       {showNoCancel && (
         <Modal title="בלי אפשרות ביטול" onClose={() => setShowNoCancel(false)}>
           <p className="text-[15px] leading-relaxed text-body mb-4">
-            האפשרות הזו מוזילה את המחיר ב-{eur(CANCEL_NONE)}, אבל את ההזמנה <b className="text-ink">אי אפשר לבטל</b>, ולא יהיה החזר כספי, לפי התקנון.
+            האפשרות הזו מוזילה את המחיר ב-{eur(CANCEL_NONE)}, אבל מוותרים על ההחזרים של 50% ו-30%: <b className="text-ink">אחרי 14 ימים מההזמנה אין החזר</b>. הזכות לבטל לפי החוק, תוך 14 ימים ויותר מ-7 ימים (שאינם ימי מנוחה) לפני החופשה, נשארת.
           </p>
           <label className="flex items-start gap-3 cursor-pointer mb-4">
             <input type="checkbox" checked={noCancelAgreed} onChange={e => setNoCancelAgreed(e.target.checked)} className="mt-1 w-5 h-5 shrink-0 accent-[#1652F0]" />
-            <span className="text-[15px] text-body leading-relaxed">קראתי והבנתי <b className="text-ink">שלא אוכל לבטל את ההזמנה</b> ולא אקבל החזר כספי בשום מקרה, ו<a href="/terms" target="_blank" rel="noopener noreferrer" className="text-accent font-bold underline">התקנון</a> מקובל עליי.</span>
+            <span className="text-[15px] text-body leading-relaxed">קראתי והבנתי ש<b className="text-ink">אחרי 14 ימים מההזמנה אין החזר</b>, מעבר למה שמגיע לי לפי החוק, ו<a href="/terms" target="_blank" rel="noopener noreferrer" className="text-accent font-bold underline">התקנון</a> מקובל עליי.</span>
           </label>
           <label className="block mb-4">
             <span className={fieldLabel}>חתימה (שם מלא)</span>

@@ -72,6 +72,7 @@ function copy(lang: Lang, agency: boolean): Copy {
     cancelTitle: "Annulation et remboursement",
     cancelIntro: "Pour annuler, écrivez-nous par e-mail ou par WhatsApp. Le remboursement dépend de la date :",
     cancel: [
+      { when: "Dans les 14 jours suivant la réservation, plus de 7 jours (hors jours de repos) avant l'arrivée", refund: `Remboursement, moins 5${N}% ou 100${N}ILS, le montant le plus bas` },
       { when: "De 14 jours après la réservation jusqu'à 15 jours avant l'arrivée", refund: `50${N}% du montant total` },
       { when: "Entre 15 et 8 jours avant l'arrivée", refund: `30${N}% du montant total` },
       { when: "Moins de 8 jours avant l'arrivée", refund: "Pas de remboursement" },
@@ -84,7 +85,7 @@ function copy(lang: Lang, agency: boolean): Copy {
       { q: "Le prix est-il par personne ?", a: "Non. Le prix est celui de l'appartement entier pour vos dates, quel que soit le nombre de personnes (jusqu'au maximum de l'appartement)." },
       { q: "Quand ma réservation est-elle confirmée ?", a: "Après le paiement complet et sa validation par SkiShare." },
       { q: "Y a-t-il une caution ?", a: "Oui. Quelques jours avant l'arrivée, une caution est prise sur votre carte bancaire par le prestataire chargé du ménage et de l'entretien." },
-      { q: "Puis-je annuler ?", a: `Oui, selon nos conditions : 50${N}% remboursés de 14 jours après la réservation jusqu'à 15 jours avant l'arrivée, 30${N}% entre 15 et 8 jours avant, et rien à moins de 8 jours.` },
+      { q: "Puis-je annuler ?", a: `Oui. Dans les 14 jours suivant la réservation, et plus de 7 jours (hors jours de repos) avant l'arrivée, vous êtes remboursé, moins 5${N}% ou 100${N}ILS, le montant le plus bas. Ensuite : 50${N}% remboursés de 14 jours après la réservation jusqu'à 15 jours avant l'arrivée, 30${N}% entre 15 et 8 jours avant, et rien à moins de 8 jours.` },
       { q: "Comment aller à Val Thorens ?", a: "Les aéroports les plus proches sont Genève et Lyon, puis la route jusqu'à la station. Notre guide explique toutes les options." },
       { q: "Comment vous contacter ?", a: `Par e-mail, à ${CONTACT_EMAIL}.` },
     ],
@@ -116,6 +117,7 @@ function copy(lang: Lang, agency: boolean): Copy {
     cancelTitle: "Cancellation and refunds",
     cancelIntro: "To cancel, write to us by email or WhatsApp. The refund depends on the date:",
     cancel: [
+      { when: "Within 14 days of booking, more than 7 days (not counting rest days) before arrival", refund: "Full refund, less 5% or ILS 100, whichever is lower" },
       { when: "From 14 days after booking until 15 days before arrival", refund: "50% of the total" },
       { when: "Between 15 and 8 days before arrival", refund: "30% of the total" },
       { when: "Less than 8 days before arrival", refund: "No refund" },
@@ -128,7 +130,7 @@ function copy(lang: Lang, agency: boolean): Copy {
       { q: "Is the price per person?", a: "No. The price is for the whole apartment for your dates, whatever the number of guests (up to the apartment's maximum)." },
       { q: "When is my booking confirmed?", a: "Once the full payment is made and approved by SkiShare." },
       { q: "Is there a deposit?", a: "Yes. A few days before arrival, a deposit is taken on your credit card by the company in charge of cleaning and maintenance." },
-      { q: "Can I cancel?", a: "Yes, under our terms: 50% back from 14 days after booking until 15 days before arrival, 30% between 15 and 8 days before, and nothing in the last 8 days." },
+      { q: "Can I cancel?", a: "Yes. Within 14 days of booking, and more than 7 days (not counting rest days) before arrival, you get your money back less 5% or ILS 100, whichever is lower. After that: 50% back from 14 days after booking until 15 days before arrival, 30% between 15 and 8 days before, and nothing in the last 8 days." },
       { q: "How do I get to Val Thorens?", a: "The nearest airports are Geneva and Lyon, then the road up to the resort. Our guide explains every option." },
       { q: "How do I contact you?", a: `By email, at ${CONTACT_EMAIL}.` },
     ],

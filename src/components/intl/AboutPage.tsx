@@ -19,7 +19,7 @@ const T = {
     cta: "See the apartments", mail: "Email us",
     factsTitle: "SkiShare in short",
     facts: [
-      ["Company", "Ski Share Ltd. (סקי שר בע״מ), Israel, working since 2022"],
+      ["Company", "Ski Share Ltd. (סקי שר בע״מ), Israel. Working since 2022, first as a sole trader; the company was registered in 2026"],
       ["Where", "Val Thorens only, in Les 3 Vallées, France"],
       ["What we rent", "Our own apartments (you choose the dates) and weekly apartments, Saturday to Saturday"],
       ["Booking and payment", "On this site, by card through PayPlus (a 1.9% card fee is shown before you pay)"],
@@ -50,7 +50,7 @@ const T = {
     cta: "Voir les appartements", mail: "Nous écrire",
     factsTitle: "SkiShare en bref",
     facts: [
-      ["Société", "Ski Share Ltd. (סקי שר בע״מ), Israël, en activité depuis 2022"],
+      ["Société", "Ski Share Ltd. (סקי שר בע״מ), Israël. En activité depuis 2022, d'abord en entreprise individuelle ; société enregistrée en 2026"],
       ["Où", "Val Thorens uniquement, dans Les 3 Vallées, en France"],
       ["Ce que nous louons", "Nos propres appartements (vous choisissez les dates) et des appartements à la semaine, du samedi au samedi"],
       ["Réservation et paiement", "Sur ce site, par carte via PayPlus (des frais de carte de 1,9 % sont affichés avant le paiement)"],

@@ -211,7 +211,7 @@ export default function EmergencyPolicyPage() {
                 </div>
                 <div className="font-display text-[28px] font-extrabold text-ink"><span dir="ltr">−€50</span> <span className="text-[14px] font-medium text-muted">חיסכון</span></div>
                 <p className="text-[15px] text-body leading-relaxed">
-                  <strong className="text-ink">לא תקבלו החזר כספי כלל</strong> במקרה של ביטול או מצב חריג.
+                  חלה <Link href="/cancellation-policy" className="text-accent font-bold">מדיניות הביטול הרגילה</Link>, לפי החוק. במצב חירום מעבירים אליכם כל החזר שנקבל מהספקים, אבל <strong className="text-ink">אין התחייבות להחזר מלא</strong>.
                 </p>
               </div>
 

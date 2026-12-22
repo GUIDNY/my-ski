@@ -799,7 +799,7 @@ export default function QuoteView({ q }: { q: QuoteData }) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <QRadio label="ביטול רגיל" sublabel="לפי התקנון, במחיר הרגיל" selected={cancel === "regular"} onClick={() => setCancel("regular")} />
                 <QRadio label="ביטול גמיש" sublabel="80% החזר עד שבוע לפני, 50% עד 24 שעות לפני" badge={`+${eur(FLEXIBLE_EXTRA)} לאדם`} selected={cancel === "flexible"} onClick={() => setCancel("flexible")} />
-                <QRadio label="בלי אפשרות ביטול" sublabel="מחיר מוזל, אבל אי אפשר לבטל ואין החזר" badge={`−${eur(NO_CANCEL_DISCOUNT)} לכל החבורה`} badgeTone="good" selected={cancel === "none"} onClick={choiceNoCancel} />
+                <QRadio label="בלי אפשרות ביטול" sublabel="מחיר מוזל. אחרי 14 ימים אין החזר. ביטול לפי החוק, תוך 14 ימים, עדיין אפשרי." badge={`−${eur(NO_CANCEL_DISCOUNT)} לכל החבורה`} badgeTone="good" selected={cancel === "none"} onClick={choiceNoCancel} />
               </div>
             </div>
             <div role="radiogroup" aria-labelledby="service-h" className="flex flex-col gap-3">
@@ -846,7 +846,7 @@ export default function QuoteView({ q }: { q: QuoteData }) {
             <div className={`${card} p-5 md:p-6`}>
               <h3 className="text-[17px] font-bold text-ink mb-3">חשוב לדעת</h3>
               <ul className="flex flex-col gap-3 text-[15px] leading-relaxed text-body">
-                <Info icon={<IconShield size={18} />} title="ביטול">רגיל לפי התקנון. ביטול גמיש (+€100 לאדם): 80% החזר עד שבוע לפני, 50% עד 24 שעות לפני, ואחר כך אין החזר. בלי ביטול (−€100 לכל החבורה): אי אפשר לבטל.</Info>
+                <Info icon={<IconShield size={18} />} title="ביטול">רגיל לפי התקנון. ביטול גמיש (+€100 לאדם): 80% החזר עד שבוע לפני, 50% עד 24 שעות לפני, ואחר כך אין החזר. בלי ביטול (−€100 לכל החבורה): אחרי 14 ימים אין החזר. ביטול לפי החוק נשאר בכל מקרה.</Info>
                 <Info icon={<IconUser size={18} />} title="שירות אנושי מלא">נציג ישראלי זמין לפני החופשה, במהלכה ואחריה.</Info>
                 <Info icon={<IconBot size={18} />} title="שירות AI (−€50)">ניהול עצמאי עם צ&apos;אטבוט, מפתחות בדלת 48 שעות לפני, איסוף עצמאי של הסקי פס, ופנייה לנציג במקרים חריגים.</Info>
                 <Info icon={<IconBus size={18} />} title="הסעה">המחיר לא קבוע ויכול להשתנות. אישור סופי עד 48 שעות לפני.</Info>
@@ -934,10 +934,10 @@ export default function QuoteView({ q }: { q: QuoteData }) {
         <div dir="rtl" className="fixed inset-0 z-[95] bg-ink/55 flex items-end sm:items-center justify-center p-3 sm:p-4" onClick={() => setShowNoCancel(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="nocancel-h" className="bg-white rounded-card w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
             <h2 id="nocancel-h" className="font-display text-[22px] font-bold text-ink mb-1.5">בלי אפשרות ביטול</h2>
-            <p className="text-[15px] text-body leading-relaxed mb-4">המחיר יורד ב-{eur(NO_CANCEL_DISCOUNT)}, אבל ההזמנה <b className="text-ink">לא ניתנת לביטול</b> ואין החזר כספי, לפי התקנון.</p>
+            <p className="text-[15px] text-body leading-relaxed mb-4">המחיר יורד ב-{eur(NO_CANCEL_DISCOUNT)}, אבל מוותרים על ההחזרים של 50% ו-30%: <b className="text-ink">אחרי 14 ימים מההזמנה אין החזר</b>. הזכות לבטל לפי החוק, תוך 14 ימים ויותר מ-7 ימים (שאינם ימי מנוחה) לפני החופשה, נשארת.</p>
             <label className="flex items-start gap-2.5 cursor-pointer mb-4">
               <input type="checkbox" checked={noCancelAgreed} onChange={e => setNoCancelAgreed(e.target.checked)} className="mt-1 w-5 h-5 accent-[#1652F0] shrink-0" />
-              <span className="text-[15px] text-body leading-relaxed">הבנו שאי אפשר לבטל ושלא יהיה החזר, ואנחנו מסכימים ל<Link href="/terms" target="_blank" className="text-accent font-bold underline">תקנון</Link>.</span>
+              <span className="text-[15px] text-body leading-relaxed">הבנו שאחרי 14 ימים מההזמנה אין החזר, מעבר למה שמגיע לפי החוק, ואנחנו מסכימים ל<Link href="/terms" target="_blank" className="text-accent font-bold underline">תקנון</Link>.</span>
             </label>
             <label htmlFor="nocancel-sign" className="block text-[14px] font-bold text-ink mb-1.5">חתימה (שם מלא)</label>
             <input id="nocancel-sign" value={signature} onChange={e => setSignature(e.target.value)} placeholder="שם מלא" autoComplete="name"
