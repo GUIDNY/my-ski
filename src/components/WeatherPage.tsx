@@ -60,6 +60,21 @@ const CAMS: Record<L, { h: string; p: string; list: [string, string][]; links: [
     note: "L’image est sombre la nuit, et une webcam est parfois hors ligne.",
   },
 };
+/* Hebrew only: the English and French pages already link to every guide in their language */
+const HE_GUIDES: [string, string][] = [
+  ["סקי-בינואר-בואל-טורנס", "סקי בינואר"],
+  ["סקי-בפברואר-בואל-טורנס", "סקי בפברואר"],
+  ["סקי-במרץ-ובפורים-בואל-טורנס", "סקי במרץ ובפורים"],
+  ["סקי-באפריל-בואל-טורנס", "סקי באפריל"],
+  ["מתי-לנסוע-לואל-טורנס", "מתי הכי כדאי לנסוע"],
+  ["פתיחת-עונת-הסקי-בואל-טורנס", "מתי נפתחת העונה"],
+  ["שעות-פתיחת-המעליות-בואל-טורנס", "שעות המעליות"],
+  ["אירועים-בואל-טורנס", "אירועים בכפר החורף"],
+  ["מה-לארוז-לחופשת-סקי", "מה לארוז"],
+  ["שמש-וקור-בסקי", "שמש וקור על ההר"],
+  ["נסיעה-ברכב-לואל-טורנס", "נסיעה ברכב בשלג"],
+  ["רכבת-לואל-טורנס", "להגיע ברכבת"],
+];
 const LOC: Record<L, string> = { he: "he-IL", en: "en-GB", fr: "fr-FR" };
 const BASE_PATH: Record<L, string> = { he: "/val-thorens-weather", en: "/en/val-thorens-weather", fr: "/fr/val-thorens-weather" };
 
@@ -264,6 +279,16 @@ export default async function WeatherPage({ lang }: { lang: L }) {
           </div>
           <p className="text-[13px] text-muted">{CAMS[lang].note}</p>
         </section>
+
+        {lang === "he" && (
+          <section className="flex flex-col gap-4 max-w-[860px]">
+            <h2 className="font-display font-bold text-[22px] md:text-[28px] tracking-tight">מתכננים חופשה לפי מזג האוויר?</h2>
+            <p className="text-[16px] leading-relaxed text-body">התחזית טובה לעשרה ימים. לתאריכים רחוקים יותר מסתכלים על מה שקורה בדרך כלל באותו חודש, ועל מה שצריך להכין:</p>
+            <ul className="flex flex-wrap gap-2.5">
+              {HE_GUIDES.map(([slug, label]) => <li key={slug}><Link href={encodeURI(`/guide/${slug}`)} className="inline-flex items-center min-h-11 px-4 rounded-full border border-line bg-white text-[15px] font-bold text-ink hover:border-accent hover:text-accent">{label}</Link></li>)}
+            </ul>
+          </section>
+        )}
 
         {/* the open weeks with real prices, and a way into the booking */}
         <div className="max-w-[860px] w-full">
