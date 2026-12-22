@@ -15,7 +15,7 @@
   ],
   "emoji": "🎫",
   "published": "2026-10-23",
-  "updated": "2026-10-23",
+  "updated": "2026-12-22",
   "intro": "Le forfait adulte 6 jours coûte **367,50 € à Val Thorens-Orelle** et **421 € pour l’ensemble des 3 Vallées** à partir du 19 décembre 2026, selon la grille officielle de la SETAM, l’exploitant des remontées de Val Thorens. Jusqu’au 18 décembre, comptez 330,50 € et 378,50 € (les 3 Vallées ouvrent le 5 décembre), un prix que le forfait 3 Vallées retrouve du 10 au 18 avril 2027. En pleine saison, la journée vaut 73,50 € à Val Thorens-Orelle et 84,20 € pour les 3 Vallées, et les moins de 5 ans skient gratuitement.",
   "sections": [
     {
@@ -247,7 +247,7 @@
     {
       "heading": "Où acheter son forfait : en ligne ou à la station ?",
       "paragraphs": [
-        "La SETAM vend les forfaits en ligne sur [ski.valthorens.com](https://ski.valthorens.com/) et à ses caisses et distributeurs dans la station. SkiShare ne vend pas de forfaits sur ce site."
+        "La SETAM vend les forfaits en ligne sur [ski.valthorens.com](https://ski.valthorens.com/) et à ses caisses et distributeurs dans la station. Sur les pages en français de SkiShare, on réserve seulement l'appartement. Un forfait peut être ajouté à un appartement sur les [pages en hébreu de SkiShare](/packages)."
       ],
       "list": [
         "**En ligne.** Envoi gratuit à domicile si vous commandez au moins 10 jours avant le premier jour de ski (pas d’envoi aux États-Unis), retrait à un distributeur de la station avec le code reçu par e-mail, ou rechargement d’une carte que vous avez déjà (numéro commençant par 01-1614). Retrait et rechargement restent possibles jusqu’à la dernière minute.",
@@ -321,7 +321,7 @@
     },
     {
       "q": "Peut-on acheter son forfait auprès de SkiShare ?",
-      "a": "Non. Sur ce site, SkiShare loue uniquement des appartements. Les forfaits sont vendus par la SETAM, qui exploite les remontées de Val Thorens, en ligne sur ski.valthorens.com et dans la station."
+      "a": "Pas sur les pages en français, où l'on réserve seulement l'appartement. Sur les pages en hébreu de SkiShare, un forfait peut être ajouté à un appartement. Les forfaits sont vendus par la SETAM, qui exploite les remontées de Val Thorens, en ligne sur ski.valthorens.com et dans la station."
     }
   ],
   "sources": [
