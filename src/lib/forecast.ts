@@ -10,17 +10,20 @@ export type Day = {
   date: string; code: number; max: number; min: number; topMax: number; topMin: number;
   snow: number; rainChance: number; wind: number; gusts: number; freezing: number | null;
 };
+/** two hours of the coming day, in the village; snow falls between `time` and two hours later */
+export type Slot = { time: string; code: number; temp: number; feels: number; snow: number; wind: number };
 export type Forecast = {
   updated: string;
   now: { temp: number; code: number; wind: number; topTemp: number; feels: number };
   days: Day[];
+  hours: Slot[];
   snow7: number;
 };
 
 type OM = {
   current?: { time: string; temperature_2m: number; apparent_temperature?: number; weather_code: number; wind_speed_10m: number };
   daily?: Record<string, (number | string)[]>;
-  hourly?: { time: string[]; freezing_level_height?: number[] };
+  hourly?: { time: string[] } & Record<string, (number | string)[]>;
 };
 
 const BASE = "https://api.open-meteo.com/v1/forecast";
@@ -36,7 +39,7 @@ async function om(elevation: number, extra: string): Promise<OM | null> {
 
 export async function getForecast(): Promise<Forecast | null> {
   const [v, t] = await Promise.all([
-    om(VT.village, "current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&hourly=freezing_level_height"),
+    om(VT.village, "current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&hourly=freezing_level_height,temperature_2m,apparent_temperature,weather_code,snowfall,wind_speed_10m"),
     om(VT.top, "current=temperature_2m&daily=temperature_2m_max,temperature_2m_min"),
   ]);
   if (!v?.daily || !v.current) return null;
@@ -55,6 +58,13 @@ export async function getForecast(): Promise<Forecast | null> {
     wind: Number(d.wind_speed_10m_max?.[i] ?? 0), gusts: Number(d.wind_gusts_10m_max?.[i] ?? 0),
     freezing: fl.has(date) && Number.isFinite(fl.get(date)) ? Math.round(fl.get(date)! / 50) * 50 : null,
   }));
+  // the next 24 hours in steps of two; Open-Meteo's snowfall is the hour before the stamp
+  const h = v.hourly, from = h ? h.time.findIndex(ts => ts > v.current!.time) : -1;
+  const at = (k: string, i: number) => Number(h?.[k]?.[i] ?? NaN);
+  const hours: Slot[] = h && from >= 0 ? Array.from({ length: 12 }, (_, n) => from + n * 2).filter(i => i + 2 < h.time.length).map(i => ({
+    time: h.time[i], code: at("weather_code", i), temp: at("temperature_2m", i), feels: at("apparent_temperature", i),
+    snow: (at("snowfall", i + 1) || 0) + (at("snowfall", i + 2) || 0), wind: at("wind_speed_10m", i),
+  })).filter(x => Number.isFinite(x.temp)) : [];
   return {
     updated: v.current.time,
     now: {
@@ -63,6 +73,7 @@ export async function getForecast(): Promise<Forecast | null> {
       topTemp: Number((t?.current as { temperature_2m?: number } | undefined)?.temperature_2m ?? NaN),
     },
     days,
+    hours,
     snow7: Math.round(days.slice(0, 7).reduce((s, x) => s + (x.snow || 0), 0)),
   };
 }

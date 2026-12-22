@@ -67,10 +67,11 @@ const T = {
   he: {
     crumbs: ["דף הבית", "תחזית ואל טורנס"], home: "/",
     h1: "מזג אוויר ואל טורנס: תחזית ל-10 ימים, שלג וטמפרטורה",
-    lead: "מזג האוויר ומצב השלג בואל טורנס, מתעדכנים כל חצי שעה: בכפר (2,300 מ') ובראש המעליות (3,200 מ'), עם שלג צפוי, רוח וגובה קו הקיפאון.",
+    lead: "מזג האוויר ומצב השלג בואל טורנס, לפי שעות ול-10 ימים, מתעדכנים כל חצי שעה: בכפר (2,300 מ') ובראש המעליות (3,200 מ'), עם שלג צפוי, רוח וגובה קו הקיפאון.",
     now: "עכשיו בואל טורנס", village: "בכפר, 2,300 מ'", top: "בראש ההר, 3,200 מ'", feels: "מרגיש כמו", wind: "רוח", kmh: 'קמ"ש',
     snow7: "שלג צפוי ב-7 הימים הקרובים", cm: 'ס"מ', table: "התחזית ל-10 ימים",
     cols: ["יום", "מזג אוויר", "בכפר", "בראש ההר", "שלג", "רוח", "קו קיפאון"],
+    hourly: "מזג האוויר לפי שעות: 24 השעות הקרובות", hCols: ["שעה", "מזג אוויר", "בכפר", "מרגיש כמו", "שלג", "רוח"], hNote: "בכפר, 2,300 מ'. שעון צרפת, שעה אחת אחרי ישראל. עמודת השלג: כמה צפוי לרדת בשעתיים שמתחילות באותה שעה.", tomorrow: "מחר",
     today: "היום", m: "מ'", updated: "עודכן", source: "נתוני התחזית: Open-Meteo (CC BY 4.0). תחזית היא הערכה, ולפני יום סקי כדאי לבדוק גם את האתר הרשמי של ואל טורנס.",
     ctaH: "בא לכם לתפוס את השלג הזה?", ctaP: "דירות בואל טורנס עם סקי פס, הסעה וציוד, במחיר לאדם.", ctaA: "לדירות בואל טורנס", ctaB: "מזג האוויר בכל חודש",
     monthlyHref: "/guide/מזג-אוויר-ושלג-בואל-טורנס", aptsHref: "/apartments",
@@ -83,6 +84,7 @@ const T = {
     now: "Right now in Val Thorens", village: "Village, 2,300 m", top: "Top of the lifts, 3,200 m", feels: "Feels like", wind: "Wind", kmh: "km/h",
     snow7: "Snow expected in the next 7 days", cm: "cm", table: "10-day forecast",
     cols: ["Day", "Weather", "Village", "Top", "Snow", "Wind", "Freezing level"],
+    hourly: "Hourly forecast: the next 24 hours", hCols: ["Time", "Weather", "Village", "Feels like", "Snow", "Wind"], hNote: "Village, 2,300 m. French time. Snow: what is expected over the two hours that start then.", tomorrow: "Tomorrow",
     today: "Today", m: "m", updated: "Updated", source: "Forecast data: Open-Meteo (CC BY 4.0). A forecast is an estimate; before a ski day, also check the official Val Thorens website.",
     ctaH: "Want to catch this snow?", ctaP: "Apartments in Val Thorens with ski pass, transfer and equipment, priced per person.", ctaA: "Val Thorens apartments", ctaB: "All guides",
     monthlyHref: "/en/guide", aptsHref: "/en/apartments",
@@ -95,6 +97,7 @@ const T = {
     now: "En ce moment à Val Thorens", village: "Village, 2 300 m", top: "Sommet, 3 200 m", feels: "Ressenti", wind: "Vent", kmh: "km/h",
     snow7: "Neige attendue sur 7 jours", cm: "cm", table: "Prévisions à 10 jours",
     cols: ["Jour", "Temps", "Village", "Sommet", "Neige", "Vent", "Isotherme 0 °C"],
+    hourly: "Météo heure par heure : les prochaines 24 heures", hCols: ["Heure", "Temps", "Village", "Ressenti", "Neige", "Vent"], hNote: "Au village, 2 300 m. Heure de Paris. Neige : quantité attendue sur les deux heures qui suivent.", tomorrow: "Demain",
     today: "Aujourd’hui", m: "m", updated: "Mis à jour", source: "Données : Open-Meteo (CC BY 4.0). Une prévision reste une estimation ; avant une journée de ski, consultez aussi le site officiel de Val Thorens.",
     ctaH: "Envie de profiter de cette neige ?", ctaP: "Appartements à Val Thorens avec forfait, transfert et matériel, prix par personne.", ctaA: "Appartements à Val Thorens", ctaB: "Tous les guides",
     monthlyHref: "/fr/guide", aptsHref: "/fr/apartments",
@@ -184,6 +187,37 @@ export default async function WeatherPage({ lang }: { lang: L }) {
                 <span className="font-display font-extrabold text-[40px] leading-none text-accent tabular-nums">{f.snow7} {t.cm}</span>
               </div>
             </section>
+
+            {f.hours.length > 0 && (
+              <section className="flex flex-col gap-4">
+                <h2 className="font-display font-bold text-[22px] md:text-[28px] tracking-tight">{t.hourly}</h2>
+                <div className={`${card} overflow-x-auto`}>
+                  <table className="w-full min-w-[520px] text-[15px]">
+                    <thead>
+                      <tr className="bg-soft text-muted text-[13px]">
+                        {t.hCols.map(c => <th key={c} scope="col" className="px-3 py-2.5 font-bold text-start">{c}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {f.hours.map(x => {
+                        const w = weatherOf(x.code);
+                        return (
+                          <tr key={x.time}>
+                            <th scope="row" className="px-3 py-2.5 font-bold text-start whitespace-nowrap tabular-nums">{x.time.slice(0, 10) !== f.updated.slice(0, 10) ? `${t.tomorrow} ` : ""}{x.time.slice(11, 16)}</th>
+                            <td className="px-3 py-2.5 whitespace-nowrap"><span aria-hidden="true">{w.icon}</span> {w[lang]}</td>
+                            <td className="px-3 py-2.5 tabular-nums font-bold">{deg(x.temp)}</td>
+                            <td className="px-3 py-2.5 tabular-nums">{deg(x.feels)}</td>
+                            <td className={`px-3 py-2.5 tabular-nums whitespace-nowrap ${x.snow >= 0.5 ? "font-bold text-accent" : "text-muted"}`}>{x.snow >= 0.1 ? `${x.snow.toFixed(1)} ${t.cm}` : "–"}</td>
+                            <td className="px-3 py-2.5 tabular-nums whitespace-nowrap">{Math.round(x.wind)} {t.kmh}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-[13px] text-muted">{t.hNote}</p>
+              </section>
+            )}
 
             <section className="flex flex-col gap-4">
               <h2 className="font-display font-bold text-[22px] md:text-[28px] tracking-tight">{t.table}</h2>
