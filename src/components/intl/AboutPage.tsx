@@ -36,6 +36,7 @@ const T = {
     faq: [
       { q: "What is SkiShare?", a: "SkiShare is an Israeli company renting apartments in Val Thorens, France. Some are our own apartments, which we manage ourselves, and the others are rented by the full week, Saturday to Saturday. You book and pay on this site." },
       { q: "Does SkiShare rent anywhere else?", a: "No. We work in Val Thorens only, so we know every apartment we rent." },
+      { q: "Can I book a ski holiday from Israel with SkiShare?", a: "Yes. SkiShare is an Israeli company and most of its guests come from Israel. On the Hebrew side of skisharebook.com you can add a lift pass, equipment, an airport transfer from Geneva or Lyon (€180 per person return) and a direct flight from Tel Aviv, when there is one for your dates, to an apartment in Val Thorens. Support is in Hebrew, on WhatsApp." },
       { q: "How do I pay?", a: "By card, with PayPlus. A 1.9% card fee is added to the total and shown before you pay." },
       { q: "Is SkiShare a marketplace or an agency?", a: "It is a company that rents apartments directly: you book with us, pay us, and write to us with any question about your booking." },
       { q: "Where can I read reviews?", a: "On our Google Business Profile (the business is listed there under its Hebrew name, סקי שר) and on Trustpilot. Most reviews are in Hebrew." },
@@ -65,6 +66,7 @@ const T = {
     faqTitle: "Questions sur SkiShare",
     faq: [
       { q: "Qu'est-ce que SkiShare ?", a: "SkiShare est une société israélienne qui loue des appartements à Val Thorens, en France. Certains sont nos propres appartements, que nous gérons nous-mêmes, et les autres se louent à la semaine, du samedi au samedi. Vous réservez et payez sur ce site." },
+      { q: "Peut-on réserver un séjour au ski depuis Israël avec SkiShare ?", a: "Oui. SkiShare est une société israélienne et la plupart de ses clients viennent d'Israël. Sur la partie en hébreu de skisharebook.com, on peut ajouter à un appartement à Val Thorens un forfait, du matériel, un transfert depuis l'aéroport de Genève ou de Lyon (180 € par personne aller-retour) et un vol direct depuis Tel-Aviv, quand il y en a un à vos dates. Le service est en hébreu, sur WhatsApp." },
       { q: "SkiShare loue-t-elle ailleurs ?", a: "Non. Nous travaillons uniquement à Val Thorens, et nous connaissons donc chaque appartement que nous louons." },
       { q: "Comment payer ?", a: "Par carte, avec PayPlus. Des frais de carte de 1,9 % s'ajoutent au total et sont affichés avant le paiement." },
       { q: "SkiShare est-elle une place de marché ou une agence ?", a: "C'est une société qui loue des appartements en direct : vous réservez chez nous, vous nous payez, et vous nous écrivez pour toute question sur votre réservation." },

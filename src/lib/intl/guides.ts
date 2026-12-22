@@ -30,6 +30,8 @@ import equipmentRentalEn from "./guides/equipment-rental.en.json";
 import equipmentRentalFr from "./guides/equipment-rental.fr.json";
 import skiLessonsEn from "./guides/ski-lessons.en.json";
 import skiLessonsFr from "./guides/ski-lessons.fr.json";
+import kosherEn from "./guides/kosher.en.json";
+import kosherFr from "./guides/kosher.fr.json";
 
 /*
  * The guides of /en/guide and /fr/guide: one JSON file per guide and
@@ -60,7 +62,7 @@ export type IntlGuidePage = IntlGuide & { slug: string; pair: GuidePair };
 const ALL: IntlGuide[] = [
   whenToGoEn, whenToGoFr, apartmentPricesEn, apartmentPricesFr, skiPassEn, skiPassFr,
   whereToStayEn, whereToStayFr, gettingThereEn, gettingThereFr, weatherEn, weatherFr,
-  pistesEn, pistesFr, apresSkiEn, apresSkiFr, familiesEn, familiesFr, beginnersEn, beginnersFr, packingEn, packingFr, compareEn, compareFr, groupsEn, groupsFr, equipmentRentalEn, equipmentRentalFr, skiLessonsEn, skiLessonsFr,
+  pistesEn, pistesFr, apresSkiEn, apresSkiFr, familiesEn, familiesFr, beginnersEn, beginnersFr, packingEn, packingFr, compareEn, compareFr, groupsEn, groupsFr, equipmentRentalEn, equipmentRentalFr, skiLessonsEn, skiLessonsFr, kosherEn, kosherFr,
 ] as IntlGuide[];
 
 /** The guides in this language, in the order of GUIDE_PAIRS. */
@@ -93,6 +95,7 @@ const RELATED: Record<string, string[]> = {
   groups: ["apres-ski", "ski-pass", "when-to-go"],
   "equipment-rental": ["beginners", "packing", "ski-pass"],
   "ski-lessons": ["beginners", "equipment-rental", "families"],
+  kosher: ["getting-there", "where-to-stay", "apartment-prices"],
 };
 
 export function relatedIntlGuides(lang: Lang, key: string, n = 6): IntlGuidePage[] {
