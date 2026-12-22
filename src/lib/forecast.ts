@@ -18,6 +18,8 @@ export type Forecast = {
   days: Day[];
   hours: Slot[];
   snow7: number;
+  /** snow over the seven days before today, in the village (the model's estimate); null when it could not be read */
+  past7: number | null;
 };
 
 type OM = {
@@ -28,8 +30,8 @@ type OM = {
 
 const BASE = "https://api.open-meteo.com/v1/forecast";
 
-async function om(elevation: number, extra: string): Promise<OM | null> {
-  const url = `${BASE}?latitude=${VT.lat}&longitude=${VT.lon}&elevation=${elevation}&timezone=Europe%2FParis&forecast_days=10&${extra}`;
+async function om(elevation: number, extra: string, days = 10): Promise<OM | null> {
+  const url = `${BASE}?latitude=${VT.lat}&longitude=${VT.lon}&elevation=${elevation}&timezone=Europe%2FParis&forecast_days=${days}&${extra}`;
   try {
     const r = await fetch(url, { next: { revalidate: 1800 } });
     if (!r.ok) return null;
@@ -38,9 +40,10 @@ async function om(elevation: number, extra: string): Promise<OM | null> {
 }
 
 export async function getForecast(): Promise<Forecast | null> {
-  const [v, t] = await Promise.all([
+  const [v, t, p] = await Promise.all([
     om(VT.village, "current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&hourly=freezing_level_height,temperature_2m,apparent_temperature,weather_code,snowfall,wind_speed_10m"),
     om(VT.top, "current=temperature_2m&daily=temperature_2m_max,temperature_2m_min"),
+    om(VT.village, "past_days=7&daily=snowfall_sum", 1),
   ]);
   if (!v?.daily || !v.current) return null;
   const d = v.daily as Record<string, number[]> & { time: string[] };
@@ -65,6 +68,7 @@ export async function getForecast(): Promise<Forecast | null> {
     time: h.time[i], code: at("weather_code", i), temp: at("temperature_2m", i), feels: at("apparent_temperature", i),
     snow: (at("snowfall", i + 1) || 0) + (at("snowfall", i + 2) || 0), wind: at("wind_speed_10m", i),
   })).filter(x => Number.isFinite(x.temp)) : [];
+  const past = (p?.daily?.snowfall_sum ?? []).slice(0, 7).map(Number);
   return {
     updated: v.current.time,
     now: {
@@ -75,6 +79,7 @@ export async function getForecast(): Promise<Forecast | null> {
     days,
     hours,
     snow7: Math.round(days.slice(0, 7).reduce((s, x) => s + (x.snow || 0), 0)),
+    past7: past.length === 7 && past.every(Number.isFinite) ? Math.round(past.reduce((s, x) => s + x, 0)) : null,
   };
 }
 

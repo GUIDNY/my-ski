@@ -84,7 +84,7 @@ const T = {
     h1: "מזג אוויר ואל טורנס: תחזית ל-10 ימים, שלג וטמפרטורה",
     lead: "מזג האוויר ומצב השלג בואל טורנס, לפי שעות ול-10 ימים, מתעדכנים כל חצי שעה: בכפר (2,300 מ') ובראש המעליות (3,200 מ'), עם שלג צפוי, רוח וגובה קו הקיפאון.",
     now: "עכשיו בואל טורנס", village: "בכפר, 2,300 מ'", top: "בראש ההר, 3,200 מ'", feels: "מרגיש כמו", wind: "רוח", kmh: 'קמ"ש',
-    snow7: "שלג צפוי ב-7 הימים הקרובים", cm: 'ס"מ', table: "התחזית ל-10 ימים",
+    snow7: "שלג צפוי ב-7 הימים הקרובים", past7: "ירדו בשבעת הימים האחרונים:", cm: 'ס"מ', table: "התחזית ל-10 ימים",
     cols: ["יום", "מזג אוויר", "בכפר", "בראש ההר", "שלג", "רוח", "קו קיפאון"],
     hourly: "מזג האוויר לפי שעות: 24 השעות הקרובות", hCols: ["שעה", "מזג אוויר", "בכפר", "מרגיש כמו", "שלג", "רוח"], hNote: "בכפר, 2,300 מ'. שעון צרפת, שעה אחת אחרי ישראל. עמודת השלג: כמה צפוי לרדת בשעתיים שמתחילות באותה שעה.", tomorrow: "מחר",
     today: "היום", m: "מ'", updated: "עודכן", source: "נתוני התחזית: Open-Meteo (CC BY 4.0). תחזית היא הערכה, ולפני יום סקי כדאי לבדוק גם את האתר הרשמי של ואל טורנס.",
@@ -94,10 +94,10 @@ const T = {
   },
   en: {
     crumbs: ["Home", "Val Thorens weather"], home: "/en",
-    h1: "Val Thorens weather forecast: 10-day snow forecast",
+    h1: "Val Thorens weather forecast and snow report",
     lead: "The Val Thorens forecast, updated every 30 minutes: in the village (2,300 m) and at the top of the lifts (3,200 m), with snowfall, wind and the freezing level.",
     now: "Right now in Val Thorens", village: "Village, 2,300 m", top: "Top of the lifts, 3,200 m", feels: "Feels like", wind: "Wind", kmh: "km/h",
-    snow7: "Snow expected in the next 7 days", cm: "cm", table: "10-day forecast",
+    snow7: "Snow expected in the next 7 days", past7: "Fell in the last 7 days:", cm: "cm", table: "10-day forecast",
     cols: ["Day", "Weather", "Village", "Top", "Snow", "Wind", "Freezing level"],
     hourly: "Hourly forecast: the next 24 hours", hCols: ["Time", "Weather", "Village", "Feels like", "Snow", "Wind"], hNote: "Village, 2,300 m. French time. Snow: what is expected over the two hours that start then.", tomorrow: "Tomorrow",
     today: "Today", m: "m", updated: "Updated", source: "Forecast data: Open-Meteo (CC BY 4.0). A forecast is an estimate; before a ski day, also check the official Val Thorens website.",
@@ -107,10 +107,10 @@ const T = {
   },
   fr: {
     crumbs: ["Accueil", "Météo Val Thorens"], home: "/fr",
-    h1: "Météo Val Thorens : prévisions neige à 10 jours",
+    h1: "Météo Val Thorens : enneigement et prévisions neige à 10 jours",
     lead: "Les prévisions météo de Val Thorens, mises à jour toutes les 30 minutes : au village (2 300 m) et en haut des pistes (3 200 m), avec chutes de neige, vent et limite pluie-neige.",
     now: "En ce moment à Val Thorens", village: "Village, 2 300 m", top: "Sommet, 3 200 m", feels: "Ressenti", wind: "Vent", kmh: "km/h",
-    snow7: "Neige attendue sur 7 jours", cm: "cm", table: "Prévisions à 10 jours",
+    snow7: "Neige attendue sur 7 jours", past7: "Tombés ces 7 derniers jours :", cm: "cm", table: "Prévisions à 10 jours",
     cols: ["Jour", "Temps", "Village", "Sommet", "Neige", "Vent", "Isotherme 0 °C"],
     hourly: "Météo heure par heure : les prochaines 24 heures", hCols: ["Heure", "Temps", "Village", "Ressenti", "Neige", "Vent"], hNote: "Au village, 2 300 m. Heure de Paris. Neige : quantité attendue sur les deux heures qui suivent.", tomorrow: "Demain",
     today: "Aujourd’hui", m: "m", updated: "Mis à jour", source: "Données : Open-Meteo (CC BY 4.0). Une prévision reste une estimation ; avant une journée de ski, consultez aussi le site officiel de Val Thorens.",
@@ -125,10 +125,11 @@ const NB = " ";
 const deg = (n: number) => (Number.isFinite(n) ? `\u200E${Math.round(n) === 0 ? 0 : Math.round(n)}°` : "–");
 const ilDate = (iso: string) => { const [y, m, d] = iso.split("-"); return `${Number(d)}.${Number(m)}.${y}`; };
 
-function faqs(lang: L, snow7: number | null, d0?: Day) {
+function faqs(lang: L, snow7: number | null, past7: number | null, d0?: Day) {
   const [vo, vc] = LIFT_DATES.val_thorens, [to, tc] = LIFT_DATES.trois_vallees;
   if (lang === "he") return [
     { q: "מה התחזית לואל טורנס השבוע?", a: snow7 === null ? "התחזית מתעדכנת כאן כל חצי שעה." : `בשבעת הימים הקרובים צפויים בכפר כ-${snow7} ס"מ שלג${d0 ? `, והיום הטמפרטורה בכפר בין \u2066${Math.round(d0.min)}\u2069 ל-\u2066${Math.round(d0.max)}\u2069 מעלות` : ""}. הטבלה למעלה מתעדכנת כל חצי שעה.` },
+    ...(past7 === null ? [] : [{ q: "כמה שלג ירד בואל טורנס בשבוע האחרון?", a: `בשבעת הימים האחרונים ירדו בכפר, בגובה 2,300 מ', כ-${past7} ס"מ שלג, לפי ההערכה של Open-Meteo. את עומק השלג על המסלולים ואת המסלולים הפתוחים מפרסם האתר הרשמי של ואל טורנס.` }]),
     { q: "כמה קר בואל טורנס בחורף?", a: "לפי Météo-France, בתחנה בכפר בינואר, החודש הקר ביותר, המינימום הממוצע הוא מינוס 10.3 מעלות והמקסימום הממוצע מינוס 2.1. בראש המעליות, בגובה 3,200 מ', קר יותר." },
     { q: "מתי נפתחת עונת הסקי בואל טורנס?", a: `המעליות של ואל טורנס ואורל פתוחות מ-${ilDate(vo)} עד ${ilDate(vc)}, ושלושת העמקים כולם מ-${ilDate(to)} עד ${ilDate(tc)}.` },
     { q: "מתי יש הכי הרבה שלג בואל טורנס?", a: "בתחנה בכפר השלג הכי עמוק מפברואר עד אפריל, בממוצע 140 עד 152 ס\"מ. ואל טורנס הוא כפר הסקי הגבוה באירופה, ולכן השלג בו מחזיק טוב גם בתחילת העונה ובסופה." },
@@ -136,6 +137,7 @@ function faqs(lang: L, snow7: number | null, d0?: Day) {
   ];
   if (lang === "en") return [
     { q: "What is the Val Thorens forecast this week?", a: snow7 === null ? "The forecast here is updated every 30 minutes." : `About ${snow7} cm of snow is expected in the village over the next 7 days${d0 ? `, and today the village sits between ${Math.round(d0.min)} and ${Math.round(d0.max)} °C` : ""}. The table above updates every 30 minutes.` },
+    ...(past7 === null ? [] : [{ q: "How much snow has fallen in Val Thorens this week?", a: `About ${past7} cm fell in the village (2,300 m) over the last 7 days, by Open-Meteo's estimate. The snow depth on the pistes and the open slopes are published on the official Val Thorens website.` }]),
     { q: "How cold is Val Thorens in winter?", a: "According to Météo-France, at the village station in January, the coldest month, the average low is −10.3 °C and the average high −2.1 °C. At the top of the lifts, 3,200 m, it is colder." },
     { q: "When does the Val Thorens ski season open?", a: `The Val Thorens and Orelle lifts run from ${ilDate(vo)} to ${ilDate(vc)}, and the whole 3 Vallées from ${ilDate(to)} to ${ilDate(tc)}.` },
     { q: "When is there the most snow in Val Thorens?", a: "At the village station the snow is deepest from February to April, 140 to 152 cm on average. Val Thorens is the highest ski resort in Europe, so the snow holds well at both ends of the season too." },
@@ -143,6 +145,7 @@ function faqs(lang: L, snow7: number | null, d0?: Day) {
   ];
   return [
     { q: `Quelle est la météo à Val Thorens cette semaine${NB}?`, a: snow7 === null ? "Les prévisions sont mises à jour ici toutes les 30 minutes." : `Environ ${snow7}${NB}cm de neige sont attendus au village sur les 7 prochains jours${d0 ? `, et aujourd’hui il fait entre ${Math.round(d0.min)} et ${Math.round(d0.max)}${NB}°C au village` : ""}. Le tableau est mis à jour toutes les 30 minutes.` },
+    ...(past7 === null ? [] : [{ q: `Combien de neige est tombée à Val Thorens cette semaine${NB}?`, a: `Environ ${past7}${NB}cm sont tombés au village (2${NB}300${NB}m) ces 7 derniers jours, selon l’estimation d’Open-Meteo. La hauteur de neige sur les pistes et les pistes ouvertes sont publiées sur le site officiel de Val Thorens.` }]),
     { q: `Fait-il froid à Val Thorens en hiver${NB}?`, a: `Selon Météo-France, à la station du village en janvier, le mois le plus froid, la minimale moyenne est de −10,3${NB}°C et la maximale moyenne de −2,1${NB}°C. En haut des pistes, à 3${NB}200${NB}m, il fait plus froid.` },
     { q: `Quand ouvre la saison de ski à Val Thorens${NB}?`, a: `Les remontées de Val Thorens et Orelle sont ouvertes du ${ilDate(vo)} au ${ilDate(vc)}, et tout le domaine des 3${NB}Vallées du ${ilDate(to)} au ${ilDate(tc)}.` },
     { q: `Quand y a-t-il le plus de neige à Val Thorens${NB}?`, a: `À la station du village, la neige est la plus épaisse de février à avril, 140 à 152${NB}cm en moyenne. Val Thorens est la station la plus haute d’Europe, la neige y tient bien en début et en fin de saison.` },
@@ -159,7 +162,7 @@ export default async function WeatherPage({ lang }: { lang: L }) {
   const dir = lang === "he" ? "rtl" : "ltr";
   const dayName = (iso: string, i: number) => i === 0 ? t.today
     : new Date(iso + "T12:00:00").toLocaleDateString(LOC[lang], { weekday: "short", day: "numeric", month: "numeric" });
-  const q = faqs(lang, f ? f.snow7 : null, f?.days[0]);
+  const q = faqs(lang, f ? f.snow7 : null, f ? f.past7 : null, f?.days[0]);
   const url = `${SITE}${BASE_PATH[lang]}`;
   const pageLd = {
     "@context": "https://schema.org", "@type": "WebPage", "@id": `${url}#page`, url, name: t.h1, inLanguage: LOC[lang],
@@ -200,6 +203,7 @@ export default async function WeatherPage({ lang }: { lang: L }) {
               <div className={`${card} p-5 flex flex-col justify-center gap-1 bg-accent-soft border-accent/20`}>
                 <span className="text-[14px] text-muted">{t.snow7}</span>
                 <span className="font-display font-extrabold text-[40px] leading-none text-accent tabular-nums">{f.snow7} {t.cm}</span>
+                {f.past7 !== null && <span className="text-[15px] text-body mt-1">{t.past7} <b className="tabular-nums whitespace-nowrap">{f.past7} {t.cm}</b></span>}
               </div>
             </section>
 
