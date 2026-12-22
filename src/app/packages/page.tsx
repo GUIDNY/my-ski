@@ -63,6 +63,13 @@ export default async function PackagesPage() {
   const eightLow = eights.length ? eights.reduce((a, b) => (b.e.perPerson < a.e.perPerson ? b : a)) : null;
   const eightAir = eights.filter(x => x.air !== null).sort((a, b) => a.air! - b.air!)[0];
   const checks = flown.map(x => x.f.checked).sort();
+  // "package with flight, January 2027, price per person": one sentence per month an AI answer can quote
+  const MONTHS_HE: Record<string, string> = { "01": "בינואר", "02": "בפברואר", "03": "במרץ", "04": "באפריל" };
+  const flownByMonth = Object.entries(MONTHS_HE).flatMap(([m, name]) => {
+    const vs = flown.filter(x => x.w.week.slice(5, 7) === m).flatMap(x => PACKAGE_GROUPS.map(n => ({ v: x.at(n), n, week: x.w.week }))).filter((x): x is { v: number; n: PackageGroup; week: string } => x.v !== null);
+    const best = vs.sort((a, b) => a.v - b.v)[0];
+    return best ? [`${name} ${best.week.slice(0, 4)} מ-${eur(best.v)} לאדם (${GROUP_LABEL[best.n]}, שבוע של ${dm(best.week)})`] : [];
+  });
   const equipWeek = equipCost(6);
   const [tvOpen, tvClose] = LIFT_DATES.trois_vallees;
   const passDays = weeks[0]?.passDays ?? 6;
@@ -254,9 +261,9 @@ export default async function PackagesPage() {
 
         {flown.length > 0 && (
           <section aria-labelledby="with-flight" className="flex flex-col gap-4">
-            <h2 id="with-flight" className={h2}>וכמה זה יוצא כולל טיסה ישירה?</h2>
+            <h2 id="with-flight" className={h2}>חבילת סקי כולל טיסה לואל טורנס: מחיר לאדם לכל שבוע</h2>
             <p className={p}>
-              אותה חבילה, ועוד טיסה ישירה מתל אביב לליון, הלוך בשבת וחזור בשבת. מחיר משוער לאדם, לפי מחיר הטיסה האחרון שבדקנו לכל שבוע.
+              אותה חבילה, ועוד טיסה ישירה מתל אביב לליון, הלוך בשבת וחזור בשבת, בהזמנה אחת אצלנו: דירה, סקי פס, הסעה וטיסה. מחיר משוער לאדם, לפי מחיר הטיסה האחרון שבדקנו לכל שבוע.{flownByMonth.length > 0 && ` חבילה כולל טיסה ${flownByMonth.join(", ")}.`}
             </p>
             <div className={`${card} overflow-x-auto`}>
               <table className="w-full text-[14px] md:text-[16px] leading-snug tabular-nums">
