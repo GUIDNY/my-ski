@@ -106,7 +106,8 @@ function guideInLang(pathname: string, to: SiteLang): string | null {
 export function hebrewEquivalent(rest: string): string | null {
   if (rest === "") return "/";
   if (["/apartments", "/terms", "/privacy", "/pay/success", "/pay/failure", "/guide", "/val-thorens-weather", "/about"].includes(rest)) return rest;
-  if (/^\/apartments\/[0-9a-f-]{36}$/i.test(rest)) return rest;
+  // "studio-4-guests-val-thorens-<id>" as well as the bare id
+  if (/^\/apartments\/(?:[a-z0-9-]+-)?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(rest)) return rest;
   return null;
 }
 
