@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const d = f?.days[0];
   const r = Math.round;
   const live = f && d
-    ? `Météo à Val Thorens le ${fmtDay(d.date, "fr")} : de ${r(d.min)} à ${r(d.max)} °C au village, ${r(d.topMin)} °C au sommet, et environ ${r(f.snow7)} cm de neige attendus sur 7 jours. `
+    ? `Météo à Val Thorens le ${fmtDay(d.date, "fr")} : de ${r(d.min)} à ${r(d.max)} °C au village, ${r(d.topMin)} °C au sommet, et ${r(f.snow7) >= 1 ? `environ ${r(f.snow7)} cm de neige attendus` : "pas de nouvelle neige attendue"} sur 7 jours. `
     : "Météo de Val Thorens en ce moment : températures au village et au sommet, et neige attendue. ";
   return pageMetadata("fr", "/val-thorens-weather", {
     title: "Météo Val Thorens : neige et prévisions à 10 jours | SkiShare",

@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const d = f?.days[0];
   const r = Math.round;
   const live = f && d
-    ? `Val Thorens weather on ${fmtDay(d.date, "en")}: ${r(d.min)} to ${r(d.max)} °C in the village, ${r(d.topMin)} °C at the top, and about ${r(f.snow7)} cm of snow expected over the next 7 days. `
+    ? `Val Thorens weather on ${fmtDay(d.date, "en")}: ${r(d.min)} to ${r(d.max)} °C in the village, ${r(d.topMin)} °C at the top, and ${r(f.snow7) >= 1 ? `about ${r(f.snow7)} cm of snow expected` : "no new snow expected"} over the next 7 days. `
     : "Val Thorens weather now: temperature in the village and at the top, and how much snow is expected. ";
   return pageMetadata("en", "/val-thorens-weather", {
     title: "Val Thorens weather forecast and snow report, 10 days | SkiShare",
