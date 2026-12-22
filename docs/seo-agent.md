@@ -81,7 +81,8 @@ Open topics (Hebrew queries):
 - [ ] EN/FR twin of the New Year guide ("val thorens new year", "nouvel an val thorens") once valthorens.com publishes the 2026 program
 - [ ] Kosher guide follow-up: add Shabbat candle-lighting/havdalah times for Val Thorens per week (hebcal.com blocked this run), the official valthorens.com shops page (blocked) instead of Bottin, Carrefour Montagne hours, and kosher shops in Lyon (not checked). EN/FR twin is not needed (Israeli query)
 - [ ] Les Menuires guide follow-up: les3vallees.com/fr/station/les-menuires was blocked (permission not answered); add its official figures and the winter inter-resort shuttle timetable (static.lesmenuires.com/files/shuttle-schedules-vallee-belleville-winter-fr-en.pdf, not read) to /guide/ואל-טורנס-או-לה-מנואיר. Lift/piste names of the Val Thorens–Les Menuires link were not on any page read, so the guide names none
-- [ ] New idea: "סן מרטן דה בלוויל" / Orelle as the quiet third village of the valley (only with official pages; may fold into the Les Menuires guide instead)
+- [x] סן מרטן דה בלוויל ואורל (22.12): https://skisharebook.com/guide/סן-מרטן-דה-בלוויל-ואורל
+- [ ] St-Martin/Orelle guide follow-up: Orelle village altitude (~900 m) is from alti-mag, gondola length/altitudes not on any official page read (remontees-mecaniques.net 4xx); the Orelle valley-gondola last descent time, the Orelle pass PDF prices, the outdoor car-park count (300 on the car-park page, 350 on the access page, so the guide says "more than 1,000") and the St-Martin free-bus timetable were not read. EN/FR twin ("saint martin de belleville or val thorens", "orelle val thorens accès")
 - [ ] EN/FR twin of the Les Menuires comparison ("val thorens or les menuires", "val thorens ou les menuires")
 - [ ] February guide follow-up: les3vallees.com/en/guide/all-year/in-february was blocked (permission not answered); add its tips, and any official February 2027 events from valthorens.com, once readable. EN/FR twin ("val thorens in february", "val thorens en février / vacances d'hiver")
 - [ ] Lessons guide: still overlaps the beginners guide (it already targets "שיעורי סקי בואל טורנס"); improve that guide's lessons section instead of a new page
@@ -131,6 +132,7 @@ Open topics (Hebrew queries):
 - [ ] New idea: Megève / Saint-Gervais or Serre Chevalier comparison, only if Search Console shows the query
 - [ ] Cost and couples guides: the package tables are dated 18.12.2026; refresh again late January (copy from the live /packages table)
 Done:
+- 2026-12-22: סן-מרטן-דה-בלוויל ואורל: https://skisharebook.com/guide/סן-מרטן-דה-בלוויל-ואורל
 - 2026-12-20: ואל טורנס או שאמוני: https://skisharebook.com/guide/ואל-טורנס-או-שאמוני
 - 2026-12-19: ואל טורנס או אלפ ד'ואז ולה דו אלפ: https://skisharebook.com/guide/ואל-טורנס-או-אלפ-דואז-ולה-דו-אלפ
 - 2026-12-18: ואל טורנס או לה פלאן ולז ארק (Paradiski): https://skisharebook.com/guide/ואל-טורנס-או-לה-פלאן-ולז-ארק
@@ -277,3 +279,4 @@ Done:
 - A new file under `src/lib/intl/guides/` needs `git add -f`: on Idan's computer a local ignore rule (`guides/`, meant for a private folder) hides it, and the build then fails (22.12, ced2ba4).
 - 22.12, late: new EN/FR guide "short-break" (4 nights midweek; no other page gave a 2027 price for this in two searches); real dated prices added to the Hebrew short-holiday, Passover and semester-break guides. Refresh the dated examples when the flights are checked again (Passover flights are from 5.12).
 - 22.12, late: January, February, March and April guides now show a table of real per-person prices with a direct flight (own apartments, days with a Lyon flight). To refresh: recent direct flights in the flight cache x the live apartment price for the same dates.
+- 2026-12-22 (daily run): New guide /guide/סן-מרטן-דה-בלוויל-ואורל (short answer; table VT / St-Martin / Orelle: altitude, valley, 2026/27 season (St-Martin 12.12–18.4, Orelle with VT 21.11–2.5), local pass, way up, link to VT, nearest station; St-Martin from st-martin-belleville.com and ANMSM (1,450 m, 160 km shared with Les Menuires, colour split, Col de Tougnète, free bus Sun–Fri to VT via Les Menuires); Orelle from orelle.net (gondola 13 + 7 min to Cime Caron, 9 runs, Lory 4 km, parking €9/day, Saint-Michel Valloire shuttle €2.50 / free with TER) and valthorens.com (45 min Orelle–VT); pass table; where to stay; booking steps; 7 FAQ, 21 sources). Linked from the Les Menuires and 3 Vallées guides (+ RELATED). Vercel success first try, page 200 (also as Googlebot), IndexNow 3 URLs, sweep 167/167 200. No Chrome, no Search Console.
