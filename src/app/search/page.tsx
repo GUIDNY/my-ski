@@ -150,9 +150,11 @@ function DealToggle({ value, onChange }: { value: "full" | ""; onChange: (v: "fu
 }
 
 /* ── Result card ──────────────────────────────────────────── */
-function AptCard({ apt, nights, checkin, checkout, guests, deal, rules, badge, extras, flight, withFlight = false }: {
+function AptCard({ apt, nights, checkin, checkout, guests, deal, rules, priceReady, badge, extras, flight, withFlight = false }: {
   apt: Apartment; nights: number; checkin: string; checkout: string; guests: number; deal?: string;
   rules: PricingRule[]; badge?: string;
+  /** false while the nightly prices of this apartment are on their way: never show the base price instead */
+  priceReady: boolean;
   /** full deal: what it adds per person for these dates (null before the dates or the pass prices are known) */
   extras: Extras | null; flight: DirectFlightState;
   /** full deal with the direct flight in the price (when one was found) */
@@ -225,7 +227,9 @@ function AptCard({ apt, nights, checkin, checkout, guests, deal, rules, badge, e
 
         <div className="md:w-[210px] shrink-0 flex flex-col gap-3 border-t md:border-t-0 border-line pt-4 md:pt-0 md:items-end md:text-left md:justify-between">
           <div className="flex flex-col gap-0.5 md:items-end">
-            {dealReady ? (
+            {hasDates && !week && !priceReady ? (
+              <span className="text-[15px] text-muted min-h-[58px] flex items-center" role="status">בודקים מחיר…</span>
+            ) : dealReady ? (
               <>
                 <div className="flex items-baseline gap-1.5">
                   <span className="font-display font-extrabold text-[28px] md:text-[30px] leading-none text-ink">{eur(pkgPerPerson)}</span>
@@ -305,11 +309,13 @@ function ComboCard({ a, b, total, cap, checkin, checkout, guests, nights, flight
         </div>
         <div className="md:w-[210px] shrink-0 flex flex-col gap-3 border-t md:border-t-0 border-line pt-4 md:pt-0 md:items-end md:justify-between">
           <div className="flex flex-col gap-0.5 md:items-end">
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-display font-extrabold text-[28px] md:text-[30px] leading-none text-ink">{eur(total)}</span>
-              <span className="text-[15px] text-muted">לשתיהן</span>
-            </div>
-            {guests > 1 && <span className="text-[14px] text-muted">≈ {eur(Math.round(total / guests))} לאדם</span>}
+            {total === Infinity ? <span className="text-[15px] text-muted min-h-[58px] flex items-center" role="status">בודקים מחיר…</span> : <>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-display font-extrabold text-[28px] md:text-[30px] leading-none text-ink">{eur(total)}</span>
+                <span className="text-[15px] text-muted">לשתיהן</span>
+              </div>
+              {guests > 1 && <span className="text-[14px] text-muted">≈ {eur(Math.round(total / guests))} לאדם</span>}
+            </>}
           </div>
           <span className={`${btn.primary} w-full`}>להמשך הזמנה <IcoArrow /></span>
         </div>
@@ -364,18 +370,14 @@ function SearchPage() {
       const list = Array.isArray(apts) ? apts : [];
       setApartments(list);
       setLoading(false);
-      if (!list.length) return;
-      Promise.all(
-        list.map(apt =>
-          fetch(`/api/pricing-rules?apartment_id=${apt.id}`)
-            .then(r => r.json())
-            .then(rules => ({ id: apt.id, rules: Array.isArray(rules) ? rules : [] }))
-        )
-      ).then(results => {
-        const map: RulesMap = {};
-        results.forEach(({ id, rules }) => { map[id] = rules; });
-        setRulesMap(map);
-      });
+      // only our own apartments are priced by the night (the weekly ones carry their price),
+      // and each price shows as soon as it is in, without waiting for the others
+      for (const apt of list) if (!isAgency(apt)) {
+        fetch(`/api/pricing-rules?apartment_id=${apt.id}`)
+          .then(r => r.json())
+          .catch(() => [])
+          .then(rules => setRulesMap(m => ({ ...m, [apt.id]: Array.isArray(rules) ? rules : [] })));
+      }
     });
   }, []);
 
@@ -430,6 +432,7 @@ function SearchPage() {
   const priceFor = (a: Apartment) => {
     const week = matchingWeek(a, checkin, checkout);
     if (week) return week.price;
+    if (checkin && checkout && nights > 0 && !rulesMap[a.id]) return Infinity; // its price isn't in yet
     return checkin && checkout && nights > 0
       ? calcTotalForRange(checkin, checkout, Number(a.price_per_night), rulesMap[a.id] ?? [])
       : Number(a.price_per_night) * Math.max(nights, 1);
@@ -437,10 +440,11 @@ function SearchPage() {
   // "recommended": our own apartments first, and among them the ones the size
   // of the group before ones much bigger (4 people shouldn't open on a flat for 8)
   const fitRank = (a: Apartment) => (isAgency(a) ? 2 : 0) + (capacity(a) - guests >= 3 ? 1 : 0);
+  const cmp = (x: number, y: number) => (x === y ? 0 : x - y); // two prices still on their way are both Infinity
   const shown = sort === "price"
-    ? [...filtered].sort((x, y) => priceFor(x) - priceFor(y))
+    ? [...filtered].sort((x, y) => cmp(priceFor(x), priceFor(y)))
     : [...filtered].sort((x, y) => fitRank(x) - fitRank(y));
-  const cheapestId = shown.length > 1 && checkin && checkout
+  const cheapestId = shown.length > 1 && checkin && checkout && shown.every(a => priceFor(a) !== Infinity)
     ? shown.reduce((best, a) => (priceFor(a) < priceFor(best) ? a : best), shown[0]).id : "";
 
   // No single apartment is big enough → suggest combinations of two
@@ -451,14 +455,14 @@ function SearchPage() {
     ? available.flatMap((a, i) => available.slice(i + 1)
         .filter(b => capacity(a) + capacity(b) >= guests)
         .map(b => ({ a, b, total: priceFor(a) + priceFor(b), cap: capacity(a) + capacity(b) })))
-        .sort((x, y) => x.total - y.total)
+        .sort((x, y) => cmp(x.total, y.total))
     : [];
 
   /* "From €X a night": the lowest average night among our own apartments
      that are free for these dates and big enough for the group (agency
      apartments are priced by the week, so they're not in this figure) */
   const nightlyApts = fits.filter(a => a.source !== "la_cime");
-  const minPrice = nightlyApts.length
+  const minPrice = nightlyApts.length && nightlyApts.every(a => priceFor(a) !== Infinity)
     ? Math.min(...nightlyApts.map(a => {
         if (!checkin || !checkout || nights === 0) return Number(a.price_per_night);
         return Math.round(priceFor(a) / nights);
@@ -689,7 +693,7 @@ function SearchPage() {
               {shown.map(apt => (
                 <AptCard key={apt.id} apt={apt} nights={nights}
                   checkin={checkin} checkout={checkout} guests={guests} deal={deal}
-                  rules={rulesMap[apt.id] ?? []} badge={apt.id === cheapestId ? "הכי זול" : undefined}
+                  rules={rulesMap[apt.id] ?? []} priceReady={!!rulesMap[apt.id]} badge={apt.id === cheapestId ? "הכי זול" : undefined}
                   extras={extras} flight={flight} withFlight={withFlight} />
               ))}
             </div>

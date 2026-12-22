@@ -210,8 +210,16 @@ const IcoFilter = () => ico(<><path d="M4 6h16M7 12h10M10 18h4" /></>, 18);
 const IcoArrow = () => ico(<path d="M19 12H5M11 6l-6 6 6 6" />, 18);
 const IcoClose = () => ico(<path d="M6 6l12 12M18 6L6 18" />, 20);
 
-function ApartmentCard({ apt, checkin, checkout, guests, rules, fromNightPrice, priority = false }: {
+type ListProps = {
+  initialApartments: Apartment[]; intro?: ReactNode; fromNights?: Record<string, number>;
+  /** the nightly prices of our own apartments for the dates in the address ("checkin|checkout") */
+  initialRules?: { key: string; rules: Record<string, PricingRule[]> } | null;
+};
+
+function ApartmentCard({ apt, checkin, checkout, guests, rules, priceReady, fromNightPrice, priority = false }: {
   apt: Apartment; checkin: string; checkout: string; guests: number; rules: PricingRule[]; fromNightPrice?: number;
+  /** false while the nightly prices of this apartment are on their way: never show the base price instead */
+  priceReady: boolean;
   /** one of the first cards on screen: its photo loads at once (the first is the page's largest paint) */
   priority?: boolean;
 }) {
@@ -289,6 +297,8 @@ function ApartmentCard({ apt, checkin, checkout, guests, rules, fromNightPrice, 
                 </span>
                 <span className="text-[14px] text-muted">שבוע מלא</span>
               </>
+            ) : nights > 0 && !priceReady ? (
+              <span className="text-[15px] text-muted min-h-[26px] flex items-center" role="status">בודקים מחיר…</span>
             ) : nights > 0 ? (
               <>
                 <span className="flex items-baseline gap-1.5 flex-wrap">
@@ -387,7 +397,7 @@ function CalendarOverlay({ guests, onApply, onClose }: {
   );
 }
 
-function ApartmentsPage({ initialApartments, intro, fromNights = {} }: { initialApartments: Apartment[]; intro?: ReactNode; fromNights?: Record<string, number> }) {
+function ApartmentsPage({ initialApartments, intro, fromNights = {}, initialRules }: ListProps) {
   const params   = useSearchParams();
   const router   = useRouter();
   const checkin  = params.get("checkin")  ?? "";
@@ -418,17 +428,18 @@ function ApartmentsPage({ initialApartments, intro, fromNights = {} }: { initial
   useEffect(() => {
     if (!datesChosen) return;
     const own = apartments.filter(a => a.source !== "la_cime");
-    Promise.all(
-      own.map(apt =>
-        fetch(`/api/pricing-rules?apartment_id=${apt.id}`)
-          .then(r => r.json())
-          .then(r => [apt.id, Array.isArray(r) ? r : []] as [string, PricingRule[]])
-          .catch(() => [apt.id, []] as [string, PricingRule[]])
-      )
-    ).then(entries => setRulesMap(Object.fromEntries(entries)));
+    for (const apt of own) {
+      fetch(`/api/pricing-rules?apartment_id=${apt.id}`)
+        .then(r => r.json())
+        .catch(() => [])
+        .then(r => setRulesMap(m => ({ ...m, [apt.id]: Array.isArray(r) ? r : [] })));
+    }
   }, [apartments, datesChosen]);
 
   const rangeKey = checkin && checkout ? `${checkin}|${checkout}` : "";
+  // the server already priced the dates of the address it was asked for
+  const rulesFor = (id: string): PricingRule[] | undefined =>
+    rulesMap[id] ?? (rangeKey && initialRules?.key === rangeKey ? initialRules.rules[id] : undefined);
   useEffect(() => {
     if (!rangeKey) return;
     let cancelled = false;
@@ -649,7 +660,7 @@ function ApartmentsPage({ initialApartments, intro, fromNights = {} }: { initial
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 md:gap-6">
                 {shown.map((apt, i) => (
-                  <ApartmentCard key={apt.id} apt={apt} checkin={checkin} checkout={checkout} guests={guests} rules={rulesMap[apt.id] ?? []} fromNightPrice={fromNights[apt.id]} priority={current === 1 && i < 3} />
+                  <ApartmentCard key={apt.id} apt={apt} checkin={checkin} checkout={checkout} guests={guests} rules={rulesFor(apt.id) ?? []} priceReady={!!rulesFor(apt.id)} fromNightPrice={fromNights[apt.id]} priority={current === 1 && i < 3} />
                 ))}
               </div>
             )}
@@ -698,10 +709,10 @@ function ApartmentsPage({ initialApartments, intro, fromNights = {} }: { initial
   );
 }
 
-export default function ApartmentsClient({ initialApartments, intro, fromNights }: { initialApartments: Apartment[]; intro?: ReactNode; fromNights?: Record<string, number> }) {
+export default function ApartmentsClient({ initialApartments, intro, fromNights, initialRules }: ListProps) {
   return (
     <Suspense fallback={<SkiLoader />}>
-      <ApartmentsPage initialApartments={initialApartments} intro={intro} fromNights={fromNights} />
+      <ApartmentsPage initialApartments={initialApartments} intro={intro} fromNights={fromNights} initialRules={initialRules} />
     </Suspense>
   );
 }
