@@ -1,13 +1,25 @@
 import type { Metadata } from "next";
 import WeatherPage from "@/components/WeatherPage";
 import { pageMetadata } from "@/lib/intl/metadata";
+import { getForecast } from "@/lib/forecast";
+import { fmtDay } from "@/lib/intl/format";
 
 export const revalidate = 1800;
 
-export const metadata: Metadata = pageMetadata("fr", "/val-thorens-weather", {
-  title: "Météo Val Thorens : neige et prévisions à 10 jours | SkiShare",
-  description: "Météo de Val Thorens à 10 jours, mise à jour toutes les 30 minutes : températures au village et au sommet, enneigement, neige tombée et attendue, vent, isotherme 0 °C et webcams en direct.",
-});
+// the description opens with today's numbers and their date, so the search result itself answers
+// "how cold, how much snow"; the plain text when the forecast can't be read
+export async function generateMetadata(): Promise<Metadata> {
+  const f = await getForecast().catch(() => null);
+  const d = f?.days[0];
+  const r = Math.round;
+  const live = f && d
+    ? `Météo à Val Thorens le ${fmtDay(d.date, "fr")} : de ${r(d.min)} à ${r(d.max)} °C au village, ${r(d.topMin)} °C au sommet, et environ ${r(f.snow7)} cm de neige attendus sur 7 jours. `
+    : "Météo de Val Thorens en ce moment : températures au village et au sommet, et neige attendue. ";
+  return pageMetadata("fr", "/val-thorens-weather", {
+    title: "Météo Val Thorens : neige et prévisions à 10 jours | SkiShare",
+    description: live + "Prévisions à 10 jours et heure par heure, enneigement, vent, isotherme 0 °C et webcams en direct, mises à jour toutes les 30 minutes.",
+  });
+}
 
 export default function Page() {
   return <WeatherPage lang="fr" />;
