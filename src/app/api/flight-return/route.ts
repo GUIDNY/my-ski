@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { flightSell } from "@/lib/flight-margin";
-import { ignavOn, ignavSearch, ignavTripOk, sameFlight, sameTime } from "@/lib/ignav";
+import { ignavOn, ignavSearch, ignavTripOk, readyWithin, sameFlight, sameTime } from "@/lib/ignav";
 import { createServerClient } from "@/lib/supabase-server";
 import { buildGoogleFlightsUrl, buildGoogleFlightsOneWayUrl } from "@/lib/google-flights";
 import { resultRows, cheapest, pickReturn, type ResultRow } from "@/lib/google-flights-parse";
@@ -108,7 +108,9 @@ export async function GET(req: NextRequest) {
 
   if (ignavOn() && ignavTripOk(trip)) {
     try {
-      const f = sameFlight(await ignavSearch(trip), shown);
+      const flights = await readyWithin(ignavSearch(trip), 25_000);
+      if (!flights) throw new Error("still waiting");
+      const f = sameFlight(flights, shown);
       if (f) return NextResponse.json({
         ok: true, nonstop: true, price: flightSell(f.price), url: buildGoogleFlightsUrl(checkin, checkout, origin, dest, true),
         outbound: f.outbound, return: f.ret, source: "ignav", checkedAt: new Date().toISOString(),

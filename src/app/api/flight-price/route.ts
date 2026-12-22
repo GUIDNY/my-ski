@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase-server";
 import { buildGoogleFlightsUrl } from "@/lib/google-flights";
 import { GROUP_FLIGHT_RULE, flightSell as sell } from "@/lib/flight-margin";
-import { ignavOn, ignavSearch, ignavTripOk, IGNAV_SINCE } from "@/lib/ignav";
+import { ignavOn, ignavSearch, ignavTripOk, readyWithin, IGNAV_HEAD_START_MS, IGNAV_SINCE, type IgnavDirect } from "@/lib/ignav";
 import puppeteer, { type Page } from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
 
 export const runtime = "nodejs";
-export const maxDuration = 150; // Ignav (up to 12s), then Google
+export const maxDuration = 150; // Ignav (12s alone, then together with Google)
 
 const CACHE_HOURS = 6;
 // a direct flight seen in the last day is shown (its price may have moved a little)
@@ -288,29 +288,49 @@ export async function GET(req: NextRequest) {
     }, FAILED_CACHE);
   };
 
+  const answerIgnav = async (best: IgnavDirect) => {
+    const checkedAt = new Date().toISOString();
+    const url = buildGoogleFlightsUrl(checkin, checkout, origin, dest, true);
+    const { airline, departTime, arriveTime } = best.outbound;
+    const { error: saveErr } = await db.from("flight_price_cache").upsert(
+      { ...trip, price_eur: best.price, nonstop: true, checked_at: checkedAt, url, airline, depart_time: departTime, arrive_time: arriveTime },
+      { onConflict: "origin,dest,checkin,checkout" });
+    if (saveErr) console.error("flight-price cache write failed:", saveErr.message);
+    return NextResponse.json({ price: sell(best.price), nonstop: true, url, airline, departTime, arriveTime, checkedAt, cached: false, ...GROUP_FLIGHT_RULE },
+      { headers: { "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600" } });
+  };
+
+  // still running after its head start: Google is asked too, and the first direct flight wins
+  let late: Promise<IgnavDirect | null> | null = null;
   if (ignav) {
+    const job = ignavSearch(trip).then(f => f[0]);
     try {
-      const best = (await ignavSearch(trip))[0];
-      const checkedAt = new Date().toISOString();
-      const url = buildGoogleFlightsUrl(checkin, checkout, origin, dest, true);
-      const { airline, departTime, arriveTime } = best.outbound;
-      const { error: saveErr } = await db.from("flight_price_cache").upsert(
-        { ...trip, price_eur: best.price, nonstop: true, checked_at: checkedAt, url, airline, depart_time: departTime, arrive_time: arriveTime },
-        { onConflict: "origin,dest,checkin,checkout" });
-      if (saveErr) console.error("flight-price cache write failed:", saveErr.message);
-      return NextResponse.json({ price: sell(best.price), nonstop: true, url, airline, departTime, arriveTime, checkedAt, cached: false, ...GROUP_FLIGHT_RULE },
-        { headers: { "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600" } });
+      const best = await readyWithin(job, IGNAV_HEAD_START_MS);
+      if (best) return answerIgnav(best);
+      late = job.catch(e => { console.warn("flight-price: no late Ignav flight either:", e instanceof Error ? e.message : e); return null; });
     } catch (e) {
       // not "no direct flight": Google is asked too, and only its sure answer says that
       console.warn("flight-price: no Ignav flight, asking Google:", e instanceof Error ? e.message : e);
     }
   }
+  // what is said when Google has no answer: a late Ignav flight, the last flight seen, or "could not check"
+  const noGoogle = async (extra: object = {}) => {
+    const best = await late;
+    if (best) return answerIgnav(best);
+    return answerLastSeen() ?? NextResponse.json({ price: null, error: failText, ...extra }, FAILED_CACHE);
+  };
 
   // Google said "unusual traffic" a moment ago: it isn't asked, and the answer is "we could not check"
-  if (Date.now() < pausedUntil) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText, paused: true }, FAILED_CACHE);
+  if (Date.now() < pausedUntil) return noGoogle({ paused: true });
 
   try {
-    const { price, nonstop, sure, url, airline, departTime, arriveTime } = await checkOnce(checkin, checkout, origin, dest);
+    const google = checkOnce(checkin, checkout, origin, dest);
+    if (late) {
+      google.catch(() => {}); // handled below, or not needed when Ignav answers first
+      const first = await Promise.race([late.then(f => f ?? google.then(() => null)), google.then(() => null)]);
+      if (first) return answerIgnav(first);
+    }
+    const { price, nonstop, sure, url, airline, departTime, arriveTime } = await google;
     const checkedAt = new Date().toISOString();
     // Caching is best-effort — a schema mismatch (e.g. a new column not
     // existing yet) must never take down the live price response below.
@@ -333,16 +353,13 @@ export async function GET(req: NextRequest) {
     }
     // Google answered nothing readable (its "Oops" page): say the check failed, not "no direct flight"
     // the same when only a flight with a stop was read and the direct search never loaded
-    if (price === null || (!nonstop && !sure)) return answerLastSeen() ?? NextResponse.json({ price: null, error: failText }, FAILED_CACHE);
+    if (price === null || (!nonstop && !sure)) return noGoogle();
     // a direct flight found: the CDN keeps this answer for 6 hours (per dates and airport),
     // so the next visitor gets it at once; a "no direct flight" isn't kept (the search can miss one)
     return NextResponse.json({ price: sell(price), nonstop, url, airline, departTime, arriveTime, checkedAt, cached: false, ...GROUP_FLIGHT_RULE },
       nonstop ? { headers: { "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=3600" } } : undefined);
   } catch (e) {
     console.error("flight-price scrape failed", e);
-    // the last direct flight seen rather than nothing
-    const last = answerLastSeen();
-    if (last) return last;
-    return NextResponse.json({ price: null, error: failText, ...(e instanceof GoogleRefused ? { paused: true } : {}) }, FAILED_CACHE);
+    return noGoogle(e instanceof GoogleRefused ? { paused: true } : {});
   }
 }

@@ -13,9 +13,18 @@
 export const MAX_FARE_EUR = 1000;
 /** when Ignav went live: an older saved "no direct flight" was only Google's answer */
 export const IGNAV_SINCE = "2026-12-01T17:01:00Z";
-/** all the tries together: Google may still have to be asked after it */
-// (2.12.2026: 25 s made a visitor wait 30-40 s when Ignav had nothing and Google was asked after it)
-const TOTAL_MS = 12_000;
+/** all the tries together. (22.12.2026: with 12 s half the searches were cut off, and Google, asked
+ * instead, almost never loaded, so customers saw "could not check". The routes don't wait this long
+ * alone: see IGNAV_HEAD_START_MS) */
+const TOTAL_MS = 45_000;
+/** how long Ignav is waited for by itself; after it Google is asked too, and a late Ignav answer still counts */
+export const IGNAV_HEAD_START_MS = 12_000;
+/** the job's value if it is ready in time, null when it is still running; a failed job throws */
+export async function readyWithin<T>(job: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try { return await Promise.race([job, new Promise<null>(r => { timer = setTimeout(() => r(null), ms); })]); }
+  finally { clearTimeout(timer); }
+}
 export type IgnavLeg = { departTime: string; arriveTime: string; airline: string | null };
 export type IgnavDirect = { price: number; outbound: IgnavLeg; ret: IgnavLeg };
 export type IgnavTrip = { origin: string; dest: string; checkin: string; checkout: string };
@@ -90,7 +99,11 @@ async function search(t: IgnavTrip): Promise<IgnavDirect[]> {
         body: JSON.stringify({ origin: t.origin, destination: t.dest, departure_date: t.checkin, return_date: t.checkout, adults: 1, max_stops: 0, market: "FR" }),
       });
       const data = await res.json().catch(() => null);
-      if (res.ok) return directFlights(data, t);
+      if (res.ok) {
+        const flights = directFlights(data, t);
+        if (Date.now() - start > IGNAV_HEAD_START_MS) console.warn(`Ignav: slow answer, ${Math.round((Date.now() - start) / 1000)} s`);
+        return flights;
+      }
       const code = String(data?.error?.code ?? "").slice(0, 60);
       problem = `Ignav answered ${res.status} ${code}`.trim();
       // the only answer their docs say to send again

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { directFlights, ignavOn, ignavSearch, ignavTripOk, sameFlight } from "./ignav.ts";
+import { directFlights, ignavOn, ignavSearch, ignavTripOk, readyWithin, sameFlight } from "./ignav.ts";
 
 const trip = { origin: "TLV", dest: "LYS", checkin: "2027-02-06", checkout: "2027-02-13" };
 const seg = (a: string, b: string, d: string, e: string) => ({ departure_airport: a, arrival_airport: b, departure_time_local: d, arrival_time_local: e });
@@ -77,4 +77,11 @@ test("requests: one shared search, a retry only for 424 and network errors", asy
     for (const s of [401, 402, 429, 503]) assert.deepEqual(await run(err(s, "x")), [1, "rejected", "rejected"]);
     assert.deepEqual(await run(() => Response.json({ itineraries: [it(1, { status: "unverified" })] })), [1, "rejected", "rejected"]);
   } finally { globalThis.fetch = real; }
+});
+test("a slow search is not lost: null while it runs, its value later, and a failure throws", async () => {
+  const slow = new Promise<number>(r => setTimeout(() => r(7), 40));
+  assert.equal(await readyWithin(slow, 5), null);
+  assert.equal(await slow, 7);
+  assert.equal(await readyWithin(Promise.resolve(3), 50), 3);
+  await assert.rejects(readyWithin(Promise.reject(new Error("x")), 50));
 });
