@@ -68,12 +68,15 @@ export function fromWeek(apt: Pick<Apartment, "available_weeks">, todayIso: stri
 
 /**
  * Our own apartments: the lowest night price (getEffectivePrice, the same
- * per-night price the stay is built from) over the rest of the season.
+ * per-night price the stay is built from) over the rest of the season, from
+ * the nights that are still open.
  */
 export function fromNight(apt: Pick<Apartment, "price_per_night">, rules: PricingRule[], todayIso: string): number | null {
   const start = todayIso > SEASON_START ? todayIso : SEASON_START;
+  const closed = rules.filter(r => r.closed);
   let min = Infinity;
   for (let d = start; d < SEASON_END; d = addDays(d, 1)) {
+    if (closed.some(r => d >= (r.start_date ?? "") && d <= (r.end_date ?? ""))) continue;
     const p = getEffectivePrice(new Date(d + "T12:00:00"), apt.price_per_night, rules);
     if (p > 0 && p < min) min = p;
   }

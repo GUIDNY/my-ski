@@ -58,6 +58,8 @@ export type PricingRule = {
   source?: string;
   // Airbnb nights only: the price before the last cut, when it was higher (lib/price-was.ts)
   was?: number;
+  // Airbnb nights only: booked or blocked nights, so a "from" price can leave them out
+  closed?: boolean;
 };
 
 export const AIRBNB_SOURCE = "airbnb";

@@ -95,14 +95,17 @@ test("apartments without Airbnb rules price exactly as before", () => {
   assert.equal(calcTotalForRange("", "", 250, seasonal), 0);
 });
 
-test("the calendar becomes one rule per run of equal prices, plus cleaning", () => {
+test("the calendar becomes one rule per run of equal prices, open or booked, plus cleaning", () => {
   const rules = airbnbRules(cal, APT);
   const ranges = rules.filter(r => r.type === "date_range").map(r => [r.start_date, r.end_date, Math.round(r.price * 1000) / 1000]);
   assert.deepEqual(ranges, [
     ["2027-01-14", "2027-01-16", 253.5],
     ["2027-01-17", "2027-01-18", 291.525],
-    ["2027-01-19", "2027-01-22", 236.6],
+    ["2027-01-19", "2027-01-20", 236.6],
+    ["2027-01-21", "2027-01-21", 236.6], // booked: a "from" price leaves it out
+    ["2027-01-22", "2027-01-22", 236.6],
   ]);
+  assert.deepEqual(rules.filter(r => r.closed).map(r => r.start_date), ["2027-01-21"]);
   const fee = rules.find(r => r.type === "stay_fee");
   assert.ok(fee && Math.abs(fee.price - 46 * 0.845) < 1e-9);
   assert.ok(rules.every(r => r.source === "airbnb" && r.priority === 50));

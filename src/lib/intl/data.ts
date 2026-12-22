@@ -64,6 +64,7 @@ function forPricing(rules: PricingRule[]): PricingRule[] {
     start_date: r.start_date ?? undefined, end_date: r.end_date ?? undefined,
     months: r.months ?? undefined, weekdays: r.weekdays ?? undefined,
     price: Number(r.price), priority: Number(r.priority), source: r.source ?? undefined,
+    ...(r.closed ? { closed: true } : {}),
   });
   const airbnb = rules.filter(r => r.source === AIRBNB_SOURCE);
   const site = rules.filter(r => r.source !== AIRBNB_SOURCE).sort((a, b) => b.priority - a.priority);

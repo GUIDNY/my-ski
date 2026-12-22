@@ -61,7 +61,7 @@ export function parseAirbnbCalendar(j: unknown): AirbnbCalendar {
 
 /**
  * The apartment's Airbnb calendar as pricing rules: one absolute rule per run
- * of nights with the same price (net of commission, unrounded, priority 50)
+ * of nights with the same price, open or closed alike (net of commission, unrounded, priority 50)
  * plus its cleaning fee as a once-per-stay rule. Empty for apartments that
  * aren't on Airbnb.
  */
@@ -71,6 +71,7 @@ export function airbnbRules(cal: AirbnbCalendar | null, apartmentId: string, was
   const keep = 1 - cal.commission;
   // the night's price before the last cut, when it was higher (lib/price-was.ts)
   const wasOf = (i: number) => { const w = was[isoPlus(cal.start, i)] ?? 0; return w > l.prices[i] ? w : 0; };
+  const closed = new Set(l.closed);
   const rules: PricingRule[] = [];
   let i = 0;
   while (i < l.prices.length) {
@@ -78,12 +79,13 @@ export function airbnbRules(cal: AirbnbCalendar | null, apartmentId: string, was
     if (!(p > 0)) { i++; continue; }
     const w = wasOf(i);
     let j = i;
-    while (j + 1 < l.prices.length && l.prices[j + 1] === p && wasOf(j + 1) === w) j++;
+    while (j + 1 < l.prices.length && l.prices[j + 1] === p && wasOf(j + 1) === w && closed.has(j + 1) === closed.has(i)) j++;
     const start = isoPlus(cal.start, i);
     rules.push({
       id: `airbnb:${apartmentId}:${start}`, label: "Airbnb (אוטומטי)", type: "date_range", price_type: "absolute",
       start_date: start, end_date: isoPlus(cal.start, j), price: p * keep, priority: 50, source: AIRBNB,
       ...(w ? { was: w * keep } : {}),
+      ...(closed.has(i) ? { closed: true } : {}),
     });
     i = j + 1;
   }
