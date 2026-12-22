@@ -3,6 +3,7 @@ import { BANK } from "@/lib/bank";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { bedroomsOf } from "@/lib/residences";
 import type { Apartment, SkiPass } from "@/types";
 import {
   IconCalendar, IconChevronLeft, IconImage, IconBank, IconCreditCard,
@@ -413,6 +414,8 @@ export default function QuoteView({ q }: { q: QuoteData }) {
   const trolleyEff = trolleyOn && flightEff;
   const returnLeg = useReturnLeg(directFlight, checkin, checkout, flightEff);
 
+  // `beds` of our own apartments counts beds, not bedrooms
+  const rooms = apt ? bedroomsOf(apt) : 0;
   const nights = nightsBetween(checkin, checkout) || q.nights;
   // a stay of N nights gives N-1 ski days (arrival and departure days aren't on the slopes)
   const skiDays = skiDaysFromNights(nights);
@@ -684,7 +687,7 @@ export default function QuoteView({ q }: { q: QuoteData }) {
             <h2 id="stay-h" className="font-display font-bold text-[22px] md:text-[26px] tracking-tight text-ink">על הדירה · {apartment}</h2>
             {apt && (
               <SumRows rows={[
-                ...(apt.beds ? [["חדרי שינה", String(apt.beds)] as [string, string]] : []),
+                ...(rooms === "studio" ? [["סוג", "סטודיו"] as [string, string]] : rooms ? [["חדרי שינה", String(rooms)] as [string, string]] : []),
                 ...(apt.baths ? [["חדרי רחצה", String(apt.baths)] as [string, string]] : []),
                 ...(apt.sqm ? [["גודל", `${apt.sqm} מ"ר`] as [string, string]] : []),
                 ...(apt.max_guests ? [["תפוסה מקסימלית", `${apt.max_guests} אורחים`] as [string, string]] : []),

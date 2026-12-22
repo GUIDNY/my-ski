@@ -321,7 +321,7 @@ export default function QuoteBuilder({ api = "/api/admin/quote-builder", seller 
                       {f.image ? <img src={f.image} alt="" className="w-14 h-14 rounded-lg object-cover flex-shrink-0" /> : <div className="w-14 h-14 rounded-lg bg-gray-100 flex-shrink-0" />}
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold text-gray-900 text-sm truncate">{f.name}</div>
-                        <div className="text-xs text-gray-500">עד {f.max_guests} אנשים{f.beds ? ` · ${f.beds} חדרי שינה` : ""} · {SOURCE[f.priceSource] || f.priceSource}</div>
+                        <div className="text-xs text-gray-500">עד {f.max_guests} אנשים{f.beds && f.isLaCime ? ` · ${f.beds} חדרי שינה` : ""} · {SOURCE[f.priceSource] || f.priceSource}</div>
                         {seller && satWeek && f.isLaCime && (f.max_guests || 0) >= guests && (
                           <div className="text-xs mt-0.5"><span className="rounded-full bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5">עדיפות ראשונה: שבוע שבת–שבת</span></div>
                         )}

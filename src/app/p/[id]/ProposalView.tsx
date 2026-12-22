@@ -15,6 +15,9 @@ import type { Apartment } from "@/types";
 import LocationSection from "@/app/apartments/[id]/LocationSection";
 import { splitLocation } from "@/lib/apartment-location";
 import { aptShortName } from "@/lib/apartment-display";
+import { GOOGLE_RATING } from "@/lib/google-reviews";
+import { GOOGLE_PROFILE } from "@/lib/site";
+import { canStillCancel, fullDealHref, quoteDates } from "@/lib/proposal-live";
 
 /*
  * A quote the bots made, as a page in the look of the site's own quote page:
@@ -179,6 +182,21 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
   // a quote whose stay line already holds the flight ("לינה 7 לילות, טיסות ישירות ... ומזוודה"): the flight is included
   if (lines.some(l => !l.kind && !off.includes(l.i) && /טיס/.test(l.label))) kinds.add("flight");
   const inc: [string, string, boolean][] = [["apartment", "דירה", true], ...(["skipass", "transfer", "equipment", "flight"] as const).map(k => [k, KIND_LABEL[k], kinds.has(k)] as [string, string, boolean])];
+  // what the quote doesn't have and can't be added here: the apartment page adds it, with the same dates and people, at live prices
+  const missing = (["flight", "skipass", "transfer"] as const).filter(k => !kinds.has(k) && !lines.some(l => l.kind === k));
+  const dates = quoteDates(data);
+  const today = new Date().toISOString().slice(0, 10);
+  const oneApt = aptGalleries.length < 2 && !/ \+ /.test(data.title);
+  const dealHref = !repl && missing.length && dates && dates.checkin > today && oneApt && aptHref
+    ? fullDealHref(aptHref, dates, guests, { equipment: kinds.has("equipment"), passText: lines.find(l => l.kind === "skipass" && !off.includes(l.i))?.label }) : null;
+  const missingText = missing.map(k => KIND_LABEL[k]).join(", ").replace(/, ([^,]*)$/, " ו$1");
+  const addMissing = dealHref && (
+    <div className="rounded-2xl bg-accent-soft border border-accent/20 p-4 flex flex-col gap-2.5">
+      <p className="text-[16px] font-bold text-ink">רוצים גם {missingText}?</p>
+      <p className="text-[14px] text-body leading-relaxed">אותה דירה, אותם תאריכים, והכול כבר מסומן. המחיר מתעדכן לפי מה שמשאירים. טיסה מוצגת רק כשיש ישירה בתאריכים שלכם.</p>
+      <Link href={dealHref} className={`${btn.outline} w-full bg-white`}>להוסיף ולראות מחיר</Link>
+    </div>
+  );
   // the PDF is printed with the customer's choices (items taken out, how many people, equipment added)
   const choiceParam = changed ? encodeChoices({ off, qty, eq: addEquip ? Math.min(Math.max(equipQty, 1), guests) : 0 }) : "";
   const pdf = pdfHref || `/api/proposals/${id}/pdf${choiceParam ? `?c=${encodeURIComponent(choiceParam)}` : ""}`;
@@ -335,6 +353,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
           </li>
         ))}
       </ul>
+      {addMissing}
       {changed && <p className="text-[13px] text-accent font-bold">המחיר עודכן לפי מה שבחרתם</p>}
       {groupFlight && <p className="text-[14px] text-body leading-relaxed">{GROUP_FLIGHT_NOTE}</p>}
       {guests > 1 && uneven && (
@@ -358,6 +377,13 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
           </div>
         </div>
       )}
+      <ul className="flex flex-col gap-2 text-[14px] text-body leading-relaxed border-t border-line pt-4">
+        <li className="flex items-start gap-2"><Check className="mt-[3px]" /><a href={GOOGLE_PROFILE} target="_blank" rel="noopener noreferrer" className="underline">{GOOGLE_RATING.stars} בגוגל, {GOOGLE_RATING.count} ביקורות של לקוחות</a></li>
+        {dates && canStillCancel(dates.checkin, today) && (
+          <li className="flex items-start gap-2"><Check className="mt-[3px]" /><span>התחרטתם? אפשר לבטל תוך 14 ימים מההזמנה ולקבל את הכסף בחזרה, פחות 5% או 100 ₪, הנמוך מביניהם. <Link href="/cancellation-policy" target="_blank" className="text-accent underline">התנאים</Link></span></li>
+        )}
+        {guests > 1 && <li className="flex items-start gap-2"><Check className="mt-[3px]" />כל אחד יכול לשלם רק את החלק שלו</li>}
+      </ul>
       <div className="flex flex-col gap-2.5">
         <label className="flex items-start gap-3 cursor-pointer">
           <input type="checkbox" checked={agreed} onChange={e => { setAgreed(e.target.checked); setNeedAgree(false); }} className="mt-1 w-5 h-5 shrink-0 accent-[#1652F0]" />
@@ -470,7 +496,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
             <section key={si} className="flex flex-col gap-4">
               <h2 className="font-display font-bold text-[22px] md:text-[26px] tracking-tight text-ink">{clean(s.heading)}</h2>
               {s.blocks.some(b => b.type === "table") && <p className="text-[15px] text-muted -mt-2">אפשר להוריד ציוד, הסעה או סקי פס{equipAdd > 0 ? ", או להוסיף ציוד" : ""}, והמחיר מתעדכן מיד.</p>}
-              {s.blocks.map((b, j) => (b.type === "table" ? <div key={j}>{lineList}</div> : <BlockView key={j} b={b} />))}
+              {s.blocks.map((b, j) => (b.type === "table" ? <div key={j} className="flex flex-col gap-4">{lineList}{addMissing && <div className="lg:hidden">{addMissing}</div>}</div> : <BlockView key={j} b={b} />))}
               {aptHref && /על הדירה/.test(s.heading) && <Link href={aptHref} className={`${btn.link}`}>לדף הדירה באתר ‹</Link>}
             </section>
           ))}
