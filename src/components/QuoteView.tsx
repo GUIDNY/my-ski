@@ -757,7 +757,7 @@ export default function QuoteView({ q }: { q: QuoteData }) {
                     <div className="w-full">
                       <TransferChooser pax={transferQty || 1}
                         outDate={flight.arrDate || checkin} retDate={flight.retDate || checkout}
-                        outFlight={flight.arrFlight} retFlight={flight.retFlight}
+                        outFlight={flight.arrFlight} retFlight={flight.retFlight} dealFlight={flightEff && returnLeg.leg?.outNo && returnLeg.leg.no ? `${returnLeg.leg.outNo}|${returnLeg.leg.no}` : ""}
                         airport={flightEff && directFlight ? directFlight.airport : (ex?.transfer?.airport ?? null)}
                         value={trPick?.key ?? null}
                         preferCode={ex?.transfer?.kind} onChange={setTrPick}

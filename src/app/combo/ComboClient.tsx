@@ -353,7 +353,7 @@ function ComboInner() {
                 price={transfer && trPick ? `€${trPick.total}` : "להוספה"} />
               {transfer && (
                 <TransferChooser pax={guests || 1} outDate={flight.arrDate || checkin} retDate={flight.retDate || checkout}
-                  outFlight={flight.arrFlight} retFlight={flight.retFlight}
+                  outFlight={flight.arrFlight} retFlight={flight.retFlight} dealFlight={flightOn && returnLeg.leg?.outNo && returnLeg.leg.no ? `${returnLeg.leg.outNo}|${returnLeg.leg.no}` : ""}
                   airport={flightOn && directFlight ? directFlight.airport : null}
                   value={trPick?.key ?? null} onChange={setTrPick} onFlightClick={() => setShowTransfer(true)} />
               )}

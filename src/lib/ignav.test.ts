@@ -18,6 +18,11 @@ test("the real 6–13.2.2027 answer: price and all four times", () => {
     ret: { departTime: "1:05 PM", arriveTime: "6:15 PM", airline: "Transavia France" },
   }]);
 });
+test("the flight numbers, when the answer has them", () => {
+  const f = directFlights({ itineraries: [it(221, {}, [{ ...GO, marketing_carrier_code: "TO", flight_number: "3461" }], [{ ...BACK, marketing_carrier_code: "TO", flight_number: null }])] }, trip)[0];
+  assert.equal(f.outbound.no, "TO3461");
+  assert.equal("no" in f.ret, false);
+});
 test("cheapest first, flights with a stop are skipped, cents round up", () => {
   assert.deepEqual(directFlights({ itineraries: [it(300), it(220.2), it(90, {}, [GO, GO]), it(80, {}, [GO], [BACK, BACK])] }, trip).map(f => f.price), [221, 300]);
 });

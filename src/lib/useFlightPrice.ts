@@ -132,7 +132,7 @@ export function useReturnLeg(flight: DirectFlight | null, checkin: string, check
       .then(d => {
         if (cancelled) return;
         const r = d && d.ok && d.return ? d.return : null;
-        setResult({ key, leg: r ? { departTime: str(r.departTime), arriveTime: str(r.arriveTime), airline: str(r.airline) } : null });
+        setResult({ key, leg: r ? { departTime: str(r.departTime), arriveTime: str(r.arriveTime), airline: str(r.airline), no: str(r.no), outNo: str(d.outbound?.no) } : null });
       })
       .catch(() => { if (!cancelled) setResult({ key, leg: null }); });
     return () => { cancelled = true; };

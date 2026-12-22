@@ -25,7 +25,7 @@ export async function readyWithin<T>(job: Promise<T>, ms: number): Promise<T | n
   try { return await Promise.race([job, new Promise<null>(r => { timer = setTimeout(() => r(null), ms); })]); }
   finally { clearTimeout(timer); }
 }
-export type IgnavLeg = { departTime: string; arriveTime: string; airline: string | null };
+export type IgnavLeg = { departTime: string; arriveTime: string; airline: string | null; /** "TO3461", when the answer has it */ no?: string };
 export type IgnavDirect = { price: number; outbound: IgnavLeg; ret: IgnavLeg };
 export type IgnavTrip = { origin: string; dest: string; checkin: string; checkout: string };
 
@@ -37,7 +37,7 @@ export function ignavTripOk(t: IgnavTrip, today = new Date().toISOString().slice
   return t.origin === "TLV" && (t.dest === "GVA" || t.dest === "LYS") && real(t.checkin) && real(t.checkout) && t.checkin >= today && t.checkout > t.checkin;
 }
 
-type Segment = { departure_airport?: string; arrival_airport?: string; departure_time_local?: string; arrival_time_local?: string };
+type Segment = { departure_airport?: string; arrival_airport?: string; departure_time_local?: string; arrival_time_local?: string; marketing_carrier_code?: string | null; flight_number?: string | null };
 type Leg = { carrier?: string | null; segments?: Segment[] } | null;
 type Itinerary = { price?: { amount?: number; currency?: string; status?: string }; outbound?: Leg; inbound?: Leg };
 
@@ -55,7 +55,8 @@ function readLeg(leg: Leg | undefined, from: string, to: string, day: string): I
   const s = leg?.segments?.[0];
   if (!s || s.departure_airport !== from || s.arrival_airport !== to || !s.departure_time_local?.startsWith(day)) return null;
   const departTime = clock(s.departure_time_local, day), arriveTime = clock(s.arrival_time_local, day);
-  return departTime && arriveTime ? { departTime, arriveTime, airline: leg?.carrier?.trim() || null } : null;
+  const no = `${s.marketing_carrier_code ?? ""}${s.flight_number ?? ""}`.toUpperCase().replace(/\s+/g, "");
+  return departTime && arriveTime ? { departTime, arriveTime, airline: leg?.carrier?.trim() || null, ...(/^[A-Z0-9]{2}\d{1,4}$/.test(no) ? { no } : {}) } : null;
 }
 
 /** the direct flights in an answer, cheapest first; throws when there is none we can rely on */

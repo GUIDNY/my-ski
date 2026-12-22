@@ -19,7 +19,11 @@ export type DirectFlight = {
   manual?: { id: string; checkedAt: string; ret: ReturnLeg };
 };
 
-export type ReturnLeg = { departTime: string | null; arriveTime: string | null; airline: string | null };
+export type ReturnLeg = {
+  departTime: string | null; arriveTime: string | null; airline: string | null;
+  /** the flight numbers of the return and of the outbound with it, when known: the shared shuttle is priced by them */
+  no?: string | null; outNo?: string | null;
+};
 
 /** "6:15 AM" → "06:15", "1:05 AM+1" → "01:05 (+1)" */
 export function time24(t: string | null | undefined): string | null {

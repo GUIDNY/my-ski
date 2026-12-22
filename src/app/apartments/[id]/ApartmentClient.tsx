@@ -845,7 +845,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Init
               <QtyRow label="כמה אנשים צריכים הסעה?" qty={transferQty} setQty={setTransferQty} max={maxGuests} total={trTotal} />
               <TransferChooser pax={transferQty || 1}
                 outDate={flight.arrDate || checkin} retDate={flight.retDate || checkout}
-                outFlight={flight.arrFlight} retFlight={flight.retFlight}
+                outFlight={flight.arrFlight} retFlight={flight.retFlight} dealFlight={flightOn && returnLeg.leg?.outNo && returnLeg.leg.no ? `${returnLeg.leg.outNo}|${returnLeg.leg.no}` : ""}
                 airport={flightOn && directFlight ? directFlight.airport : null}
                 value={trPick?.key ?? null} onChange={setTrPick} onFlightClick={() => setShowTransfer(true)} />
               <button type="button" onClick={() => setShowTransfer(true)}
