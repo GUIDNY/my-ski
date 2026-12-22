@@ -59,6 +59,7 @@ export type GuidePair = { key: string; en: string; fr: string; he?: string };
 export const GUIDE_PAIRS: readonly GuidePair[] = [
   { key: "when-to-go", en: "best-time-to-ski-in-val-thorens", fr: "quand-partir-a-val-thorens", he: "מתי-לנסוע-לואל-טורנס" },
   { key: "apartment-prices", en: "val-thorens-apartment-prices", fr: "prix-location-appartement-val-thorens" },
+  { key: "short-break", en: "short-ski-break-val-thorens", fr: "court-sejour-ski-val-thorens", he: "חופשת-סקי-קצרה-בואל-טורנס" },
   { key: "ski-pass", en: "val-thorens-ski-pass-prices", fr: "prix-forfait-val-thorens", he: "מחיר-סקי-פס-ואל-טורנס" },
   { key: "where-to-stay", en: "where-to-stay-in-val-thorens", fr: "ou-loger-a-val-thorens", he: "איפה-לגור-בואל-טורנס" },
   { key: "getting-there", en: "how-to-get-to-val-thorens", fr: "comment-aller-a-val-thorens", he: "איך-מגיעים-לואל-טורנס-מישראל" },

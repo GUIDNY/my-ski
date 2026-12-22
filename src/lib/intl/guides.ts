@@ -4,6 +4,8 @@ import whenToGoEn from "./guides/when-to-go.en.json";
 import whenToGoFr from "./guides/when-to-go.fr.json";
 import apartmentPricesEn from "./guides/apartment-prices.en.json";
 import apartmentPricesFr from "./guides/apartment-prices.fr.json";
+import shortBreakEn from "./guides/short-break.en.json";
+import shortBreakFr from "./guides/short-break.fr.json";
 import skiPassEn from "./guides/ski-pass.en.json";
 import skiPassFr from "./guides/ski-pass.fr.json";
 import whereToStayEn from "./guides/where-to-stay.en.json";
@@ -62,7 +64,7 @@ export type IntlGuide = {
 export type IntlGuidePage = IntlGuide & { slug: string; pair: GuidePair };
 
 const ALL: IntlGuide[] = [
-  whenToGoEn, whenToGoFr, apartmentPricesEn, apartmentPricesFr, skiPassEn, skiPassFr,
+  whenToGoEn, whenToGoFr, apartmentPricesEn, apartmentPricesFr, shortBreakEn, shortBreakFr, skiPassEn, skiPassFr,
   whereToStayEn, whereToStayFr, gettingThereEn, gettingThereFr, weatherEn, weatherFr,
   pistesEn, pistesFr, apresSkiEn, apresSkiFr, familiesEn, familiesFr, beginnersEn, beginnersFr, packingEn, packingFr, compareEn, compareFr, groupsEn, groupsFr, equipmentRentalEn, equipmentRentalFr, skiLessonsEn, skiLessonsFr, kosherEn, kosherFr, fromIsraelEn, fromIsraelFr,
 ] as IntlGuide[];
@@ -82,8 +84,9 @@ export function intlGuideBySlug(lang: Lang, slug: string): IntlGuidePage | undef
 
 /** The three guides under each guide: the closest topics. */
 const RELATED: Record<string, string[]> = {
-  "when-to-go": ["apartment-prices", "weather", "ski-pass"],
-  "apartment-prices": ["when-to-go", "where-to-stay", "ski-pass"],
+  "when-to-go": ["apartment-prices", "short-break", "ski-pass"],
+  "apartment-prices": ["short-break", "when-to-go", "where-to-stay"],
+  "short-break": ["apartment-prices", "ski-pass", "getting-there"],
   "ski-pass": ["apartment-prices", "pistes", "when-to-go"],
   "where-to-stay": ["apartment-prices", "getting-there", "apres-ski"],
   "getting-there": ["where-to-stay", "when-to-go", "apartment-prices"],

@@ -181,6 +181,7 @@ ${apartments}
 - [Home](${SITE}/): search apartments and packages in Val Thorens.
 - [Ski holiday from Israel (English)](${SITE}/en/guide/ski-holiday-from-israel-val-thorens): direct flight days from Tel Aviv, live package price per person for every week, how to book. In French: ${SITE}/fr/guide/sejour-ski-depuis-israel-val-thorens
 - [Kosher food and Shabbat in Val Thorens (English)](${SITE}/en/guide/kosher-skiing-val-thorens): prepared kosher meals, shops on the way, booking without travelling on Shabbat. In French: ${SITE}/fr/guide/ski-casher-val-thorens
+- [Short ski break in Val Thorens (English)](${SITE}/en/guide/short-ski-break-val-thorens): 4 nights midweek in an apartment booked by the night, with real 2027 prices (checked 22 December 2026). In French: ${SITE}/fr/guide/court-sejour-ski-val-thorens
 - [About SkiShare](${SITE}/about): who we are: an Israeli company renting apartments in Val Thorens, booked and paid on the site, service in Hebrew.
 - [Apartments in Val Thorens](${SITE}/apartments): every apartment with photos, size, guests and price, and the cheapest open apartment for every Saturday of the season.
 - [Ski packages](${SITE}/packages): a week in an apartment + ski pass + airport transfer, with the price per person (for 2, 4 and 6) for every Saturday of the season.
