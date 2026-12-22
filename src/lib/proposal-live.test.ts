@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canStillCancel, fullDealHref, quoteDates, withoutBedCount } from "./proposal-live.ts";
+import { canStillCancel, fullDealHref, passOf, priceDropped, quoteDates, sameDealHref, withoutBedCount } from "./proposal-live.ts";
 import type { ProposalData } from "@/types";
 
 const data = {
@@ -22,6 +22,26 @@ test("the link to the whole deal keeps the dates, the people and what was in the
   assert.equal(fullDealHref("/apartments/x", d, 2), "/apartments/x?checkin=2027-03-18&checkout=2027-03-25&guests=2&deal=full&flight=1");
   assert.match(fullDealHref("/apartments/x", d, 2, { equipment: true, passText: "סקי פס ואל טורנס" }), /equip=1&pass=val_thorens/);
   assert.doesNotMatch(fullDealHref("/apartments/x", d, 2, { passText: "סקי פס שלושת העמקים" }), /pass=/);
+});
+
+test("the ski pass is read as the bots write it", () => {
+  assert.equal(passOf("סקי פס — 6 ימים — Val Thorens/Orelle — מבוגר"), "val_thorens");
+  assert.equal(passOf("סקי פס — 6 ימים — Les 3 Vallées — מבוגר"), "trois_vallees");
+  assert.equal(passOf("סקי פס"), null);
+});
+
+test("a price drop is told only when it is real", () => {
+  assert.equal(priceDropped(1704, 1200), true);
+  assert.equal(priceDropped(2368, 2315), false);
+  assert.equal(priceDropped(300, 285), false);
+  assert.equal(priceDropped(1200, 1704), false);
+  assert.equal(priceDropped(1704, 0), false);
+});
+
+test("the same deal at today's price keeps its add-ons", () => {
+  const d = quoteDates(data)!;
+  assert.equal(sameDealHref("/apartments/x", d, 2, { skipass: true, passText: "סקי פס ואל טורנס", transfer: true }), "/apartments/x?checkin=2027-03-18&checkout=2027-03-25&guests=2&pass=val_thorens&transfer=1");
+  assert.match(sameDealHref("/apartments/x", d, 2, { skipass: true, passText: "סקי פס שלושת העמקים", flight: true }), /pass=trois_vallees&flight=1/);
 });
 
 test("the cancellation line is not shown close to the stay", () => {

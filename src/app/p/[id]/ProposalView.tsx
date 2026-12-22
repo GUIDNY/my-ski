@@ -17,7 +17,8 @@ import { splitLocation } from "@/lib/apartment-location";
 import { aptShortName } from "@/lib/apartment-display";
 import { GOOGLE_RATING } from "@/lib/google-reviews";
 import { GOOGLE_PROFILE } from "@/lib/site";
-import { canStillCancel, fullDealHref, quoteDates } from "@/lib/proposal-live";
+import { canStillCancel, fullDealHref, priceDropped, quoteDates, sameDealHref } from "@/lib/proposal-live";
+import { stayBreakdown, weekStay, type PricingRule } from "@/lib/pricing";
 
 /*
  * A quote the bots made, as a page in the look of the site's own quote page:
@@ -197,6 +198,37 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
       <Link href={dealHref} className={`${btn.outline} w-full bg-white`}>להוסיף ולראות מחיר</Link>
     </div>
   );
+  // the apartment got cheaper since the quote was made: today's price of the same stay, on the apartment page
+  const [stayNow, setStayNow] = useState(0);
+  const stayLine = lines.find(l => !l.kind && /לינה/.test(l.label) && !/טיס|סקי פס|הסעה/.test(l.label));
+  const quotedStay = stayLine?.amount ?? 0;
+  const checkin = dates?.checkin ?? "", checkout = dates?.checkout ?? "";
+  const askPrice = !repl && !pdfHref && oneApt && quotedStay > 0 && !!checkin && checkin > today;
+  useEffect(() => {
+    if (!askPrice || !placeApt) return;
+    let live = true;
+    (async () => {
+      const taken = await fetch(`/api/availability/blocked?checkin=${checkin}&checkout=${checkout}`).then(r => r.json());
+      if (!Array.isArray(taken?.blocked) || taken.blocked.includes(placeApt.id)) return;
+      let now = weekStay(placeApt, checkin, checkout)?.total ?? 0;
+      if (!placeApt.source) {
+        const rules = await fetch(`/api/pricing-rules?apartment_id=${placeApt.id}`).then(r => r.json());
+        // only a price from the live calendar counts, never the default rules
+        const stay = Array.isArray(rules) ? stayBreakdown(checkin, checkout, 0, rules as PricingRule[]) : null;
+        now = stay?.source === "airbnb" ? stay.total : 0;
+      }
+      if (live) setStayNow(Math.round(now));
+    })().catch(() => {});
+    return () => { live = false; };
+  }, [askPrice, placeApt, checkin, checkout]);
+  const dropped = askPrice && !!aptHref && !!dates && priceDropped(quotedStay, stayNow) && (
+    <div className="rounded-2xl bg-ok-soft border border-ok-text/20 p-4 flex flex-col gap-2.5">
+      <p className="text-[16px] font-bold text-ink">המחיר ירד מאז ההצעה</p>
+      <p className="text-[15px] text-body leading-relaxed">הלינה באותה דירה ובאותם תאריכים עולה היום <b className="text-ink">{eur(stayNow)}</b> במקום <s>{eur(quotedStay)}</s>.</p>
+      <Link href={sameDealHref(aptHref, dates, guests, { skipass: kinds.has("skipass"), transfer: kinds.has("transfer"), equipment: kinds.has("equipment"), flight: kinds.has("flight"), passText: lines.find(l => l.kind === "skipass")?.label })}
+        className={`${btn.primary} w-full`}>להזמין במחיר החדש</Link>
+    </div>
+  );
   // the PDF is printed with the customer's choices (items taken out, how many people, equipment added)
   const choiceParam = changed ? encodeChoices({ off, qty, eq: addEquip ? Math.min(Math.max(equipQty, 1), guests) : 0 }) : "";
   const pdf = pdfHref || `/api/proposals/${id}/pdf${choiceParam ? `?c=${encodeURIComponent(choiceParam)}` : ""}`;
@@ -353,7 +385,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
           </li>
         ))}
       </ul>
-      {addMissing}
+      {dropped || addMissing}
       {changed && <p className="text-[13px] text-accent font-bold">המחיר עודכן לפי מה שבחרתם</p>}
       {groupFlight && <p className="text-[14px] text-body leading-relaxed">{GROUP_FLIGHT_NOTE}</p>}
       {guests > 1 && uneven && (
@@ -496,7 +528,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
             <section key={si} className="flex flex-col gap-4">
               <h2 className="font-display font-bold text-[22px] md:text-[26px] tracking-tight text-ink">{clean(s.heading)}</h2>
               {s.blocks.some(b => b.type === "table") && <p className="text-[15px] text-muted -mt-2">אפשר להוריד ציוד, הסעה או סקי פס{equipAdd > 0 ? ", או להוסיף ציוד" : ""}, והמחיר מתעדכן מיד.</p>}
-              {s.blocks.map((b, j) => (b.type === "table" ? <div key={j} className="flex flex-col gap-4">{lineList}{addMissing && <div className="lg:hidden">{addMissing}</div>}</div> : <BlockView key={j} b={b} />))}
+              {s.blocks.map((b, j) => (b.type === "table" ? <div key={j} className="flex flex-col gap-4">{lineList}{(dropped || addMissing) && <div className="lg:hidden">{dropped || addMissing}</div>}</div> : <BlockView key={j} b={b} />))}
               {aptHref && /על הדירה/.test(s.heading) && <Link href={aptHref} className={`${btn.link}`}>לדף הדירה באתר ‹</Link>}
             </section>
           ))}
