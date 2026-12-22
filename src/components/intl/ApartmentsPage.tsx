@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Lang } from "@/lib/intl/config";
 import { getApartments, getRules, todayIso } from "@/lib/intl/data";
 import { buildItems } from "@/lib/intl/items";
-import { isAgencyApt } from "@/lib/intl/pricing-view";
+import { bySize } from "@/lib/intl/apartment-sizes";
+import { isAgencyApt, upcomingWeeks } from "@/lib/intl/pricing-view";
 import { parseSearch } from "@/lib/intl/search";
 import { loadWeekPrices } from "@/lib/week-prices-server";
 import { cheapestOwnWeeks, loadOwnWeeks } from "@/lib/own-weeks-server";
@@ -27,13 +28,15 @@ export default async function ApartmentsPage({ lang }: { lang: Lang }) {
     loadOwnWeeks(),
   ]);
   const items = buildItems(lang, apartments, rules, today);
+  const ownWeeksOf = new Map(ownRows.map(r => [r.id, r.available_weeks]));
+  const sizes = bySize(apartments.map(a => ({ max_guests: a.max_guests, sqm: a.sqm, weeks: isAgencyApt(a) ? upcomingWeeks(a, today) : ownWeeksOf.get(a.id) ?? [] })));
   const props = { lang, items, todayIso: today };
   return (
     <>
       <Suspense fallback={<ListingView {...props} search={parseSearch({}, today)} taken={null} checking={false} />}>
         <ListingSearch {...props} />
       </Suspense>
-      <ApartmentsInfo lang={lang} weekPrices={weekPrices} ownWeeks={cheapestOwnWeeks(ownRows)} apartments={items.map(x => ({ id: x.id, path: x.path, name: x.name }))} />
+      <ApartmentsInfo lang={lang} weekPrices={weekPrices} ownWeeks={cheapestOwnWeeks(ownRows)} sizes={sizes} apartments={items.map(x => ({ id: x.id, path: x.path, name: x.name }))} />
     </>
   );
 }

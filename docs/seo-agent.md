@@ -254,3 +254,4 @@ Done:
 - Weather pages: official webcams section. The groups guide title no longer starts with the main phrase of the home page.
 - /en and /fr weekly prices (BookWeeks, LiveWeeks) count our own apartments too; Hebrew LiveWeeks stays agency only, because it links to /weekly.
 - The "from X a night" of our own apartments used to include booked nights (Glaciers 35 showed €34, its cheapest open night is €67). Booked nights are now left out (PricingRule.closed).
+- /en/apartments and /fr/apartments (GSC: ~500 impressions a month for "val thorens apartments" and close phrases, position 11-19): new live table by group size (2-3, 4, 5-6, 7-8, 9+) and a ski-in/ski-out answer for our own apartments (Idan, 22.12: all of them are).
