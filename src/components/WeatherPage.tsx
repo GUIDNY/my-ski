@@ -16,6 +16,50 @@ import { loadWeekOffers } from "@/lib/week-prices-server";
  */
 
 type L = "he" | "en" | "fr";
+
+/* the official live cameras: names and places as listed on valthorens.com and les3vallees.com (checked 22.12.2026) */
+const CAMS: Record<L, { h: string; p: string; list: [string, string][]; links: [string, string][]; note: string }> = {
+  he: {
+    h: "מצלמות חיות מואל טורנס",
+    p: "רוצים לראות את השלג עכשיו? האתר הרשמי של ואל טורנס והאתר של שלושת העמקים מראים תמונה מהמצלמות בכפר ועל ההר. אלה המצלמות ששווה לפתוח קודם:",
+    list: [
+      ["Cime Caron", "בגובה 3,200 מ', ראש הרכבל והנקודה הגבוהה מבין המצלמות. טוב לבדוק ראות ועננים למעלה."],
+      ["Rond-point des Pistes", "מרכז הכפר, כיכר המסלולים. רואים איך נראה הכפר עכשיו."],
+      ["Funitel 3 Vallées", "ראש הרכבל, מעל הכפר."],
+      ["Funitel de Thorens", "ראש הרכבל הזה, גם הוא מעל הכפר."],
+      ["Plan Bouchet", "בגובה 2,346 מ', הצד של אורל."],
+      ["Snowcam", "מצלמת השלג של הכפר."],
+    ],
+    links: [["כל המצלמות באתר הרשמי של ואל טורנס", "https://www.valthorens.com/en/webcams/"], ["המצלמות באתר של שלושת העמקים", "https://www.les3vallees.com/en/live/webcams/val-thorens"]],
+    note: "האתרים באנגלית. בלילה התמונה חשוכה, ולפעמים מצלמה מסוימת לא פעילה.",
+  },
+  en: {
+    h: "Val Thorens webcams",
+    p: "Want to see the snow right now? The official Val Thorens site and Les 3 Vallées show live cameras in the village and on the mountain. The ones to open first:",
+    list: [
+      ["Cime Caron, 3,200 m", "Top of the cable car, the highest of the cameras: good for checking visibility and cloud."],
+      ["Rond-point des Pistes", "The slopes roundabout in the resort centre."],
+      ["Funitel 3 Vallées and Funitel de Thorens", "The top of the lifts above the village."],
+      ["Plan Bouchet, 2,346 m", "The Orelle side."],
+      ["Snowcam", "The resort's snow camera."],
+    ],
+    links: [["All the cameras on the official Val Thorens site", "https://www.valthorens.com/en/webcams/"], ["The cameras on the Les 3 Vallées site", "https://www.les3vallees.com/en/live/webcams/val-thorens"]],
+    note: "The picture is dark at night, and a camera is sometimes offline.",
+  },
+  fr: {
+    h: "Webcams de Val Thorens",
+    p: "Envie de voir la neige en direct\u00a0? Le site officiel de Val Thorens et celui des 3\u00a0Vallées montrent des webcams au village et sur le domaine. Celles à ouvrir en premier\u00a0:",
+    list: [
+      ["Cime Caron, 3\u00a0200\u00a0m", "Le sommet du téléphérique, la plus haute des webcams\u00a0: idéale pour la visibilité et les nuages."],
+      ["Rond-point des Pistes", "Le centre de la station."],
+      ["Funitel 3\u00a0Vallées et Funitel de Thorens", "Les sommets au-dessus du village."],
+      ["Plan Bouchet, 2\u00a0346\u00a0m", "Côté Orelle."],
+      ["Snowcam", "La caméra neige de la station."],
+    ],
+    links: [["Toutes les webcams sur le site officiel de Val Thorens", "https://www.valthorens.com/webcams/"], ["Les webcams sur le site des 3\u00a0Vallées", "https://www.les3vallees.com/fr/live/webcams/val-thorens"]],
+    note: "L’image est sombre la nuit, et une webcam est parfois hors ligne.",
+  },
+};
 const LOC: Record<L, string> = { he: "he-IL", en: "en-GB", fr: "fr-FR" };
 const BASE_PATH: Record<L, string> = { he: "/val-thorens-weather", en: "/en/val-thorens-weather", fr: "/fr/val-thorens-weather" };
 
@@ -174,6 +218,18 @@ export default async function WeatherPage({ lang }: { lang: L }) {
         ) : (
           <p className="text-[16px] text-body">{t.source}</p>
         )}
+
+        <section className="flex flex-col gap-4 max-w-[860px]" aria-labelledby="webcams">
+          <h2 id="webcams" className="font-display font-bold text-[22px] md:text-[28px] tracking-tight scroll-mt-24">{CAMS[lang].h}</h2>
+          <p className="text-[16px] leading-relaxed text-body">{CAMS[lang].p}</p>
+          <ul className="flex flex-col gap-2 text-[16px] leading-relaxed text-body list-disc ps-5">
+            {CAMS[lang].list.map(([name, what]) => <li key={name}><b className="text-ink"><bdi>{name}</bdi></b>: {what}</li>)}
+          </ul>
+          <div className="flex flex-wrap gap-3">
+            {CAMS[lang].links.map(([label, href]) => <a key={href} href={href} target="_blank" rel="noopener" className={btn.outline}>{label}</a>)}
+          </div>
+          <p className="text-[13px] text-muted">{CAMS[lang].note}</p>
+        </section>
 
         {/* the open weeks with real prices, and a way into the booking */}
         <div className="max-w-[860px] w-full">
