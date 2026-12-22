@@ -1,6 +1,8 @@
 import Link from "next/link";
 import BuildPackage from "@/components/BuildPackage";
 import { loadPackageWeeks } from "@/lib/package-prices-server";
+import { loadWeekFlights } from "@/lib/week-flights-server";
+import { flightUnit } from "@/lib/flight-margin";
 
 /*
  * The homepage's plain answer to "חופשת סקי בואל טורנס": what a week costs
@@ -47,6 +49,9 @@ export default async function TripAnswer() {
   const priced = (data?.weeks ?? []).filter(w => w.perPerson[4] !== null);
   const sorted = [...priced].sort((a, b) => a.perPerson[4]! - b.perPerson[4]!);
   const low = sorted[0], high = sorted[sorted.length - 1];
+  // with the direct flight we last saw, for the cheapest such week (an estimate, see week-flights-server)
+  const flights = await loadWeekFlights(priced.map(w => w.week)).catch(() => new Map<string, never>());
+  const flown = priced.flatMap(w => { const f = flights.get(w.week); return f ? [{ week: w.week, v: w.perPerson[4]! + flightUnit(f.price, 4) }] : []; }).sort((a, b) => a.v - b.v)[0];
   return (
     <section aria-labelledby="trip-answer" className="max-w-[1240px] mx-auto px-5 md:px-6 py-10 md:py-14 flex flex-col gap-7 md:gap-9">
       <div className="max-w-[820px] flex flex-col gap-3">
@@ -54,7 +59,9 @@ export default async function TripAnswer() {
         {low && high && low !== high ? (
           <p className="text-[16px] md:text-[18px] leading-[1.7] text-[#3D4B63]">
             שבוע בואל טורנס לחבורה של 4, עם דירה, סקי פס והסעה מהשדה, מתחיל עכשיו ב-<b className="text-ink">{eur(low.perPerson[4]!)} לאדם</b> (השבוע של {dm(low.week)})
-            ומגיע ל-{eur(high.perPerson[4]!)} לאדם בשבוע הכי מבוקש ({dm(high.week)}). זה בלי הטיסה, ואותה מוסיפים כשיש ישירה בתאריכים שלכם.
+            ומגיע ל-{eur(high.perPerson[4]!)} לאדם בשבוע הכי מבוקש ({dm(high.week)}). {flown
+              ? <>זה בלי הטיסה. עם טיסה ישירה מתל אביב, זה יוצא <Link href="/packages#with-flight" className={link}>בערך {eur(flown.v)} לאדם</Link> בשבוע של {dm(flown.week)}, בלי מזוודה.</>
+              : "זה בלי הטיסה, ואותה מוסיפים כשיש ישירה בתאריכים שלכם."}
           </p>
         ) : (
           <p className="text-[16px] md:text-[18px] leading-[1.7] text-[#3D4B63]">
