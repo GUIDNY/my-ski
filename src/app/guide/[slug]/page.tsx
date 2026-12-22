@@ -8,7 +8,9 @@ import RichText from "../rich-text";
 import Table from "../guide-table";
 import LiveWeeks from "../live-weeks";
 import BuildPackage from "@/components/BuildPackage";
-import { loadPackageWeeks } from "@/lib/package-prices-server";
+import { loadPackageWeeks, type PackageData } from "@/lib/package-prices-server";
+import { builtPrices } from "@/lib/built-prices";
+import type { WeekPrices } from "@/lib/week-prices";
 import { pageMeta } from "@/lib/page-meta";
 import { ORG_ID, SITE, WEBSITE_ID, VAL_THORENS, breadcrumbLd, faqLd, ldJson, siteUrl } from "@/lib/site";
 import { loadWeekPrices } from "@/lib/week-prices-server";
@@ -90,10 +92,10 @@ export default async function GuideArticle({ params }: { params: Promise<{ slug:
   const crumbsLd = breadcrumbLd([["דף הבית", "/"], ["מדריך ואל טורנס", "/guide"], [guide.title, `/guide/${guide.slug}`]]);
 
   // the open weeks' prices as of this build (the table then refreshes in the browser)
-  const weekPrices = guide.sections.some(s => s.liveWeeks) ? await loadWeekPrices() : null;
+  const weekPrices = guide.sections.some(s => s.liveWeeks) ? (await builtPrices<WeekPrices>("/api/week-prices?own=1")) ?? (await loadWeekPrices()) : null;
 
   // the package price per person of the next open weeks, as of this build (refreshed in the browser too)
-  const packages = await loadPackageWeeks(false).catch(() => null);
+  const packages = (await builtPrices<PackageData>("/api/package-prices")) ?? (await loadPackageWeeks(false).catch(() => null));
 
   // about 200 words a minute
   const words = [guide.intro, ...guide.sections.flatMap(sectionStrings), ...guide.faqs.flatMap(f => [f.q, f.a])]

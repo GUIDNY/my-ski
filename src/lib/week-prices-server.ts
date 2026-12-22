@@ -3,9 +3,9 @@ import { weekMins, type WeekPrices } from "@/lib/week-prices";
 import { loadOwnWeeks } from "@/lib/own-weeks-server";
 
 /**
- * The open weeks now; null when the database doesn't answer. Agency weeks
- * only, as on /weekly (the Hebrew tables link there); `own` adds our own
- * apartments, for the English and French tables, whose links list both.
+ * The open weeks now; null when the database doesn't answer. `own` adds our
+ * own apartments, as the tables show. The Hebrew guides must not call it with
+ * `own` (timed cache, see built-prices.ts).
  */
 export async function loadWeekPrices(own = false): Promise<WeekPrices | null> {
   const [{ data, error }, ours] = await Promise.all([

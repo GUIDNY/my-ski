@@ -23,9 +23,8 @@ const plusWeek = (iso: string) => {
 };
 const group = (n: number, sep: string) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 
-/* Every word and number of the table, in the guide's language. English and
-   French link a Saturday to that week's apartments (/en/apartments?checkin…),
-   Hebrew to the Saturday-to-Saturday page. */
+/* Every word and number of the table, in the guide's language. A Saturday links
+   to that week's apartments, ours and the agency's (/apartments?checkin…). */
 const L: Record<TableLang, {
   day: (iso: string) => string; asOf: (iso: string) => string; eur: (n: number) => string; href: (w: string) => string;
   caption: (asOf: string, count: boolean) => string; head: (count: boolean) => string[]; none: string;
@@ -34,9 +33,9 @@ const L: Record<TableLang, {
     day: iso => { const [, m, d] = parts(iso); return `${d}.${m}`; },
     asOf: iso => { const [y, m, d] = parts(iso); return `${d}.${m}.${y}`; },
     eur: n => `€${group(n, ",")}`,
-    href: w => `/weekly?week=${w}`,
+    href: w => `/apartments?checkin=${w}&checkout=${plusWeek(w)}`,
     caption: (d, count) => count
-      ? `נכון ל-${d}: הדירה הזולה בכל שבוע, וכמה דירות עוד פנויות ב[שבת עד שבת](/weekly)`
+      ? `נכון ל-${d}: הדירה הזולה בכל שבוע, וכמה דירות עוד פנויות ב[דירות בואל טורנס](/apartments)`
       : `נכון ל-${d}, מהדירות שעוד פנויות באתר`,
     head: count => count ? ["שבת כניסה", "החל מ-", "פנויות", "מה קורה"] : ["שבת כניסה", "החל מ-", "מה קורה"],
     none: "אין כרגע",
@@ -92,18 +91,16 @@ function asTable(p: WeekPrices, { notes, only, next, count, lang = "he" }: Optio
  */
 export default function LiveWeeks({ initial, ...options }: Options & { initial: WeekPrices | null }) {
   const [prices, setPrices] = useState(initial);
-  // the English and French tables count our own apartments too (see loadWeekPrices)
-  const own = (options.lang ?? "he") !== "he";
   useEffect(() => {
     let alive = true;
-    fetch(own ? "/api/week-prices?own=1" : "/api/week-prices")
+    fetch("/api/week-prices?own=1")
       .then(r => (r.ok ? r.json() : null))
       .then((d: (WeekPrices & { ok?: boolean }) | null) => {
         if (alive && d?.ok && Array.isArray(d.weeks) && typeof d.asOf === "string") setPrices({ asOf: d.asOf, weeks: d.weeks });
       })
       .catch(() => {});
     return () => { alive = false; };
-  }, [own]);
+  }, []);
   if (!prices) return null;
   const table = asTable(prices, options);
   if (table.rows.length === 0) return null;
