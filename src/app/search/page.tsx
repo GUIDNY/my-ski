@@ -11,6 +11,7 @@ import SkiCalendar from "@/components/SkiCalendar";
 import OpenChatButton from "@/components/OpenChatButton";
 import { wrap, card, btn, badgeLight, badgeDark, Check, EmptyState, Skeleton } from "@/components/ui";
 import { getEffectivePrice, calcTotalForRange, matchingWeek } from "@/lib/pricing";
+import { nearbyWeeks } from "@/lib/nearby-weeks";
 import type { PricingRule } from "@/lib/pricing";
 import { packageExtras, PASS_AREA_LABEL, BAGGAGE_PRICE } from "@/lib/deal-pricing";
 import ManualFlight from "@/components/ManualFlight";
@@ -324,6 +325,8 @@ function ComboCard({ a, b, total, cap, checkin, checkout, guests, nights, flight
   );
 }
 
+const isoDay = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}`;
+
 /* ── "Can't find?" box ────────────────────────────────────── */
 function HelpBox() {
   return (
@@ -446,6 +449,15 @@ function SearchPage() {
     : [...filtered].sort((x, y) => fitRank(x) - fitRank(y));
   const cheapestId = shown.length > 1 && checkin && checkout && shown.every(a => priceFor(a) !== Infinity)
     ? shown.reduce((best, a) => (priceFor(a) < priceFor(best) ? a : best), shown[0]).id : "";
+
+  // Thursday to Thursday and the like: the weekly apartments are left out, so offer the weeks around it
+  const weeks = !loading && kind !== "own" && checkin && checkout && counts.agency === 0
+    ? nearbyWeeks(apartments, checkin, checkout, guests, new Date().toISOString().slice(0, 10)) : [];
+  const weekHref = (w: { checkin: string; checkout: string }) => {
+    const p = new URLSearchParams(params.toString());
+    p.set("checkin", w.checkin); p.set("checkout", w.checkout); p.delete("mf");
+    return `/search?${p}`;
+  };
 
   // No single apartment is big enough → suggest combinations of two
   const maxSingleCap = available.length ? Math.max(...available.map(capacity)) : 0;
@@ -715,6 +727,24 @@ function SearchPage() {
                   extras={extras} flight={flight} withFlight={withFlight} />
               ))}
             </div>
+          )}
+
+          {weeks.length > 0 && (
+            <section aria-labelledby="weeks" className={`${card} p-5 flex flex-col gap-3`}>
+              <div>
+                <h2 id="weeks" className="font-display font-bold text-[20px] md:text-[22px] text-ink">גמישים בתאריכים?</h2>
+                <p className="text-[15px] text-muted leading-relaxed">רוב הדירות באתר מושכרות משבת לשבת. בשבועות הקרובים לתאריכים שלכם יש עוד דירות פנויות:</p>
+              </div>
+              {weeks.map(w => (
+                <Link key={w.checkin} href={weekHref(w)} className="min-h-[56px] rounded-xl border border-line-strong px-4 py-2.5 flex items-center justify-between gap-3 hover:border-accent transition-colors">
+                  <span className="flex flex-col">
+                    <span className="text-[16px] font-bold text-ink">שבת {isoDay(w.checkin)} עד שבת {isoDay(w.checkout)}</span>
+                    <span className="text-[14px] text-muted">{w.open === 1 ? "עוד דירה אחת" : `עוד ${w.open} דירות`} · לדירה לשבוע מ-{eur(w.from)}</span>
+                  </span>
+                  <span className="text-accent shrink-0"><IcoArrow /></span>
+                </Link>
+              ))}
+            </section>
           )}
 
           {!loading && (shown.length > 0 || combos.length > 0) && (
