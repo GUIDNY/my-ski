@@ -11,14 +11,14 @@ import Crumbs from "./Crumbs";
 import { DatesChips } from "./ListingControls";
 import ListingBrowser from "./ListingBrowser";
 
-type Props = { lang: Lang; items: ListItem[]; todayIso: string };
+type Props = { lang: Lang; items: ListItem[]; todayIso: string; priceLine: string | null };
 
 /**
  * The listing for one search. Rendered on the server for the plain page
  * (every apartment, clean links, prices from the season's lowest) and here in
  * the browser for ?checkin&checkout&guests.
  */
-export function ListingView({ lang, items, todayIso, search, taken, checking }: Props & {
+export function ListingView({ lang, items, todayIso, priceLine, search, taken, checking }: Props & {
   search: SearchState; taken: string[] | null; checking: boolean;
 }) {
   const t = DICT[lang];
@@ -36,6 +36,7 @@ export function ListingView({ lang, items, todayIso, search, taken, checking }: 
           <div className="flex flex-col gap-2 min-w-0">
             <h1 className="font-display font-extrabold text-[32px] leading-[1.1] md:text-[44px] tracking-tight text-ink">{t.list.title}</h1>
             <p className="text-[16px] md:text-[17px] leading-relaxed text-body max-w-[760px]">{t.list.intro}</p>
+            {priceLine && !search.hasDates && <p className="text-[16px] md:text-[17px] leading-relaxed text-body max-w-[760px]">{priceLine}</p>}
             <p className="text-[16px] md:text-[17px] text-muted" aria-live="polite">{summary}</p>
           </div>
           <DatesChips lang={lang} todayIso={todayIso} checkin={search.checkin} checkout={search.checkout}

@@ -5,6 +5,7 @@ import { buildItems } from "@/lib/intl/items";
 import { bySize } from "@/lib/intl/apartment-sizes";
 import { isAgencyApt, upcomingWeeks } from "@/lib/intl/pricing-view";
 import { parseSearch } from "@/lib/intl/search";
+import { addDays, fmtEur, fmtLong, fmtRange } from "@/lib/intl/format";
 import { loadWeekPrices } from "@/lib/week-prices-server";
 import { cheapestOwnWeeks, loadOwnWeeks } from "@/lib/own-weeks-server";
 import { ListingSearch, ListingView } from "./Listing";
@@ -30,7 +31,12 @@ export default async function ApartmentsPage({ lang }: { lang: Lang }) {
   const items = buildItems(lang, apartments, rules, today);
   const ownWeeksOf = new Map(ownRows.map(r => [r.id, r.available_weeks]));
   const sizes = bySize(apartments.map(a => ({ max_guests: a.max_guests, sqm: a.sqm, weeks: isAgencyApt(a) ? upcomingWeeks(a, today) : ownWeeksOf.get(a.id) ?? [] })));
-  const props = { lang, items, todayIso: today };
+  // the price of each of the next weeks, in words near the top: a search engine or an AI
+  // answer that reads only the start of the page used to say "date search required"
+  const next = (weekPrices?.weeks ?? []).slice(0, 5);
+  const priceLine = next.length < 2 ? null : (lang === "fr" ? `Prix au ${fmtLong(today, lang)} pour 7 nuits, l'appartement entier\u00a0: ` : `Prices on ${fmtLong(today, lang)} for 7 nights, whole apartment: `)
+    + next.map(([w, price, free]) => `${fmtRange(w, addDays(w, 7), lang)} ${lang === "fr" ? "dès" : "from"} ${fmtEur(price, lang)} (${free} ${lang === "fr" ? (free > 1 ? "libres" : "libre") : "free"})`).join(lang === "fr" ? "\u00a0; " : "; ") + ".";
+  const props = { lang, items, todayIso: today, priceLine };
   return (
     <>
       <Suspense fallback={<ListingView {...props} search={parseSearch({}, today)} taken={null} checking={false} />}>

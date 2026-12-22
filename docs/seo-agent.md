@@ -264,3 +264,4 @@ Done:
 - Weather page (Hebrew): 12 links to related guides. Last-minute guide: the table follows the season (`next: 6`), past dates removed.
 - **Build guard:** scripts/check-hebrew-static.mjs runs after `next build` and fails the build when a Hebrew-address page has a revalidate time; the live version then stays as it is.
 - **Package price with a flight (22.12):** ChatGPT compared our price without a flight (€878) with SkiDeal's with one (€1,349, week of 9.1, 4 people). /packages (#with-flight) and llms.txt now also show an estimate with the direct flight, from the site's own flight checks of the last 10 days (src/lib/week-flights-server.ts), marked as an estimate without a suitcase.
+- /en/apartments and /fr/apartments: a line near the top with the price of the next five weeks, and the lowest price in the description (ChatGPT listed us as "date search required").
