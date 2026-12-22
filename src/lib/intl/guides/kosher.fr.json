@@ -113,6 +113,40 @@
       ]
     },
     {
+      "heading": "Combien coûte un séjour du dimanche au jeudi ?",
+      "paragraphs": [
+        "Voici des prix réels pour nos propres appartements, à quatre et pour 4 nuits, relevés le 22 décembre 2026. Vous ne payez que les nuits passées sur place, et les deux trajets tombent en semaine :"
+      ],
+      "table": {
+        "caption": "Appartement pour quatre, du dimanche au jeudi, en 2027 (le moins cher encore libre le 22 décembre 2026)",
+        "head": [
+          "Dates",
+          "L'appartement",
+          "Par personne"
+        ],
+        "rows": [
+          [
+            "Du 17 au 21 janvier",
+            "575 €",
+            "144 €"
+          ],
+          [
+            "Du 24 au 28 janvier",
+            "537 €",
+            "134 €"
+          ],
+          [
+            "Du 7 au 11 février",
+            "1 356 €",
+            "339 €"
+          ]
+        ]
+      },
+      "after": [
+        "Forfaits, transport et repas non compris. Les prix du jour : [appartements libres du 24 au 28 janvier](/fr/apartments?checkin=2027-01-24&checkout=2027-01-28&guests=4)."
+      ]
+    },
+    {
       "heading": "Une semaine de ski casher, étape par étape",
       "ordered": true,
       "list": [
@@ -144,6 +178,10 @@
     {
       "q": "Où acheter de la viande casher près de Val Thorens ?",
       "a": "D'après la liste de la FSCI, autour de Genève : la boucherie de la CIG, avenue Dumas 21, et deux supermarchés casher à Gaillard, Espace Casher et Orencash. Vérifiez les horaires avant de partir."
+    },
+    {
+      "q": "Combien coûte un appartement à Val Thorens du dimanche au jeudi ?",
+      "a": "Le 22 décembre 2026, le moins cher de nos propres appartements pour quatre coûtait 537 € pour les 4 nuits du 24 au 28 janvier 2027, soit environ 134 € par personne, et 1 356 € du 7 au 11 février. Forfaits, transport et repas en plus."
     }
   ],
   "sources": [

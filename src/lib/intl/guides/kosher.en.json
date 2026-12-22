@@ -113,6 +113,40 @@
       ]
     },
     {
+      "heading": "What does a Sunday to Thursday stay cost?",
+      "paragraphs": [
+        "Real prices for our own apartments, for four people and 4 nights, checked on 22 December 2026. You pay only for the nights you stay, so both journeys fall on weekdays:"
+      ],
+      "table": {
+        "caption": "Apartment for four, Sunday to Thursday, 2027 (cheapest one open on 22 December 2026)",
+        "head": [
+          "Dates",
+          "Whole apartment",
+          "Per person"
+        ],
+        "rows": [
+          [
+            "17 to 21 January",
+            "€575",
+            "€144"
+          ],
+          [
+            "24 to 28 January",
+            "€537",
+            "€134"
+          ],
+          [
+            "7 to 11 February",
+            "€1,356",
+            "€339"
+          ]
+        ]
+      },
+      "after": [
+        "Ski passes, travel and food are not included. See today's prices: [apartments free 24 to 28 January](/en/apartments?checkin=2027-01-24&checkout=2027-01-28&guests=4)."
+      ]
+    },
+    {
       "heading": "A kosher ski week, step by step",
       "ordered": true,
       "list": [
@@ -144,6 +178,10 @@
     {
       "q": "Can I bring kosher meat to France from Israel or the UK?",
       "a": "No. According to the European Commission, travellers from outside the EU cannot bring in meat, milk or products made from them."
+    },
+    {
+      "q": "How much is an apartment in Val Thorens from Sunday to Thursday?",
+      "a": "On 22 December 2026, the cheapest of our own apartments for four people cost €537 for the 4 nights of 24 to 28 January 2027, about €134 per person, and €1,356 for 7 to 11 February. Ski passes, travel and food are extra."
     }
   ],
   "sources": [
