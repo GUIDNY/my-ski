@@ -1,3 +1,5 @@
+import { GOOGLE_RATING, GOOGLE_REVIEWS } from "@/lib/google-reviews";
+import { GOOGLE_PROFILE } from "@/lib/site";
 import Link from "next/link";
 import { Suspense } from "react";
 import SearchWidget from "@/components/SearchWidget";
@@ -46,17 +48,6 @@ const included = [
   { title: "הסעה מהשדה", text: "שאטל ישיר עד הדירה, הלוך וחזור.", badge: "אם רוצים", link: { href: "/transfers", label: "הסעות" } },
   { title: "ציוד", text: "סקי או סנובורד לכל ימי הגלישה, מחכה לכם מוכן בחנות בכפר.", badge: "אם רוצים", link: { href: "/equipment", label: "השכרת ציוד" } },
   { title: "טיסה ישירה", text: "רק כשיש ישירה מתל אביב בתאריכים שלכם, במחיר האמיתי.", badge: "כשיש", link: { href: "/guide/חבילת-סקי-כולל-טיסה", label: "חופשה כולל טיסה" } },
-];
-
-// Real Google reviews of SkiShare ("סקי שר", 4.9 from 67), quoted from Google,
-// shortened. Only real reviews go here, never made-up ones.
-const GOOGLE_RATING = { stars: "4.9", count: 67 };
-const GOOGLE_REVIEWS_URL = "https://maps.google.com/?cid=941453451527916176";
-const reviews = [
-  { name: "אורי פ.", text: "חברה מקצוענים. היינו שלושה שבועות בדירה בואל טורנס ופשוט נהנינו מכל רגע. מיקום במרכז העיירה, דקה הליכה מהמסלולים, הברים והמסעדות. ליווי מדהים, טיפלו בכל מה שהיינו צריכים. ממליץ בחום." },
-  { name: "רון ג.", text: "סגרנו חופשה עם הצוות ופשוט חווינו חוויה מושלמת! השירות היה אישי ומדויק, הדירה נקייה ומדהימה. ממליץ בחום לכל מי שמחפש חופשת סקי מושלמת." },
-  { name: "זכריה א.", text: "נסעתי לחופשת סקי דרך החברה הזאת ופשוט אין לי מילים. מהרגע שנחתנו הם דאגו להכול: חדרים הכי נוחים בעולם, הסעות, ציוד, שיעורים, אווירה. הכול באמת ברמה הכי גבוהה שיש." },
-  { name: "איתי ג.", text: "אירוח יוצא דופן, מקום נהדר עם אווירה חמה ומחבקת, ממש כמו בבית. ממליץ ממליץ." },
 ];
 
 const resortFacts = [
@@ -147,7 +138,7 @@ export default function Home() {
         </div>
         <a href="https://unsplash.com/photos/CFntYTHRfRc" target="_blank" rel="noopener noreferrer" className="absolute bottom-2.5 left-4 z-10 text-[11px] text-white/60 hover:text-white/90">צילום: Joan Oger, Unsplash</a>
         <div className="relative z-10 w-full max-w-[1100px] mx-auto px-4 pt-12 pb-14 md:pt-16 md:pb-20 flex flex-col items-center gap-5 md:gap-6 text-center">
-          <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="sticker text-[14px] md:text-[15px]">★ {GOOGLE_RATING.stars} בגוגל · {GOOGLE_RATING.count} ביקורות</a>
+          <a href={GOOGLE_PROFILE} target="_blank" rel="noopener noreferrer" className="sticker text-[14px] md:text-[15px]">★ {GOOGLE_RATING.stars} בגוגל · {GOOGLE_RATING.count} ביקורות</a>
           <h1 className="flex flex-col items-center gap-2 md:gap-3 font-display text-white" style={{ textWrap: "balance", textShadow: "0 2px 24px rgba(0,0,0,.35)" }}>
             <span className="text-[17px] md:text-[22px] font-bold tracking-wide text-white/90">חופשת סקי בואל טורנס</span>
             <span className="font-extrabold text-[46px] leading-[1.05] md:text-[76px] md:leading-[1.02] tracking-tight">יאללה, עולים להר.</span>
@@ -167,7 +158,7 @@ export default function Home() {
       {/* ── Why us ───────────────────────────────────────── */}
       <section aria-label="למה SkiShare" className="bg-[#F4F7FB]">
         <div className="max-w-[1240px] mx-auto px-5 md:px-6 py-5 md:py-6 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4">
-          <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="border-r-2 border-[#1652F0] pr-3 hover:opacity-80">
+          <a href={GOOGLE_PROFILE} target="_blank" rel="noopener noreferrer" className="border-r-2 border-[#1652F0] pr-3 hover:opacity-80">
             <div className="font-bold text-[15px] md:text-[17px]"><span className="text-[#E8A317]">★</span> {GOOGLE_RATING.stars} בגוגל</div>
             <div className="text-[13px] md:text-[15px] text-[#51607A]">{GOOGLE_RATING.count} ביקורות של לקוחות</div>
           </a>
@@ -253,7 +244,7 @@ export default function Home() {
             <h2 className="font-display text-[28px] md:text-[40px] font-bold tracking-tight">מה כתבו עלינו <span className="marker">בגוגל</span></h2>
             <p className="text-[16px] md:text-[18px] text-[#51607A] mt-2">ביקורות אמיתיות של לקוחות שנסעו איתנו.</p>
           </div>
-          <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:opacity-80">
+          <a href={GOOGLE_PROFILE} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:opacity-80">
             <span className="font-display font-extrabold text-[40px] md:text-[48px] leading-none">{GOOGLE_RATING.stars}</span>
             <span className="flex flex-col">
               <span className="text-[#E8A317] text-[18px] tracking-[2px]" aria-label="5 כוכבים">★★★★★</span>
@@ -262,7 +253,7 @@ export default function Home() {
           </a>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
-          {reviews.map((rv, i) => (
+          {GOOGLE_REVIEWS.map((rv, i) => (
             <blockquote key={rv.name} data-reveal data-reveal-delay={String(i)} className="flex flex-col gap-3 border-t-2 border-[#0B1B33] pt-4 transition-transform duration-300 hover:-translate-y-1">
               <span className="text-[#E8A317] text-[16px] tracking-[2px]" aria-label="5 כוכבים">★★★★★</span>
               <p className="text-[16px] md:text-[17px] leading-[1.6] text-ink">&quot;{rv.text}&quot;</p>
@@ -270,7 +261,7 @@ export default function Home() {
             </blockquote>
           ))}
         </div>
-        <p className="mt-8 text-[14px]"><a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-[#1652F0]">לכל הביקורות בגוגל ←</a></p>
+        <p className="mt-8 text-[14px]"><a href={GOOGLE_PROFILE} target="_blank" rel="noopener noreferrer" className="font-bold text-[#1652F0]">לכל הביקורות בגוגל ←</a></p>
       </section>
 
       {/* ── The resort ───────────────────────────────────── */}

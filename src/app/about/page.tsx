@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { wrap, card, btn, h2, Crumbs } from "@/components/ui";
 import { pageMeta } from "@/lib/page-meta";
-import { ORG_ID, SITE, SOCIAL, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
+import { GOOGLE_RATING, GOOGLE_REVIEWS } from "@/lib/google-reviews";
+import { GOOGLE_PROFILE, ORG_ID, SITE, SOCIAL, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
 import { buildWaHref } from "@/lib/whatsapp";
 import { alternatesFor } from "@/lib/intl/metadata";
 
@@ -12,8 +13,8 @@ import { alternatesFor } from "@/lib/intl/metadata";
  */
 
 export const metadata = pageMeta({
-  title: "אודות SkiShare: חברה ישראלית לחופשות סקי בצרפת, בואל טורנס | SkiShare",
-  description: "SkiShare (סקי שר) היא חברה ישראלית לחופשות סקי בצרפת, בואל טורנס: דירות משלנו ודירות משבת לשבת, סקי פס, הסעה מהשדה, ציוד וטיסה ישירה מתל אביב. הזמנה ותשלום באתר, שירות בעברית.",
+  title: "סקי שר (SkiShare): מי אנחנו, ביקורות ואיך זה עובד | SkiShare",
+  description: "SkiShare (סקי שר), מי אנחנו ומה כתבו עלינו בגוגל. חברה ישראלית לחופשות סקי בצרפת, בואל טורנס: דירות משלנו ודירות משבת לשבת, סקי פס, הסעה מהשדה, ציוד וטיסה ישירה מתל אביב. הזמנה ותשלום באתר, שירות בעברית.",
   path: "/about",
   // the same page in English and French (hreflang)
   languages: alternatesFor("/about"),
@@ -31,6 +32,10 @@ const FAQ = [
   {
     q: "אפשר להזמין רק דירה, בלי טיסה?",
     a: "כן. הדירה היא הבסיס, וכל השאר בחירה שלכם: סקי פס (ואל טורנס או כל 3 העמקים), הסעה משדה התעופה בז'נבה או בליון, ציוד סקי או סנובורד, וטיסה ישירה מתל אביב כשיש בתאריכים.",
+  },
+  {
+    q: "איפה קוראים ביקורות על SkiShare (סקי שר)?",
+    a: `בעמוד העסק שלנו בגוגל, "סקי שר": ציון ${GOOGLE_RATING.stars} מתוך 5, מ-${GOOGLE_RATING.count} ביקורות. שם אפשר לקרוא את כולן, לא רק את אלה שציטטנו באתר.`,
   },
   {
     q: "איך משלמים?",
@@ -117,6 +122,23 @@ export default function AboutPage() {
             <li>משלמים באתר. כל אחד מהחבורה יכול לשלם את החלק שלו בקישור משלו.</li>
             <li>לפני החופשה ובמהלכה עונים לכם בעברית, בצ&apos;אט ובוואטסאפ.</li>
           </ol>
+        </section>
+
+        <section id="reviews" className="flex flex-col gap-5 scroll-mt-24">
+          <h2 className={h2}>ביקורות על סקי שר (SkiShare)</h2>
+          <p className="text-[16px] md:text-[17px] leading-relaxed text-body max-w-[820px]">
+            בגוגל יש לנו ציון {GOOGLE_RATING.stars} מתוך 5, מ-{GOOGLE_RATING.count} ביקורות. אלה קטעים מכמה מהן. את כל הביקורות קוראים
+            ב<a href={GOOGLE_PROFILE} target="_blank" rel="noopener noreferrer" className="font-bold text-accent">עמוד שלנו בגוגל</a>,
+            ולפני שמזמינים כדאי לקרוא גם את <Link href="/cancellation-policy" className="font-bold text-accent">תנאי הביטול</Link>.
+          </p>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {GOOGLE_REVIEWS.map(rv => (
+              <blockquote key={rv.name} className={`${card} p-5 flex flex-col gap-2`}>
+                <p className="text-[16px] leading-relaxed text-body">&quot;{rv.text}&quot;</p>
+                <footer className="text-[14px] text-muted mt-auto"><b className="text-ink">{rv.name}</b> · ביקורת בגוגל</footer>
+              </blockquote>
+            ))}
+          </div>
         </section>
 
         <section className="flex flex-col gap-4 max-w-[820px]">
