@@ -49,6 +49,7 @@ export default function IntlFooter({ lang }: { lang: Lang }) {
             <a href={`mailto:${CONTACT_EMAIL}`} className={`${linkCls} wrap-anywhere`}>{CONTACT_EMAIL}</a>
             <a href={SOCIAL.instagram} target="_blank" rel="noopener me" className={linkCls}>Instagram</a>
             <a href={SOCIAL.facebook} target="_blank" rel="noopener me" className={linkCls}>Facebook</a>
+            <a href={SOCIAL.youtube} target="_blank" rel="noopener me" className={linkCls}>YouTube</a>
             <span className="font-bold text-[15px] text-ink mt-4 mb-1">{t.footer.languages}</span>
             <ul className="flex flex-wrap gap-x-4">
               {homes.filter(h => h.code !== "he").map(h => (

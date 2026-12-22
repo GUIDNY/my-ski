@@ -25,6 +25,8 @@ export type GuideSection = {
       the database (notes by the Saturday's ISO date). `only` keeps just those
       Saturdays (a week with nothing open still gets its row), and `count`
       adds how many apartments are still open */
+  /** the live price per person of a package, week by week (English and French guides) */
+  livePackages?: boolean;
   liveWeeks?: { notes: Record<string, string>; only?: string[]; count?: boolean };
 };
 export type GuideSource = { title: string; url: string };

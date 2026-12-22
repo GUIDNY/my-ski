@@ -8,8 +8,9 @@ import Table from "@/app/guide/guide-table";
 import LiveWeeks from "@/app/guide/live-weeks";
 import { plainText, type GuideSection } from "@/lib/guides";
 import { ORG_ID, SITE, VT_ID, WEBSITE_ID, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
-import { loadWeekPrices, loadWeekOffers } from "@/lib/week-prices-server";
+import { loadWeekPrices, loadWeekOffers, loadPackageWeeks } from "@/lib/week-prices-server";
 import BookWeeks from "./BookWeeks";
+import PackageTable from "./PackageTable";
 import { GUIDE_PAIRS, SITE_URL, guidePath, type Lang } from "@/lib/intl/config";
 import { DICT } from "@/lib/intl/dict";
 import { monthName } from "@/lib/intl/format";
@@ -85,6 +86,7 @@ export default async function GuidePage({ lang, slug }: { lang: Lang; slug: stri
   const crumbsLd = breadcrumbLd([[t.nav.home, `/${lang}`], [g.hubTitle, `/${lang}/guide`], [guide.title, path]]);
 
   const weekPrices = guide.sections.some(s => s.liveWeeks) ? await loadWeekPrices() : null;
+  const packages = guide.sections.some(s => s.livePackages) ? await loadPackageWeeks().catch(() => null) : null;
   // the next open weeks with a real price, shown after the first part of every guide
   const offers = await loadWeekOffers().catch(() => null);
 
@@ -148,6 +150,7 @@ export default async function GuidePage({ lang, slug }: { lang: Lang; slug: stri
                 )}
                 {s.table && <Table table={s.table} />}
                 {s.liveWeeks && <LiveWeeks initial={weekPrices} {...s.liveWeeks} lang={lang} />}
+                {s.livePackages && <PackageTable lang={lang} data={packages} />}
                 {s.after?.map((p, pi) => (
                   <p key={pi} className={paragraph}><RichText text={p} /></p>
                 ))}

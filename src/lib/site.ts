@@ -5,7 +5,7 @@
  */
 export const SITE = "https://skisharebook.com";
 /** the business on social networks (footer, about page, Organization sameAs) */
-export const SOCIAL = { instagram: "https://www.instagram.com/ski_share/", facebook: "https://www.facebook.com/profile.php?id=100094751621075", trustpilot: "https://www.trustpilot.com/review/skisharebook.com" };
+export const SOCIAL = { instagram: "https://www.instagram.com/ski_share/", facebook: "https://www.facebook.com/profile.php?id=100094751621075", trustpilot: "https://www.trustpilot.com/review/skisharebook.com", youtube: "https://www.youtube.com/@ski_share" };
 /** where a customer writes a Trustpilot review (Idan, 10.12.2026) */
 export const TRUSTPILOT_REVIEW = "https://www.trustpilot.com/evaluate/skisharebook.com";
 /** the business on Google (Business Profile "סקי שר"): reviews and map */
@@ -59,7 +59,7 @@ export const SITE_LD = {
         availableLanguage: ["he", "en"],
       }],
       // the same business on other sites: its Google Business Profile ("סקי שר"), Trustpilot page, app and social pages
-      sameAs: [GOOGLE_PROFILE, SOCIAL.trustpilot, "https://apps.apple.com/app/id6782095727", SOCIAL.instagram, SOCIAL.facebook],
+      sameAs: [GOOGLE_PROFILE, SOCIAL.trustpilot, "https://apps.apple.com/app/id6782095727", SOCIAL.instagram, SOCIAL.facebook, SOCIAL.youtube],
       hasMap: GOOGLE_PROFILE,
     },
     {
