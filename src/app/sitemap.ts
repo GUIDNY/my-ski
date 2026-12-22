@@ -86,7 +86,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let apartmentEntries: MetadataRoute.Sitemap = [];
   try {
     const db = createServerClient();
-    const { data } = await db.from("apartments").select("id, name, type, max_guests").eq("available", true);
+    const { data } = await db.from("apartments").select("id, name, type, max_guests").eq("available", true).is("source", null);
+    // only our own apartments here; the agency units (hundreds of similar pages) have
+    // their own file, /sitemap-apartments.xml, so they don't bury the guides
     apartmentEntries = (data ?? []).flatMap(a => {
       const p = aptPath(a);
       const alternates = { languages: alternatesFor(p) };
