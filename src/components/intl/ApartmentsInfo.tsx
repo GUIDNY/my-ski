@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { wrap } from "@/components/ui";
+import OwnWeeksTable from "@/components/OwnWeeksTable";
+import type { OwnWeek } from "@/lib/own-weeks-server";
 import LiveWeeks from "@/app/guide/live-weeks";
 import GuideIcon from "@/app/guide/guide-icon";
 import type { Lang } from "@/lib/intl/config";
@@ -15,8 +17,19 @@ import { ORG_ID, SITE, VT_ID, WEBSITE_ID, breadcrumbLd, faqLd, ldJson } from "@/
  * the guides to read before booking. Server-rendered, so search engines get
  * real text on the page that answers "apartments in Val Thorens".
  */
-export default function ApartmentsInfo({ lang, weekPrices, apartments }: {
-  lang: Lang; weekPrices: WeekPrices | null; apartments: { id: string; path: string; name: string }[];
+const OWN: Record<Lang, { h: string; p: string }> = {
+  en: {
+    h: "SkiShare's own apartments: price for each week",
+    p: "Our cheapest apartment still free each week, Saturday to Saturday: the price is for the whole apartment, cleaning included. Other dates work too, from 4 nights, priced by the nights you choose.",
+  },
+  fr: {
+    h: "Les appartements de SkiShare\u00a0: prix de chaque semaine",
+    p: "Notre appartement libre le moins cher chaque semaine, du samedi au samedi\u00a0: le prix est celui de l’appartement entier, ménage compris. D’autres dates sont possibles, dès 4\u00a0nuits, au prix des nuits choisies.",
+  },
+};
+
+export default function ApartmentsInfo({ lang, weekPrices, ownWeeks, apartments }: {
+  lang: Lang; weekPrices: WeekPrices | null; ownWeeks: OwnWeek[]; apartments: { id: string; path: string; name: string }[];
 }) {
   const d = DICT[lang];
   const t = d.guides;
@@ -49,7 +62,14 @@ export default function ApartmentsInfo({ lang, weekPrices, apartments }: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(ld) }} />
       <div className={`${wrap} py-12 md:py-16 flex flex-col lg:flex-row gap-10 lg:gap-14 items-start`}>
         <div className="w-full flex-1 min-w-0 max-w-[760px] flex flex-col gap-4">
-          <h2 id="apts-info" className="font-display font-bold text-[24px] md:text-[30px] leading-tight tracking-tight text-ink">{t.aptsTitle}</h2>
+          {ownWeeks.length > 0 && (
+            <>
+              <h2 id="own-weeks" className="font-display font-bold text-[24px] md:text-[30px] leading-tight tracking-tight text-ink">{OWN[lang].h}</h2>
+              <p className="text-[16px] md:text-[17px] leading-[1.7] text-body">{OWN[lang].p}</p>
+              <OwnWeeksTable lang={lang} weeks={ownWeeks} />
+            </>
+          )}
+          <h2 id="apts-info" className="mt-4 font-display font-bold text-[24px] md:text-[30px] leading-tight tracking-tight text-ink">{t.aptsTitle}</h2>
           <p className="text-[16px] md:text-[17px] leading-[1.7] text-body">{t.aptsText}</p>
           <LiveWeeks initial={weekPrices} notes={notes} count lang={lang} />
           <h2 id="apts-faq" className="mt-8 font-display font-bold text-[22px] md:text-[26px] leading-tight tracking-tight text-ink">{t.aptsFaqTitle}</h2>

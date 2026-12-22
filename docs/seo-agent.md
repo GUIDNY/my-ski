@@ -247,3 +247,8 @@ Done:
 - /apartments: every apartment of ours now has a plain link (most had 0-1 from Hebrew pages, because the list shows 12 cards and own apartments fall below them).
 - "עוד מדריכים": nine weakly linked guides added to the lists of related, stronger guides.
 - War protection (€100) is spelled out on /packages, /about, home and both from-Israel guides, in the words of /emergency-policy.
+
+### 22.12.2026, our own apartments in the price tables
+- /packages, home, the Hebrew guides, /transfers, the from-Israel guides and llms.txt used to price a week from the agency apartments only. The cheapest open apartment is now taken from ours too (live Airbnb calendar + cleaning, the same total as the apartment page), and the price links to that apartment with the full deal.
+- New table of our own apartments by week on /apartments, /en/apartments and /fr/apartments (OwnWeeksTable). Without the live calendar (for example locally, no N8N_SITE_URL) only agency weeks are shown.
+- Weather pages: official webcams section. The groups guide title no longer starts with the main phrase of the home page.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { PACKAGE_GROUPS, type PackageGroup, type PackageWeek } from "@/lib/package-prices";
+import { PACKAGE_GROUPS, packageHref, type PackageGroup, type PackageWeek } from "@/lib/package-prices";
 import { HOLIDAY_WEEKS } from "@/lib/holiday-weeks";
 
 /*
@@ -26,7 +26,6 @@ const plusWeek = (iso: string) => {
 };
 const eur = (n: number) => `€${n.toLocaleString("en-US")}`;
 const GROUP_LABEL: Record<PackageGroup, string> = { 2: "לזוג", 4: "ל-4", 6: "ל-6" };
-const weeklyHref = (week: string, n: number) => `/weekly?week=${week}&deal=full&guests=${n}`;
 
 const th = "text-start align-bottom font-bold text-ink px-2.5 md:px-4 py-2.5 bg-soft text-[13px] md:text-[14px]";
 const td = "text-start align-middle px-2.5 md:px-4 py-3 border-t border-line";
@@ -86,7 +85,7 @@ export default function BuildPackage({ initial, title = "בונים חבילה: 
                 {PACKAGE_GROUPS.map(n => (
                   <td key={n} className={td}>
                     {w.perPerson[n] !== null
-                      ? <Link href={weeklyHref(w.week, n)} className="inline-flex items-center min-h-[36px] font-bold text-accent hover:text-accent-hover underline underline-offset-4 decoration-accent/30">{eur(w.perPerson[n]!)}</Link>
+                      ? <Link href={packageHref(w, n)} className="inline-flex items-center min-h-[36px] font-bold text-accent hover:text-accent-hover underline underline-offset-4 decoration-accent/30">{eur(w.perPerson[n]!)}</Link>
                       : <span className="text-muted">אין</span>}
                   </td>
                 ))}
@@ -97,7 +96,7 @@ export default function BuildPackage({ initial, title = "בונים חבילה: 
       </div>
       <div className="px-4 md:px-6 py-5 border-t border-line bg-soft flex flex-col gap-4">
         <p className="text-[14px] md:text-[15px] leading-relaxed text-body">
-          לוחצים על מחיר ורואים את הדירות של אותו שבוע. טיסה ישירה מתל אביב וציוד מוסיפים בעמוד הדירה, וכל אחד משלם את החלק שלו.
+          לוחצים על מחיר ומגיעים לדירה, או לרשימת הדירות של אותו שבוע. טיסה ישירה מתל אביב וציוד מוסיפים בעמוד הדירה, וכל אחד משלם את החלק שלו.
           {homeLink && <> עוד על <Link href="/" className="font-bold text-accent hover:text-accent-hover">חופשת סקי בואל טורנס</Link> איתנו.</>}
         </p>
         <div className="flex flex-wrap gap-3">

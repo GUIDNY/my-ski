@@ -1,5 +1,7 @@
 import { aptPath } from "@/lib/apartment-url";
 import Link from "next/link";
+import OwnWeeksTable from "@/components/OwnWeeksTable";
+import type { OwnWeek } from "@/lib/own-weeks-server";
 import type { Apartment, SkiPass } from "@/types";
 import { wrap, card, h2, btn } from "@/components/ui";
 import { aptDisplayName, aptKind } from "@/lib/apartment-display";
@@ -50,7 +52,7 @@ export function apartmentsIntro() {
   );
 }
 
-export default function ApartmentsGuide({ apartments, passes }: { apartments: Apartment[]; passes: SkiPass[] }) {
+export default function ApartmentsGuide({ apartments, passes, ownWeeks }: { apartments: Apartment[]; passes: SkiPass[]; ownWeeks: OwnWeek[] }) {
   const today = new Date().toISOString().slice(0, 10);
   const agency = apartments.filter(a => a.source === "la_cime");
   const own = apartments.filter(a => a.source !== "la_cime");
@@ -165,6 +167,17 @@ export default function ApartmentsGuide({ apartments, passes }: { apartments: Ap
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(ld) }} />
       <div className={`${wrap} py-12 md:py-16 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-10 lg:gap-14 items-start`}>
         <div className="flex flex-col gap-12 md:gap-14 min-w-0 max-w-[800px]">
+
+          {ownWeeks.length > 0 && (
+            <section className={sec} aria-labelledby="own-week">
+              <h2 id="own-week" className={h2}>הדירות שלנו: מחיר לכל שבוע</h2>
+              <p className={p}>
+                הדירה הכי זולה שלנו שעוד פנויה בכל שבוע, משבת לשבת, לדירה כולה וכולל ניקיון. אפשר גם תאריכים אחרים, מ-4 לילות, ואז המחיר לפי הלילות שבחרתם.
+              </p>
+              <OwnWeeksTable lang="he" weeks={ownWeeks} />
+              <p className="text-[14px] text-muted">נכון ל-{dmy(today)}. לוחצים על דירה והתאריכים כבר מסומנים.</p>
+            </section>
+          )}
 
           {weeks.length > 0 && (
             <section className={sec} aria-labelledby="price-week">

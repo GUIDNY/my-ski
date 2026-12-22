@@ -3,6 +3,7 @@ import { PUBLIC_APARTMENT_COLUMNS } from "@/lib/apartment-fields";
 import { withListedSize } from "@/lib/apartment-display";
 import { rulesWithAirbnb } from "@/lib/airbnb-calendar";
 import { fromNight } from "@/lib/intl/pricing-view";
+import { cheapestOwnWeeks, loadOwnWeeks } from "@/lib/own-weeks-server";
 import type { Apartment, SkiPass } from "@/types";
 import ApartmentsClient from "./ApartmentsClient";
 import ApartmentsGuide, { apartmentsIntro } from "./ApartmentsGuide";
@@ -19,10 +20,11 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function ApartmentsPage({ searchParams }: Props) {
   await searchParams; // dates and guests are read from the address by the list
   const db = createServerClient();
-  const [{ data }, { data: passes }] = await Promise.all([
+  const [{ data }, { data: passes }, ownRows] = await Promise.all([
     db.from("apartments").select(PUBLIC_APARTMENT_COLUMNS)
       .eq("available", true).order("created_at", { ascending: false }),
     db.from("ski_passes").select("*").eq("available", true).eq("type", "adult"),
+    loadOwnWeeks(),
   ]);
   const apartments = ((data ?? []) as unknown as Apartment[]).map(withListedSize);
   // our apartments are priced per night from the Airbnb calendar: without dates
@@ -40,7 +42,7 @@ export default async function ApartmentsPage({ searchParams }: Props) {
       {/* the cards show one photo and three amenities: the rest (descriptions, all the photos) stays on the apartment pages,
           so the list of 250+ apartments doesn't weigh megabytes */}
       <ApartmentsClient initialApartments={apartments.map(a => ({ ...a, description: "", images: (a.images ?? []).slice(0, 1), amenities: (a.amenities ?? []).slice(0, 3) }))} intro={apartmentsIntro()} fromNights={fromNights} />
-      <ApartmentsGuide apartments={apartments} passes={(passes ?? []) as SkiPass[]} />
+      <ApartmentsGuide apartments={apartments} passes={(passes ?? []) as SkiPass[]} ownWeeks={cheapestOwnWeeks(ownRows)} />
     </>
   );
 }

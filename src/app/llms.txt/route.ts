@@ -13,6 +13,7 @@ import { fromNight } from "@/lib/intl/pricing-view";
 import { SEASON_END, SEASON_START } from "@/lib/intl/config";
 import { addDays } from "@/lib/intl/format";
 import { loadPackageWeeks } from "@/lib/package-prices-server";
+import { packageHref } from "@/lib/package-prices";
 import type { Apartment } from "@/types";
 
 const SITE = "https://skisharebook.com";
@@ -114,7 +115,7 @@ async function packageFacts(): Promise<string> {
   const rows = weeks.map(w => {
     const end = addDays(w.week, 7);
     const cells = ([2, 4, 6] as const).map(n => w.perPerson[n] !== null ? `${n} people ${eur(w.perPerson[n]!)} each` : "").filter(Boolean).join(", ");
-    return `- ${dm(w.week)}–${dm(end)}.${end.slice(0, 4)} (${w.week} to ${end}): ${cells}. Book: ${SITE}/weekly?week=${w.week}&deal=full&guests=4`;
+    return `- ${dm(w.week)}–${dm(end)}.${end.slice(0, 4)} (${w.week} to ${end}): ${cells}. Book: ${SITE}${packageHref(w, 4)}`;
   }).join("\n");
   return `## Package price per person, by week (מחיר חבילה לאדם לפי שבוע)
 Updated every hour, last on ${data.asOf}. One week in an apartment in Val Thorens (Saturday to Saturday) + a ${weeks[0].passDays}-day ski pass + the airport transfer there and back, per person, in euros, without the flight. ${range}The price is the cheapest apartment still free that fits the group, split between them. The full table: ${SITE}/packages

@@ -1,19 +1,17 @@
 import Link from "next/link";
-import { createServerClient } from "@/lib/supabase-server";
 import { pageMeta } from "@/lib/page-meta";
 import { breadcrumbLd, faqLd, ldJson } from "@/lib/site";
 import { wrap, card, h2, PageTop, CheckList } from "@/components/ui";
 import SearchWidget from "@/components/SearchWidget";
-import { packageWeeks, PACKAGE_GROUPS, type PackageGroup, type PackageWeek } from "@/lib/package-prices";
+import { loadPackageWeeks } from "@/lib/package-prices-server";
+import { PACKAGE_GROUPS, packageHref, type PackageGroup, type PackageWeek } from "@/lib/package-prices";
 import { LIFT_DATES, PASS_AREA_LABEL, TRANSFER_PRICE } from "@/lib/deal-pricing";
 import { equipCost } from "@/lib/pricing";
 import { HOLIDAY_WEEKS } from "@/lib/holiday-weeks";
-import type { Apartment, SkiPass } from "@/types";
 
 /*
  * "חבילת סקי לואל טורנס": what a package is, its price per person for every
- * Saturday of the season (from the open agency weeks, the same numbers as
- * "דיל שלם" on /weekly), how to book and the questions people ask. Rendered
+ * Saturday of the season (the cheapest open apartment, ours or the agency's), how to book and the questions people ask. Rendered
  * on the server, so search engines and AI answers read the prices too.
  * The address is plain ASCII, so rebuilding it every hour is safe (a Hebrew
  * one isn't on Vercel, see the guides).
@@ -32,17 +30,6 @@ const eur = (n: number) => `€${n.toLocaleString("en-US")}`;
 const GROUP_LABEL: Record<PackageGroup, string> = { 2: "לזוג", 4: "ל-4", 6: "ל-6" };
 const weeklyHref = (week: string, n: number) => `/weekly?week=${week}&deal=full&guests=${n}`;
 
-async function load(): Promise<{ weeks: PackageWeek[]; asOf: string } | null> {
-  const db = createServerClient();
-  const [{ data: apts, error }, { data: passes }] = await Promise.all([
-    db.from("apartments").select("max_guests,available_weeks").eq("source", "la_cime").eq("available", true),
-    db.from("ski_passes").select("*").eq("available", true).eq("type", "adult").order("duration_days", { ascending: true }),
-  ]);
-  if (error || !apts) return null;
-  const today = new Date().toISOString().slice(0, 10);
-  return { weeks: packageWeeks(apts as Pick<Apartment, "max_guests" | "available_weeks">[], (passes ?? []) as SkiPass[], today), asOf: today };
-}
-
 /** the cheapest and the dearest week for a group of 4, for the answer about the price */
 function range4(weeks: PackageWeek[]) {
   const priced = weeks.filter(w => w.perPerson[4] !== null) as (PackageWeek & { perPerson: Record<4, number> })[];
@@ -56,7 +43,7 @@ const th = "text-start align-bottom font-bold text-ink px-2 md:px-4 py-2.5 bg-so
 const td = "text-start align-top px-2 md:px-4 py-2.5 border-t border-line";
 
 export default async function PackagesPage() {
-  const data = await load().catch(() => null);
+  const data = await loadPackageWeeks().catch(() => null);
   const weeks = data?.weeks ?? [];
   const r = range4(weeks);
   const equipWeek = equipCost(6);
@@ -122,7 +109,7 @@ export default async function PackagesPage() {
         priceCurrency: "EUR",
         availability: "https://schema.org/InStock",
         validThrough: w.week,
-        url: `${SITE}${weeklyHref(w.week, n)}`,
+        url: `${SITE}${packageHref(w, n)}`,
         priceSpecification: { "@type": "UnitPriceSpecification", price: w.perPerson[n], priceCurrency: "EUR", referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "person" } },
       }))),
     },
@@ -186,7 +173,7 @@ export default async function PackagesPage() {
         <section aria-labelledby="by-week" className="flex flex-col gap-4">
           <h2 id="by-week" className={h2}>מחיר חבילה לכל שבוע בעונה</h2>
           <p className={p}>
-            המחיר לאדם לפי כמה שאתם: הדירה הכי זולה שעוד פנויה ומתאימה לכם, מחולקת ביניכם, ועוד סקי פס והסעה. לוחצים על שבוע ורואים את כל הדירות של אותו שבוע.
+            המחיר לאדם לפי כמה שאתם: הדירה הכי זולה שעוד פנויה ומתאימה לכם, מחולקת ביניכם, ועוד סקי פס והסעה. לוחצים על מחיר ומגיעים לדירה, או לרשימת הדירות של אותו שבוע.
           </p>
           {weeks.length > 0 ? (
             <div className={`${card} overflow-x-auto`}>
@@ -216,7 +203,9 @@ export default async function PackagesPage() {
                       </th>
                       {PACKAGE_GROUPS.map(n => (
                         <td key={n} className={`${td} text-body`}>
-                          {w.perPerson[n] !== null ? eur(w.perPerson[n]!) : <span className="text-muted">אין</span>}
+                          {w.perPerson[n] !== null
+                            ? <Link href={packageHref(w, n)} className="inline-flex items-center min-h-[32px] font-bold text-accent hover:text-accent-hover">{eur(w.perPerson[n]!)}</Link>
+                            : <span className="text-muted">אין</span>}
                         </td>
                       ))}
                     </tr>
