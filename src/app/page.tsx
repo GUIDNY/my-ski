@@ -80,6 +80,38 @@ const faq = [
   { q: "יש לכם יעדים אחרים חוץ מואל טורנס?", a: "לא. אנחנו עושים רק ואל טורנס, ושם אנחנו מכירים כל דירה וכל מסלול." },
 ];
 
+// the guides people read before booking. Also here for Google: it visits the home page
+// every day, and on 22.12.2026 half of the newer guides were still unknown to it.
+const guideGroups: { title: string; links: [string, string][] }[] = [
+  { title: "הזמנה ומחירים", links: [
+    ["איפה מזמינים חופשת סקי", "איפה-מזמינים-חופשת-סקי"],
+    ["חבילת סקי כולל טיסה", "חבילת-סקי-כולל-טיסה"],
+    ["כמה עולה חופשת סקי", "כמה-עולה-חופשת-סקי"],
+    ["מחיר סקי פס", "מחיר-סקי-פס-ואל-טורנס"],
+  ] },
+  { title: "מתי נוסעים", links: [
+    ["סקי בינואר", "סקי-בינואר-בואל-טורנס"],
+    ["סקי בפברואר", "סקי-בפברואר-בואל-טורנס"],
+    ["סקי במרץ ובפורים", "סקי-במרץ-ובפורים-בואל-טורנס"],
+    ["סקי בפסח", "חופשת-סקי-בפסח"],
+    ["מתי הכי כדאי", "מתי-לנסוע-לואל-טורנס"],
+  ] },
+  { title: "עם מי נוסעים", links: [
+    ["חבר'ה וקבוצות", "חופשת-סקי-לקבוצות-בואל-טורנס"],
+    ["זוגות", "חופשת-סקי-לזוגות-בואל-טורנס"],
+    ["משפחות", "ואל-טורנס-למשפחות"],
+    ["מתחילים", "חופשת-סקי-ראשונה"],
+    ["שיעורי סקי", "שיעורי-סקי-בואל-טורנס"],
+  ] },
+  { title: "ואל טורנס או משהו אחר", links: [
+    ["מול קורשבל ומריבל", "ואל-טורנס-מול-קורשבל-ומריבל"],
+    ["מול בולגריה וגאורגיה", "ואל-טורנס-מול-בולגריה-וגאורגיה"],
+    ["צרפת או אוסטריה", "סקי-באוסטריה-או-בצרפת"],
+    ["צרפת או איטליה", "סקי-באיטליה-או-בצרפת"],
+    ["מול טין ואל דיזר", "ואל-טורנס-או-טין-ואל-דיזר"],
+  ] },
+];
+
 /* ── Page ─────────────────────────────────────────────────── */
 // the questions below, for search engines and AI answers
 const faqLd = {
@@ -305,6 +337,26 @@ export default function Home() {
         <p className="mt-6 text-[15px] text-[#51607A]">
           עוד שאלות? <Link href="/terms" className="font-bold text-[#1652F0]">תקנון והזמנות</Link> · <Link href="/emergency-policy" className="font-bold text-[#1652F0]">מדיניות חירום</Link> · <a href={waHref} target="_blank" rel="noopener noreferrer" className="font-bold text-[#1652F0]">וואטסאפ</a>
         </p>
+      </section>
+
+      {/* ── The guides ───────────────────────────────────── */}
+      <section className="bg-[#F4F7FB]">
+        <div className="max-w-[1240px] mx-auto px-5 md:px-6 py-12 md:py-16">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 mb-7 md:mb-9">
+            <h2 className="font-display text-[28px] md:text-[40px] font-bold tracking-tight">מה כדאי לדעת לפני שמזמינים</h2>
+            <Link href="/guide" className="font-bold text-[16px] md:text-[17px] text-[#1652F0] hover:text-[#0E3FC2]">לכל המדריכים ←</Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
+            {guideGroups.map(g => (
+              <nav key={g.title} aria-label={g.title}>
+                <h3 className="font-bold text-[17px] md:text-[18px] border-b border-[#D9E1EC] pb-2.5 mb-1">{g.title}</h3>
+                {g.links.map(([label, slug]) => (
+                  <Link key={slug} href={encodeURI(`/guide/${slug}`)} className="flex items-center min-h-[44px] text-[16px] text-[#3D4B63] hover:text-[#1652F0] transition-colors">{label}</Link>
+                ))}
+              </nav>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* ── SEASONAIRES ──────────────────────────────────── */}

@@ -95,7 +95,7 @@ const RELATED: Record<string, string[]> = {
   "ski-lessons": ["beginners", "equipment-rental", "families"],
 };
 
-export function relatedIntlGuides(lang: Lang, key: string, n = 3): IntlGuidePage[] {
+export function relatedIntlGuides(lang: Lang, key: string, n = 6): IntlGuidePage[] {
   const all = intlGuides(lang);
   const picked = (RELATED[key] ?? []).map(k => all.find(g => g.key === k)).filter((g): g is IntlGuidePage => !!g);
   for (const g of all) if (picked.length < n && g.key !== key && !picked.includes(g)) picked.push(g);
