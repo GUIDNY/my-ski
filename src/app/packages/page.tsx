@@ -7,6 +7,8 @@ import { loadPackageWeeks } from "@/lib/package-prices-server";
 import { PACKAGE_GROUPS, packageHref, type PackageGroup, type PackageWeek } from "@/lib/package-prices";
 import { LIFT_DATES, PASS_AREA_LABEL, TRANSFER_PRICE } from "@/lib/deal-pricing";
 import { equipCost } from "@/lib/pricing";
+import { loadWeekFlights } from "@/lib/week-flights-server";
+import { flightUnit } from "@/lib/flight-margin";
 import { HOLIDAY_WEEKS } from "@/lib/holiday-weeks";
 
 /*
@@ -20,7 +22,7 @@ export const revalidate = 3600;
 
 export const metadata = pageMeta({
   title: "חבילות סקי לואל טורנס 2026/27: מחיר לאדם לכל שבוע | SkiShare",
-  description: "חבילות סקי בואל טורנס לשבוע: דירה משבת לשבת, סקי פס והסעה מהשדה, במחיר לאדם לזוג, ל-4 ול-6. טיסה ישירה וציוד לבחירה, וכל אחד משלם את החלק שלו.",
+  description: "חבילות סקי בואל טורנס לשבוע: דירה משבת לשבת, סקי פס והסעה מהשדה, במחיר לאדם לזוג, ל-4 ול-6, וגם מחיר משוער כולל טיסה ישירה. כל אחד משלם את החלק שלו.",
   path: "/packages",
 });
 
@@ -46,6 +48,14 @@ export default async function PackagesPage() {
   const data = await loadPackageWeeks().catch(() => null);
   const weeks = data?.weeks ?? [];
   const r = range4(weeks);
+  const flights = await loadWeekFlights(weeks.map(w => w.week)).catch(() => new Map<string, never>());
+  // package + the direct flight we last saw for that Saturday, per person
+  const flown = weeks.flatMap(w => {
+    const f = flights.get(w.week);
+    return f ? [{ w, f, at: (n: PackageGroup) => (w.perPerson[n] === null ? null : w.perPerson[n]! + flightUnit(f.price, n)) }] : [];
+  });
+  const flown4 = flown.map(x => ({ week: x.w.week, v: x.at(4) })).filter((x): x is { week: string; v: number } => x.v !== null).sort((a, b) => a.v - b.v)[0];
+  const checks = flown.map(x => x.f.checked).sort();
   const equipWeek = equipCost(6);
   const [tvOpen, tvClose] = LIFT_DATES.trois_vallees;
   const passDays = weeks[0]?.passDays ?? 6;
@@ -54,6 +64,10 @@ export default async function PackagesPage() {
     ...(r ? [{
       q: "כמה עולה חבילת סקי לואל טורנס?",
       a: `לקבוצה של 4, החבילה (דירה לשבוע, סקי פס והסעה) מתחילה עכשיו ב-${eur(r.low.perPerson[4])} לאדם בשבוע של ${dm(r.low.week)}, ומגיעה ל-${eur(r.high.perPerson[4])} לאדם בשבוע של ${dm(r.high.week)}. המחיר לכל שבוע בטבלה למעלה, מהדירות שעוד פנויות.`,
+    }] : []),
+    ...(flown4 ? [{
+      q: "כמה עולה חבילת סקי לואל טורנס כולל טיסה?",
+      a: `לקבוצה של 4, דירה לשבוע, סקי פס, הסעה וטיסה ישירה מתל אביב לליון יוצאים בערך ${eur(flown4.v)} לאדם בשבוע של ${dm(flown4.week)}. זה לפי מחיר הטיסה האחרון שבדקנו, בלי מזוודה. המחיר הסופי של הטיסה הוא זה שמופיע כשמזמינים.`,
     }] : []),
     {
       q: "הטיסה כלולה בחבילה?",
@@ -222,6 +236,45 @@ export default async function PackagesPage() {
             בדירות שלנו אפשר גם תאריכים אחרים, לא רק משבת לשבת: <Link href="/apartments" className="font-bold text-accent hover:text-accent-hover">דירות בואל טורנס</Link>.
           </p>
         </section>
+
+        {flown.length > 0 && (
+          <section aria-labelledby="with-flight" className="flex flex-col gap-4">
+            <h2 id="with-flight" className={h2}>וכמה זה יוצא כולל טיסה ישירה?</h2>
+            <p className={p}>
+              אותה חבילה, ועוד טיסה ישירה מתל אביב לליון, הלוך בשבת וחזור בשבת. מחיר משוער לאדם, לפי מחיר הטיסה האחרון שבדקנו לכל שבוע.
+            </p>
+            <div className={`${card} overflow-x-auto`}>
+              <table className="w-full text-[14px] md:text-[16px] leading-snug tabular-nums">
+                <caption className="text-start font-bold text-ink text-[14px] md:text-[15px] px-2 md:px-4 pt-3 pb-2.5">
+                  לאדם, דירה + סקי פס + הסעה + טיסה ישירה (טיסות שנבדקו {checks[0] === checks[checks.length - 1] ? `ב-${dmy(checks[0])}` : `בין ${dmy(checks[0])} ל-${dmy(checks[checks.length - 1])}`})
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={th}>שבת כניסה</th>
+                    {PACKAGE_GROUPS.map(n => <th key={n} scope="col" className={th}>{GROUP_LABEL[n]}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {flown.map(({ w, at }) => (
+                    <tr key={w.week}>
+                      <th scope="row" className={`${td} font-bold text-ink`}>{dm(w.week)}</th>
+                      {PACKAGE_GROUPS.map(n => (
+                        <td key={n} className={`${td} text-body`}>
+                          {at(n) !== null
+                            ? <Link href={packageHref(w, n)} className="inline-flex items-center min-h-[32px] font-bold text-accent hover:text-accent-hover">כ-{eur(at(n)!)}</Link>
+                            : <span className="text-muted">אין</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className={p}>
+              בכרטיס כלול תיק גב עד 8 ק״ג. מזוודה לבטן עולה {eur(120)} לאדם וטרולי {eur(80)}, הלוך וחזור. מחיר הטיסה משתנה כל הזמן, והמחיר הסופי הוא זה שמופיע כשמזמינים.
+            </p>
+          </section>
+        )}
 
         <section aria-labelledby="how" className="flex flex-col gap-4">
           <h2 id="how" className={h2}>איך מזמינים</h2>
