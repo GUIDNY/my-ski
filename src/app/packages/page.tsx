@@ -22,7 +22,7 @@ export const revalidate = 3600;
 
 export const metadata = pageMeta({
   title: "חבילות סקי לואל טורנס 2027: מחיר לאדם, גם כולל טיסה | SkiShare",
-  description: "חבילות סקי בואל טורנס לשבוע: דירה משבת לשבת, סקי פס והסעה מהשדה, במחיר לאדם לזוג, ל-4 ול-6, וגם מחיר משוער כולל טיסה ישירה. כל אחד משלם את החלק שלו.",
+  description: "חבילות סקי בואל טורנס לשבוע: דירה משבת לשבת, סקי פס והסעה מהשדה, במחיר לאדם לזוג, ל-4, ל-6 ול-8, וגם מחיר משוער כולל טיסה ישירה. כל אחד משלם את החלק שלו.",
   path: "/packages",
 });
 
@@ -55,6 +55,13 @@ export default async function PackagesPage() {
     return f ? [{ w, f, at: (n: PackageGroup) => (w.perPerson[n] === null ? null : w.perPerson[n]! + flightUnit(f.price, n)) }] : [];
   });
   const flown4 = flown.map(x => ({ week: x.w.week, v: x.at(4) })).filter((x): x is { week: string; v: number } => x.v !== null).sort((a, b) => a.v - b.v)[0];
+  // a group of 8, in one apartment or in two
+  const eights = weeks.flatMap(w => {
+    const f = flights.get(w.week);
+    return w.eight ? [{ w, e: w.eight, air: f ? w.eight.perPerson + flightUnit(f.price, 8) : null }] : [];
+  });
+  const eightLow = eights.length ? eights.reduce((a, b) => (b.e.perPerson < a.e.perPerson ? b : a)) : null;
+  const eightAir = eights.filter(x => x.air !== null).sort((a, b) => a.air! - b.air!)[0];
   const checks = flown.map(x => x.f.checked).sort();
   const equipWeek = equipCost(6);
   const [tvOpen, tvClose] = LIFT_DATES.trois_vallees;
@@ -68,6 +75,10 @@ export default async function PackagesPage() {
     ...(flown4 ? [{
       q: "כמה עולה חבילת סקי לואל טורנס כולל טיסה?",
       a: `לקבוצה של 4, דירה לשבוע, סקי פס, הסעה וטיסה ישירה מתל אביב לליון יוצאים בערך ${eur(flown4.v)} לאדם בשבוע של ${dm(flown4.week)}. זה לפי מחיר הטיסה האחרון שבדקנו, בלי מזוודה. המחיר הסופי של הטיסה הוא זה שמופיע כשמזמינים.`,
+    }] : []),
+    ...(eightLow ? [{
+      q: "כמה עולה חבילת סקי לקבוצה של 8?",
+      a: `ל-8 אנשים, דירה לשבוע, סקי פס והסעה מתחילים עכשיו ב-${eur(eightLow.e.perPerson)} לאדם בשבוע של ${dm(eightLow.w.week)}, ${eightLow.e.apartments === 1 ? "בדירה אחת" : "בשתי דירות"}.${eightAir ? ` עם טיסה ישירה זה יוצא בערך ${eur(eightAir.air!)} לאדם בשבוע של ${dm(eightAir.w.week)}, לפי מחיר הטיסה האחרון שבדקנו ובלי מזוודה.` : ""}`,
     }] : []),
     {
       q: "הטיסה כלולה בחבילה?",
@@ -273,6 +284,40 @@ export default async function PackagesPage() {
             <p className={p}>
               בכרטיס כלול תיק גב עד 8 ק״ג. מזוודה לבטן עולה {eur(120)} לאדם וטרולי {eur(80)}, הלוך וחזור. מחיר הטיסה משתנה כל הזמן, והמחיר הסופי הוא זה שמופיע כשמזמינים.
             </p>
+          </section>
+        )}
+
+        {eights.length > 0 && (
+          <section aria-labelledby="group-8" className="flex flex-col gap-4">
+            <h2 id="group-8" className={h2}>ואם אנחנו 8?</h2>
+            <p className={p}>
+              לפעמים שתי דירות זולות יותר מדירה אחת גדולה. הנה האפשרות הכי זולה שעוד פנויה בכל שבוע, לאדם. בשתי דירות, מזמינים כל דירה בנפרד.
+            </p>
+            <div className={`${card} overflow-x-auto`}>
+              <table className="w-full text-[14px] md:text-[16px] leading-snug tabular-nums">
+                <caption className="text-start font-bold text-ink text-[14px] md:text-[15px] px-2 md:px-4 pt-3 pb-2.5">
+                  נכון ל-{dmy(data!.asOf)}, לאדם בקבוצה של 8, דירה + סקי פס + הסעה
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={th}>שבת כניסה</th>
+                    <th scope="col" className={th}>בלי טיסה</th>
+                    <th scope="col" className={th}>עם טיסה ישירה</th>
+                    <th scope="col" className={th}>איפה ישנים</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {eights.map(({ w, e, air }) => (
+                    <tr key={w.week}>
+                      <th scope="row" className={`${td} font-bold text-ink`}>{dm(w.week)}</th>
+                      <td className={`${td} font-bold text-ink`}>{eur(e.perPerson)}</td>
+                      <td className={`${td} text-body`}>{air !== null ? `כ-${eur(air)}` : <span className="text-muted">לא נבדק</span>}</td>
+                      <td className={`${td} text-body`}>{e.apartments === 1 ? "דירה אחת" : "שתי דירות"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         )}
 

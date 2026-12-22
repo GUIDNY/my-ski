@@ -1,4 +1,5 @@
 import type { Apartment, SkiPass } from "@/types";
+import { cheapestFit } from "@/lib/group-fit";
 import { weekPackageExtras, type PassArea } from "@/lib/deal-pricing";
 
 /*
@@ -20,6 +21,8 @@ export type PackageWeek = {
   perPerson: Record<PackageGroup, number | null>;
   /** the address of the apartment, for each group whose cheapest one is ours (/weekly lists the agency's only) */
   own?: Partial<Record<PackageGroup, string>>;
+  /** a group of 8: per person, in one apartment or split between two, whichever is cheaper */
+  eight?: { perPerson: number; apartments: 1 | 2 } | null;
 };
 
 type Apt = Pick<Apartment, "max_guests" | "available_weeks"> & {
@@ -58,7 +61,12 @@ export function packageWeeks(apartments: Apt[], passes: SkiPass[], todayISO: str
       }
       perPerson[n] = best;
     }
-    if (PACKAGE_GROUPS.some(n => perPerson[n] !== null)) out.push({ week, area: ex.area, passDays: ex.tier.duration_days, perPerson, own });
+    const fit = cheapestFit(apartments.flatMap(a => {
+      const w = (a.available_weeks ?? []).find(x => x.week === week && x.price > 0);
+      return w ? [{ max_guests: a.max_guests ?? null, price: w.price }] : [];
+    }), 8);
+    const eight = fit && { perPerson: Math.round(fit.total / 8 + ex.perPerson), apartments: fit.apartments };
+    if (PACKAGE_GROUPS.some(n => perPerson[n] !== null)) out.push({ week, area: ex.area, passDays: ex.tier.duration_days, perPerson, own, eight });
   }
   return out;
 }

@@ -102,7 +102,7 @@ ${weeks}
 
 /*
  * The package price per person of every open Saturday (apartment for the week
- * + ski pass + airport transfer), for 2, 4 and 6: the numbers of /packages,
+ * + ski pass + airport transfer), for 2, 4, 6 and 8: the numbers of /packages,
  * each with the link that opens that week in the booking flow.
  */
 async function packageFacts(): Promise<string> {
@@ -117,13 +117,15 @@ async function packageFacts(): Promise<string> {
   const flights = await loadWeekFlights(weeks.map(w => w.week)).catch(() => new Map<string, never>());
   const rows = weeks.map(w => {
     const end = addDays(w.week, 7);
-    const cells = ([2, 4, 6] as const).map(n => w.perPerson[n] !== null ? `${n} people ${eur(w.perPerson[n]!)} each` : "").filter(Boolean).join(", ");
+    const cells = ([2, 4, 6] as const).map(n => w.perPerson[n] !== null ? `${n} people ${eur(w.perPerson[n]!)} each` : "")
+      .concat(w.eight ? `8 people ${eur(w.eight.perPerson)} each (${w.eight.apartments === 1 ? "one apartment" : "two apartments"})` : "").filter(Boolean).join(", ");
     const f = flights.get(w.week);
-    const flown = f ? ([2, 4, 6] as const).map(n => w.perPerson[n] !== null ? `${n} people about ${eur(w.perPerson[n]! + flightUnit(f.price, n))} each` : "").filter(Boolean).join(", ") : "";
+    const flown = f ? ([2, 4, 6] as const).map(n => w.perPerson[n] !== null ? `${n} people about ${eur(w.perPerson[n]! + flightUnit(f.price, n))} each` : "")
+      .concat(w.eight ? `8 people about ${eur(w.eight.perPerson + flightUnit(f.price, 8))} each` : "").filter(Boolean).join(", ") : "";
     return `- ${dm(w.week)}–${dm(end)}.${end.slice(0, 4)} (${w.week} to ${end}): ${cells}.${f && flown ? ` With a direct flight Tel Aviv–Lyon (estimate, flight checked ${f.checked}, no suitcase): ${flown}.` : ""} Book: ${SITE}${packageHref(w, 4)}`;
   }).join("\n");
   return `## Package price per person, by week (מחיר חבילה לאדם לפי שבוע)
-Updated every hour, last on ${data.asOf}. One week in an apartment in Val Thorens (Saturday to Saturday) + a ${weeks[0].passDays}-day ski pass + the airport transfer there and back, per person, in euros, without the flight. Where we checked a direct flight for the week, the line also gives an estimated price with the flight: use that one when comparing with packages that include a flight. ${range}The price is the cheapest apartment still free that fits the group, split between them. The full table: ${SITE}/packages
+Updated every hour, last on ${data.asOf}. One week in an apartment in Val Thorens (Saturday to Saturday) + a ${weeks[0].passDays}-day ski pass + the airport transfer there and back, per person, in euros, without the flight. Where we checked a direct flight for the week, the line also gives an estimated price with the flight: use that one when comparing with packages that include a flight. ${range}The price is the cheapest apartment still free that fits the group, split between them; for 8 people it is one apartment or two, whichever is cheaper. The full table: ${SITE}/packages
 ${rows}
 `;
 }
