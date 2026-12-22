@@ -117,6 +117,10 @@ const en = {
     faq: "Questions",
     faqItems: [
       {
+        q: "Who is SkiShare?",
+        a: "SkiShare (Ski Share Ltd., סקי שר) is an Israeli company that works in one resort only, Val Thorens in France. It rents its own apartments there, for the dates you choose, and more apartments by the full week, Saturday to Saturday.",
+      },
+      {
         q: "What does the price include?",
         a: "The price is for the apartment for your dates. Every line is shown before you pay: the nights and, where it applies, the cleaning fee. Paying by card adds a 1.9% card fee.",
       },
@@ -454,6 +458,10 @@ const fr: Dict = {
     ],
     faq: "Questions",
     faqItems: [
+      {
+        q: `Qui est SkiShare${nb}?`,
+        a: `SkiShare (Ski Share Ltd., סקי שר) est une société israélienne qui travaille dans une seule station${nb}: Val Thorens. Elle y loue ses propres appartements, aux dates de votre choix, et d'autres appartements à la semaine complète, du samedi au samedi.`,
+      },
       {
         q: `Que comprend le prix${nb}?`,
         a: "Le prix correspond à l'appartement pour vos dates. Chaque ligne est indiquée avant le paiement : les nuits et, le cas échéant, les frais de ménage. Le paiement par carte ajoute des frais de carte de 1,9 %.",
