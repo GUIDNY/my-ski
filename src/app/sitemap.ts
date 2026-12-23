@@ -14,6 +14,7 @@ const STATIC_ROUTES: { path: string; priority: number; changeFrequency: "daily" 
   { path: "/", priority: 1, changeFrequency: "daily" },
   { path: "/apartments", priority: 0.9, changeFrequency: "daily" },
   { path: "/packages", priority: 0.9, changeFrequency: "daily" },
+  { path: "/short-stays", priority: 0.8, changeFrequency: "daily" },
   { path: "/weekly", priority: 0.8, changeFrequency: "daily" },
   { path: "/transfers", priority: 0.6, changeFrequency: "weekly" },
   { path: "/seasonaires", priority: 0.6, changeFrequency: "weekly" },
@@ -46,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // no made-up "last modified" dates: the guides have their own, and the pages with live
   // prices or the forecast do change every day (they show the date they were updated)
   const today = new Date(new Date().toISOString().slice(0, 10));
-  const LIVE = new Set(["/apartments", "/packages", "/weekly", "/val-thorens-weather"]);
+  const LIVE = new Set(["/apartments", "/packages", "/short-stays", "/weekly", "/val-thorens-weather"]);
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map(r => {
     const rest = INTL_REST_OF_HE.get(r.path);
     return {

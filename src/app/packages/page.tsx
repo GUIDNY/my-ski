@@ -255,7 +255,7 @@ export default async function PackagesPage() {
             </p>
           )}
           <p className={p}>
-            בדירות שלנו אפשר גם תאריכים אחרים, לא רק משבת לשבת: <Link href="/apartments" className="font-bold text-accent hover:text-accent-hover">דירות בואל טורנס</Link>.
+            בדירות שלנו אפשר גם תאריכים אחרים, לא רק משבת לשבת: <Link href="/short-stays" className="font-bold text-accent hover:text-accent-hover">4 עד 6 לילות, תאריכים פנויים</Link>, או כל <Link href="/apartments" className="font-bold text-accent hover:text-accent-hover">דירות בואל טורנס</Link>.
           </p>
         </section>
 

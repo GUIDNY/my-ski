@@ -7,6 +7,7 @@ import { SOCIAL, TRUSTPILOT_REVIEW } from "@/lib/site";
 
 const VACATION = [
   { label: "חבילות סקי לואל טורנס", href: "/packages" },
+  { label: "חופשות סקי קצרות", href: "/short-stays" },
   { label: "דירות בואל טורנס", href: "/apartments" },
   { label: "דירות שבת עד שבת", href: "/weekly" },
   { label: "הסעות לואל טורנס", href: "/transfers" },

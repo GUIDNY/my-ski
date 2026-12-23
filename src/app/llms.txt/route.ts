@@ -188,6 +188,7 @@ ${apartments}
 - [About SkiShare](${SITE}/about): who we are: an Israeli company renting apartments in Val Thorens, booked and paid on the site, service in Hebrew.
 - [Apartments in Val Thorens](${SITE}/apartments): every apartment with photos, size, guests and price, and the cheapest open apartment for every Saturday of the season.
 - [Ski packages](${SITE}/packages): a week in an apartment + ski pass + airport transfer, with the price per person (for 2, 4 and 6) for every Saturday of the season.
+- [Short stays, 4 to 6 nights](${SITE}/short-stays): the free dates of our own apartments in the next weeks, on days with a direct flight Tel Aviv–Lyon both ways, with the price of the whole apartment.
 - [Saturday to Saturday weeks](${SITE}/weekly): more apartments by the week, with the price per person.
 - [Airport transfers](${SITE}/transfers): shuttle between the airport (Geneva or Lyon) and Val Thorens.
 - [Seasonaires](${SITE}/seasonaires): apartments for long stays (two months or more) and a community for people spending the whole season.

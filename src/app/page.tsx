@@ -9,6 +9,7 @@ import Snow from "@/components/Snow";
 import RevealOnScroll from "@/components/home/RevealOnScroll";
 import WeekPackages, { WeekPackagesSkeleton } from "@/components/home/WeekPackages";
 import TripAnswer from "@/components/home/TripAnswer";
+import ShortStays from "@/components/home/ShortStays";
 import { helperWaHref } from "@/lib/helper-whatsapp";
 import { pageMeta } from "@/lib/page-meta";
 import { alternatesFor } from "@/lib/intl/metadata";
@@ -185,6 +186,11 @@ export default function Home() {
           <WeekPackages />
         </Suspense>
       </div>
+
+      {/* ── No whole week: short stays free soon in our apartments ── */}
+      <Suspense fallback={null}>
+        <ShortStays />
+      </Suspense>
 
       {/* ── The plain answer: what a week costs per person, live ── */}
       <Suspense fallback={null}>
