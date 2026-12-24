@@ -1,5 +1,5 @@
 import SkiLoader from "@/components/SkiLoader";
 
 export default function Loading() {
-  return <SkiLoader />;
+  return <SkiLoader label={null} />;
 }
