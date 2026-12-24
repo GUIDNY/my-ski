@@ -414,6 +414,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
         {dates && canStillCancel(dates.checkin, today) && (
           <li className="flex items-start gap-2"><Check className="mt-[3px]" /><span>התחרטתם? אפשר לבטל תוך 14 ימים מההזמנה ולקבל את הכסף בחזרה, פחות 5% או 100 ₪, הנמוך מביניהם. <Link href="/cancellation-policy" target="_blank" className="text-accent underline">התנאים</Link></span></li>
         )}
+        <li className="flex items-start gap-2"><Check className="mt-[3px]" /><span>הכרטיס מחויב רק אחרי שאנחנו מאשרים את ההזמנה. עד אז הסכום רק נשמר בכרטיס, בדף מאובטח.</span></li>
         {guests > 1 && <li className="flex items-start gap-2"><Check className="mt-[3px]" />כל אחד יכול לשלם רק את החלק שלו</li>}
       </ul>
       <div className="flex flex-col gap-2.5">
