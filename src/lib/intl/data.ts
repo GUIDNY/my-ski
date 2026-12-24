@@ -6,7 +6,7 @@ import { takenApartmentIds } from "@/lib/inventory";
 import { AIRBNB_SOURCE, type PricingRule } from "@/lib/pricing";
 import type { Apartment } from "@/types";
 import { SEASON_END, SEASON_START } from "./config";
-import { isoOf } from "./format";
+import { addDays, isoOf } from "./format";
 
 /*
  * Server-side reads for the English and French pages, with the same Supabase
@@ -59,16 +59,20 @@ const inSeason = (r: PricingRule) =>
   r.type !== "date_range" || ((r.end_date ?? "") >= SEASON_START && (r.start_date ?? "") <= SEASON_END);
 
 function forPricing(rules: PricingRule[]): PricingRule[] {
+  // only the fields a price needs, and no "undefined" ones: they are written out for
+  // every night of every apartment in the page
   const strip = (r: PricingRule): PricingRule => ({
-    id: r.id, label: "", type: r.type, price_type: r.price_type ?? "absolute",
-    start_date: r.start_date ?? undefined, end_date: r.end_date ?? undefined,
-    months: r.months ?? undefined, weekdays: r.weekdays ?? undefined,
-    price: Number(r.price), priority: Number(r.priority), source: r.source ?? undefined,
-    ...(r.closed ? { closed: true } : {}),
+    id: "", label: "", type: r.type, price_type: r.price_type ?? "absolute",
+    price: Number(r.price), priority: Number(r.priority),
+    ...(r.start_date ? { start_date: r.start_date } : {}), ...(r.end_date ? { end_date: r.end_date } : {}),
+    ...(r.months ? { months: r.months } : {}), ...(r.weekdays ? { weekdays: r.weekdays } : {}),
+    ...(r.source ? { source: r.source } : {}), ...(r.closed ? { closed: true } : {}),
   });
+  // nights already over can't be booked any more (one day kept for visitors in earlier time zones)
+  const from = addDays(todayIso(), -1);
   const airbnb = rules.filter(r => r.source === AIRBNB_SOURCE);
   const site = rules.filter(r => r.source !== AIRBNB_SOURCE).sort((a, b) => b.priority - a.priority);
-  return [...airbnb, ...site].filter(inSeason).map(strip);
+  return [...airbnb, ...site].filter(r => inSeason(r) && (r.type !== "date_range" || (r.end_date ?? "") >= from)).map(strip);
 }
 
 const rulesByKey = cache(async (key: string): Promise<Record<string, PricingRule[]> | null> => {
