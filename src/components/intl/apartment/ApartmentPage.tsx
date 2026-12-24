@@ -14,7 +14,7 @@ import { DICT } from "@/lib/intl/dict";
 import { pageMetadata } from "@/lib/intl/metadata";
 import { fromNight, fromWeek, upcomingWeeks } from "@/lib/intl/pricing-view";
 import { parseSearch } from "@/lib/intl/search";
-import { residenceLabel, residenceOf, residencePath } from "@/lib/intl/residence-pages";
+import { OWN_DETAILS, residenceLabel, residenceOf, residencePath } from "@/lib/intl/residence-pages";
 import Crumbs from "../Crumbs";
 import BookingPanel, { BookingFromUrl, type PanelProps } from "./BookingPanel";
 import BookingInfo, { bookingFaqLd } from "./BookingInfo";
@@ -43,6 +43,16 @@ export async function apartmentMetadata(lang: Lang, segment: string): Promise<Me
     apt.sqm ? t.common.sqm(Number(apt.sqm)) : "",
     isAgency(apt) ? t.common.agencyApt.toLowerCase() : t.common.ourApt.toLowerCase(),
   ].filter(Boolean).join(", ");
+  // our own: what a skier searches for (ski-in/ski-out, how many people) and what is inside
+  const own = isAgency(apt) ? undefined : OWN_DETAILS[apt.id];
+  if (own && apt.max_guests) {
+    const studio = /studio/i.test(text.type ?? "");
+    return pageMetadata(lang, `/apartments/${aptSegment(apt)}`, {
+      title: t.meta.ownTitle(own.name, studio, Number(apt.max_guests)),
+      description: t.meta.ownDesc(own.name, own[lang], apt.sqm ? t.common.sqm(Number(apt.sqm)) : ""),
+      image: apt.images?.[0] ?? null,
+    });
+  }
   return pageMetadata(lang, `/apartments/${aptSegment(apt)}`, {
     title: t.meta.aptTitle(`${text.name}${text.code ? ` (${text.code})` : ""}`),
     description: t.meta.aptDesc(text.name, facts),
