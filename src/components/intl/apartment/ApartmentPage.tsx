@@ -14,6 +14,7 @@ import { DICT } from "@/lib/intl/dict";
 import { pageMetadata } from "@/lib/intl/metadata";
 import { fromNight, fromWeek, upcomingWeeks } from "@/lib/intl/pricing-view";
 import { parseSearch } from "@/lib/intl/search";
+import { residenceLabel, residenceOf, residencePath } from "@/lib/intl/residence-pages";
 import Crumbs from "../Crumbs";
 import BookingPanel, { BookingFromUrl, type PanelProps } from "./BookingPanel";
 import BookingInfo, { bookingFaqLd } from "./BookingInfo";
@@ -95,6 +96,7 @@ export default async function ApartmentPage({ lang, id: segment }: { lang: Lang;
     },
   };
   const plain = parseSearch({}, today);
+  const building = residenceOf(apt);
 
   // what the page is about, for search engines and AI answers: only facts shown on the page
   const url = `${SITE}/${lang}/apartments/${aptSegment(apt)}`;
@@ -194,6 +196,11 @@ export default async function ApartmentPage({ lang, id: segment }: { lang: Lang;
                 </a>
               )}
             </div>
+            {building && (
+              <Link href={residencePath(lang, building)} className="inline-flex items-center min-h-[44px] w-fit font-bold text-[15px] md:text-[16px] text-accent hover:text-accent-hover">
+                {lang === "fr" ? `Résidence ${residenceLabel(building)}\u00a0: emplacement et tous ses appartements` : `${residenceLabel(building)} residence: location and all its apartments`} →
+              </Link>
+            )}
           </section>
 
           <section aria-labelledby="gtk" className="flex flex-col gap-3">

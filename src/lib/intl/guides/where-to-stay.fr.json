@@ -15,7 +15,7 @@
   ],
   "emoji": "🗺️",
   "published": "2026-10-23",
-  "updated": "2026-10-23",
+  "updated": "2026-12-25",
   "intro": "Val Thorens est une station semi-piétonne à 2 300 m d'altitude, divisée en six quartiers (Soleil, Grande Rue, Balcons, Lombarde, Slalom et Plein Sud), que l'on traverse à pied en vingt minutes, selon Les 3 Vallées. D'après Val Thorens Réservation, la centrale de la station, Grande Rue est le centre animé le soir, Soleil, en bas de la station, est idéal pour les familles, et Slalom, les Balcons et Plein Sud sont calmes. En résumé : Soleil avec de jeunes enfants, Grande Rue pour sortir, Slalom, les Balcons ou Plein Sud pour des nuits tranquilles. En voiture, chaque quartier a son parking conseillé, réservable en ligne.",
   "sections": [
     {
@@ -135,6 +135,22 @@
         "À Val Thorens, tout se fait à pied : la station se traverse en vingt minutes, d'après Les 3 Vallées, et une navette gratuite dessert les quartiers et les parkings situés en contrebas. L'office de tourisme l'annonce du 21 novembre au 2 mai, du dimanche au vendredi de 8 h à 20 h et le samedi de 6 h 15 à 22 h ; Val Thorens Réservation annonce un passage toutes les 20 minutes.",
         "Vérifiez horaires et arrêts en temps réel sur l'application gratuite Skibus Vallée des Belleville, que recommande l'office de tourisme. Une navette vallée, gratuite elle aussi, rejoint Les Menuires et Saint-Martin-de-Belleville du dimanche au vendredi.",
         "**Le vrai test, ce sont les chaussures de ski.** Sans logement skis aux pieds, écrivent Les 3 Vallées, il faut marcher plusieurs minutes avec son matériel et celui des enfants, ou prendre la navette, chargé de matériel, jusqu'au front de neige et aux cours de ski."
+      ]
+    },
+    {
+      "heading": "Quelle résidence ? Val Thorens immeuble par immeuble",
+      "paragraphs": [
+        "Deux immeubles d'un même quartier peuvent être très différents. Nous avons donc une page pour chacune des principales résidences, avec son emplacement, les appartements à louer et le prix de chaque semaine libre :"
+      ],
+      "list": [
+        "**Animées, près de la galerie de Péclet :** [Les Névés](/fr/residences/les-neves), [Les Glaciers](/fr/residences/les-glaciers), [Les Trois Vallées](/fr/residences/trois-vallees).",
+        "**Côté Slalom, plus calmes :** [Le Sérac](/fr/residences/le-serac), [Olympic](/fr/residences/olympic), [Le Schuss](/fr/residences/le-schuss), [Le Roc de Péclet](/fr/residences/le-roc-de-peclet), [Dôme de Polset](/fr/residences/dome-de-polset).",
+        "**Au centre du village :** [Les Olympiades](/fr/residences/les-olympiades), [L'Eskival](/fr/residences/eskival), [La Vanoise](/fr/residences/la-vanoise), [La Roche Blanche](/fr/residences/la-roche-blanche), [Le Lac du Lou](/fr/residences/le-lac-du-lou).",
+        "**À l'entrée du village, près de la gare routière et des commerces de Caron :** [Le Joker](/fr/residences/le-joker), [La Reine Blanche](/fr/residences/la-reine-blanche), [Les Cimes de Caron](/fr/residences/les-cimes-de-caron).",
+        "**En bas de la station, pour les familles :** [Les Temples du Soleil](/fr/residences/les-temples-du-soleil)."
+      ],
+      "after": [
+        "Les appartements de SkiShare se trouvent aux Névés, au Dôme de Polset, aux Olympiades, aux Glaciers, au Sérac et au Joker, et tous sont skis aux pieds. Voir [toutes les résidences](/fr/residences)."
       ]
     },
     {

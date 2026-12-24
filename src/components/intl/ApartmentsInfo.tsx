@@ -12,6 +12,7 @@ import type { Lang } from "@/lib/intl/config";
 import { DICT } from "@/lib/intl/dict";
 import { addDays, fmtEur, fmtLong, fmtRange } from "@/lib/intl/format";
 import { intlGuides } from "@/lib/intl/guides";
+import { RESIDENCES, residenceLabel, residencePath } from "@/lib/intl/residence-pages";
 import type { WeekPrices } from "@/lib/week-prices";
 import { ORG_ID, SITE, VT_ID, WEBSITE_ID, breadcrumbLd, faqLd, ldJson } from "@/lib/site";
 
@@ -96,6 +97,18 @@ export default function ApartmentsInfo({ lang, weekPrices, ownWeeks, sizes, grou
           <ApartmentsBySize lang={lang} rows={sizes} />
           <ApartmentsByGroup lang={lang} rows={groups} paths={new Map(apartments.map(a => [a.id, a.path]))} today={today} groupsGuide={guides.find(g => g.key === "groups") ?? null} />
           <ApartmentsByType lang={lang} types={types} studios={studios} paths={new Map(apartments.map(a => [a.id, a.path]))} />
+          <h2 id="residences" className="mt-4 font-display font-bold text-[24px] md:text-[30px] leading-tight tracking-tight text-ink">{lang === "fr" ? "Les appartements par résidence" : "Apartments by residence"}</h2>
+          <p className="text-[16px] md:text-[17px] leading-[1.7] text-body">
+            {lang === "fr" ? "Où se trouve chaque immeuble, ses appartements et le prix de chaque semaine libre. " : "Where each building is, its apartments and the price of every free week. "}
+            <Link href={`/${lang}/residences`} className="font-bold text-accent hover:text-accent-hover">{lang === "fr" ? "Toutes les résidences" : "All residences"}</Link>
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {RESIDENCES.map(r => (
+              <li key={r.slug}>
+                <Link href={residencePath(lang, r)} className="inline-flex items-center min-h-[44px] px-4 rounded-full border border-line bg-white text-[15px] font-bold text-ink hover:border-line-strong hover:text-accent transition-colors">{residenceLabel(r)}</Link>
+              </li>
+            ))}
+          </ul>
           <h2 id="apts-faq" className="mt-8 font-display font-bold text-[22px] md:text-[26px] leading-tight tracking-tight text-ink">{t.aptsFaqTitle}</h2>
           <dl className="flex flex-col gap-5">
             {faq.map(f => (

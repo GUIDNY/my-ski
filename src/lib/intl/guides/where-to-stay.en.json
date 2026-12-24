@@ -15,7 +15,7 @@
   ],
   "emoji": "🗺️",
   "published": "2026-10-23",
-  "updated": "2026-10-23",
+  "updated": "2026-12-25",
   "intro": "Val Thorens is a single semi-pedestrianised village at 2,300 m with six areas (Soleil, Grande Rue, Balcons, Lombarde, Slalom and Plein Sud), and Les 3 Vallées says you can walk across it in twenty minutes. According to Val Thorens Réservation, the resort's central booking agency, Grande Rue is the lively centre, Soleil, at the bottom of the resort, is ideal for families, and Slalom, Balcons and Plein Sud are quiet. In short: Soleil with young children, Grande Rue for evenings out, and Slalom, Balcons or Plein Sud for early nights. Wherever you stay, ask how many metres the building is from the piste.",
   "sections": [
     {
@@ -135,6 +135,22 @@
       "after": [
         "Measure your vehicle with any roof box before you book: of these four car parks, only P2D takes vehicles over 2.20 m. Campervans are banned from the whole resort in winter (Val Thorens Réservation).",
         "Not driving? Les 3 Vallées puts Geneva airport about 2 hours away by road, and Moûtiers-Salins-Brides-les-Bains station about an hour by taxi or bus (winter only). The details are in [how to get to Val Thorens](/en/guide/how-to-get-to-val-thorens)."
+      ]
+    },
+    {
+      "heading": "Which residence? Val Thorens building by building",
+      "paragraphs": [
+        "Two buildings in the same area can feel very different, so we have a page for each of the main residences, with its location, the apartments you can book there and the price of every free week:"
+      ],
+      "list": [
+        "**Lively, by the Péclet arcade:** [Les Névés](/en/residences/les-neves), [Les Glaciers](/en/residences/les-glaciers), [Les Trois Vallées](/en/residences/trois-vallees).",
+        "**On the Slalom side, quieter:** [Le Sérac](/en/residences/le-serac), [Olympic](/en/residences/olympic), [Le Schuss](/en/residences/le-schuss), [Le Roc de Péclet](/en/residences/le-roc-de-peclet), [Dôme de Polset](/en/residences/dome-de-polset).",
+        "**Centre of the village:** [Les Olympiades](/en/residences/les-olympiades), [L'Eskival](/en/residences/eskival), [La Vanoise](/en/residences/la-vanoise), [La Roche Blanche](/en/residences/la-roche-blanche), [Le Lac du Lou](/en/residences/le-lac-du-lou).",
+        "**Village entrance, near the bus station and the Caron shops:** [Le Joker](/en/residences/le-joker), [La Reine Blanche](/en/residences/la-reine-blanche), [Les Cimes de Caron](/en/residences/les-cimes-de-caron).",
+        "**Bottom of the resort, for families:** [Les Temples du Soleil](/en/residences/les-temples-du-soleil)."
+      ],
+      "after": [
+        "SkiShare's own apartments are in Les Névés, Dôme de Polset, Les Olympiades, Les Glaciers, Le Sérac and Le Joker, and all of them are ski-in/ski-out. See [all the residences](/en/residences)."
       ]
     },
     {

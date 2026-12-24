@@ -124,7 +124,8 @@ export function pathInLang(pathname: string, search: string, to: SiteLang): stri
   const guide = guideInLang(pathname, to);
   if (guide) return guide;
   const rest = restOf(pathname);
-  const known = hebrewEquivalent(rest) !== null;
+  // the residence pages are in English and French only, at the same address
+  const known = hebrewEquivalent(rest) !== null || (to !== "he" && /^\/residences(\/[a-z0-9-]+)?$/.test(rest));
   const q = known && KEEP_QUERY.test(rest) && search && search !== "?" ? (search.startsWith("?") ? search : `?${search}`) : "";
   if (to === "he") return (hebrewEquivalent(rest) ?? "/") + q;
   return `/${to}${known ? rest : ""}` + q;

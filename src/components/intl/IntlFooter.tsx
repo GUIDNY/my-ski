@@ -26,6 +26,7 @@ export default function IntlFooter({ lang }: { lang: Lang }) {
           <nav aria-label={t.footer.book} className="flex flex-col">
             <span className="font-bold text-[15px] text-ink mb-1">{t.footer.book}</span>
             <Link href={`/${lang}/apartments`} className={linkCls}>{t.nav.apartments}</Link>
+            <Link href={`/${lang}/residences`} className={linkCls}>{lang === "fr" ? "Résidences" : "Residences"}</Link>
           </nav>
 
           <nav aria-label={t.guides.plan} className="flex flex-col">

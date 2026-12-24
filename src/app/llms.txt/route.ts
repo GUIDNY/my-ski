@@ -1,5 +1,6 @@
 import { GUIDES } from "@/lib/guides";
 import { intlGuides } from "@/lib/intl/guides";
+import { RESIDENCES, residenceLabel } from "@/lib/intl/residence-pages";
 import { createServerClient } from "@/lib/supabase-server";
 import { PUBLIC_APARTMENT_COLUMNS } from "@/lib/apartment-fields";
 import { aptDisplayName, aptKind, withListedSize } from "@/lib/apartment-display";
@@ -196,6 +197,10 @@ ${apartments}
 - [Terms and cancellations](${SITE}/terms)
 - Live Val Thorens weather forecast (10 days, village and top, snowfall, freezing level, updated every 30 minutes): [Hebrew](${SITE}/val-thorens-weather), [English](${SITE}/en/val-thorens-weather), [French](${SITE}/fr/val-thorens-weather).
 - [English](${SITE}/en) and [French](${SITE}/fr): the apartments, with prices in euros and booking by card, in English and in French, and guides to Val Thorens ([English](${SITE}/en/guide), [French](${SITE}/fr/guide)).
+
+## Residences (buildings) in Val Thorens
+Where each building is, the apartments there that can be booked, and the price of every free week. All of them: ${SITE}/en/residences (English), ${SITE}/fr/residences (French).
+${RESIDENCES.map(r => `- ${residenceLabel(r)}, ${r.en.where}: [English](${SITE}/en/residences/${r.slug}), [French](${SITE}/fr/residences/${r.slug})`).join("\n")}
 
 ## Guides in English
 ${intl("en")}

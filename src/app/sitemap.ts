@@ -6,6 +6,7 @@ import { siteUrl } from "@/lib/site";
 import { alternatesFor, guideAlternates } from "@/lib/intl/metadata";
 import { guidePair } from "@/lib/intl/config";
 import { intlGuides } from "@/lib/intl/guides";
+import { RESIDENCES } from "@/lib/intl/residence-pages";
 
 // the apartment list changes with the daily sync: rebuild the sitemap every hour
 export const revalidate = 3600;
@@ -89,6 +90,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     alternates: { languages: guideAlternates(g.pair) },
   })));
 
+  // the residence pages (English and French only), with live prices
+  const residenceEntries: MetadataRoute.Sitemap = ["/residences", ...RESIDENCES.map(r => `/residences/${r.slug}`)].flatMap(rest => (["en", "fr"] as const).map(lang => ({
+    url: siteUrl(`/${lang}${rest}`),
+    lastModified: today,
+    changeFrequency: "daily" as const,
+    priority: 0.7,
+    alternates: { languages: alternatesFor(rest) },
+  })));
+
   let apartmentEntries: MetadataRoute.Sitemap = [];
   try {
     const db = createServerClient();
@@ -108,5 +118,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap should still render even if the DB is briefly unreachable
   }
 
-  return [...staticEntries, ...intlEntries, ...guideEntries, ...intlGuideEntries, ...apartmentEntries];
+  return [...staticEntries, ...intlEntries, ...guideEntries, ...intlGuideEntries, ...residenceEntries, ...apartmentEntries];
 }
