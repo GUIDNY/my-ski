@@ -907,7 +907,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Init
               </div>
               <div role="radiogroup" aria-label="רמת שירות" className="flex flex-col gap-3">
                 <OptionCard kind="radio" checked={service === "human"} onSelect={() => setService("human")} icon={<IconUser size={20} />}
-                  title="שירות אנושי מלא" sub="נציג ישראלי זמין לפני החופשה, במהלכה ואחריה" />
+                  title="שירות אנושי מלא" sub="נציג ישראלי זמין לפני החופשה, במהלכה ואחריה, ויש נציג שלנו בעיירה" />
                 <OptionCard kind="radio" checked={service === "ai"} onSelect={() => setService("ai")} icon={<IconBot size={20} />}
                   title="ניהול עצמאי עם AI" sub="צ'אט AI לכל שאלה, ואיסוף עצמאי של הסקי פס" price={`${eur(AI_DISCOUNT)} הנחה`} />
               </div>
