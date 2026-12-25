@@ -26,6 +26,11 @@ export const residenceParams = () => RESIDENCES.map(r => ({ slug: r.slug }));
 const HUB: Record<Lang, string> = { en: "Residences", fr: "Résidences" };
 /** car parks by district: booking.valthorens.com/parking.html */
 const PARKS: Record<District, string[]> = { "Grande Rue": ["P0", "P1"], Slalom: ["P0"], Soleil: ["P1", "P2", "P2D"] };
+/** winter 2026/27, read on the operator's own price list (valthoparc.com, Tarifs) on 25.12.2026 */
+const PARK_PRICE: Record<Lang, string> = {
+  en: "Winter 2026/27 price for the covered car parks P0 and P1: €20 a night, or €100 for a stay of 5 to 7 nights, booked in advance on valthoparc.com.",
+  fr: "Tarif de l'hiver 2026/27 pour les parkings couverts P0 et P1\u00a0: 20\u00a0€ la nuit, ou 100\u00a0€ pour un séjour de 5 à 7\u00a0nuits, à réserver à l'avance sur valthoparc.com.",
+};
 const parksOf = (r: ResidenceInfo) => {
   // in two districts (the agency files some of the building's flats under each): the car park they share
   const lists = r.districts.map(d => PARKS[d]);
@@ -104,8 +109,8 @@ function textsFor(lang: Lang, l: ResidenceLive) {
   ];
 
   const parkText = fr
-    ? `En voiture : on peut monter à Val Thorens en voiture, puis elle reste au parking. La centrale de réservation de la station conseille ${parks.length > 1 ? "les parkings" : "le parking"} ${list(parks, "ou")} pour ${districts.length > 1 ? "ces quartiers" : `le quartier ${districts[0]}`}.`
-    : `By car: you can drive up to Val Thorens, then the car stays in a car park. The resort's booking agency recommends ${list(parks, "or")} for ${districts.length > 1 ? "these districts" : `the ${districts[0]} district`}.`;
+    ? `En voiture : on peut monter à Val Thorens en voiture, puis elle reste au parking. La centrale de réservation de la station conseille ${parks.length > 1 ? "les parkings" : "le parking"} ${list(parks, "ou")} pour ${districts.length > 1 ? "ces quartiers" : `le quartier ${districts[0]}`}. ${PARK_PRICE.fr}`
+    : `By car: you can drive up to Val Thorens, then the car stays in a car park. The resort's booking agency recommends ${list(parks, "or")} for ${districts.length > 1 ? "these districts" : `the ${districts[0]} district`}. ${PARK_PRICE.en}`;
 
   const t = fr ? {
     h1: `Résidence ${name} à Val Thorens : appartements à louer`,

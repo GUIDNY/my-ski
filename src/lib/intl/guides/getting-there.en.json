@@ -16,7 +16,7 @@
   ],
   "emoji": "✈️",
   "published": "2026-10-23",
-  "updated": "2026-10-23",
+  "updated": "2026-12-25",
   "intro": "Val Thorens has no railway station or airport: the nearest station is Moûtiers-Salins-Brides-les-Bains, 37 km below the resort, and the main airports are Geneva (201 km) and Lyon Saint-Exupéry (199 km). By road, Les 3 Vallées counts about 2 hours from either city to Moûtiers, then about an hour up to the resort. From London you can fly, or take Eurostar Snow, which leaves St Pancras every Saturday from 19 December 2026 to 20 February 2027 and, after a change at Lille, stops at Moûtiers. From 1 November to 31 March every car in Savoie needs winter tyres or chains.",
   "sections": [
     {
@@ -277,6 +277,7 @@
         ]
       },
       "after": [
+        "Winter 2026/27 prices per vehicle, from Valthoparc's own price list: €20 a night in P0 or P1, or €100 for 5 to 7 nights; €97.50 for 5 to 7 nights in covered P2 and €95 in open-air P2 (price list read on 25 December 2026).",
         "P0, P1 and P2 have charging points for electric cars, and every car park can be reached on foot or by bus."
       ]
     },
