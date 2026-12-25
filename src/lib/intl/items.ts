@@ -29,7 +29,7 @@ export function buildItems(lang: Lang, apartments: PublicApartment[], rules: Rec
       name: text.name,
       meta: meta || t.valThorens,
       img: a.images?.[0] || FALLBACK_IMG,
-      badge: agency ? t.agencyBadge : lang === "fr" ? "Arrivée tous les jours" : "Any check-in day",
+      badge: agency ? t.agencyBadge : lang === "fr" ? "Skis aux pieds · arrivée tous les jours" : "Ski-in/ski-out · any check-in day",
       maxGuests: a.max_guests ? Number(a.max_guests) : null,
       price_per_night: Number(a.price_per_night) || 0,
       weeks: agency ? upcomingWeeks(a, todayIso) : [],

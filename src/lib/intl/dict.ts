@@ -152,7 +152,7 @@ const en = {
   },
   list: {
     title: "Val Thorens apartments to rent",
-    intro: "SkiShare is an Israeli company renting apartments in Val Thorens, France: our own apartments, booked by the night for the dates you choose, and more apartments rented by the full week, Saturday to Saturday. Every apartment shows how many people it sleeps, its size and the price for the whole apartment.",
+    intro: "SkiShare is an Israeli company renting apartments in Val Thorens, France: our own apartments, all ski-in/ski-out, booked by the night for the dates you choose, and more apartments rented by the full week, Saturday to Saturday. Every apartment shows how many people it sleeps, its size and the price for the whole apartment.",
     countAll: (n: number) => `${n === 1 ? "1 apartment" : `${n} apartments`}. Pick your dates to see the exact price.`,
     countFor: (n: number, range: string, guests: string) =>
       `${n === 1 ? "1 apartment" : `${n} apartments`} free for ${range} · ${guests}`,
@@ -288,7 +288,7 @@ const en = {
     homeDesc: "Book a ski apartment in Val Thorens for 2026/27, the highest ski resort village in Europe (2,300 m, 3 Vallées). See the real price for your dates, pay online.",
     listTitle: "Val Thorens apartments to rent, prices by week | SkiShare",
     listDesc: "Self-catered ski apartments in Val Thorens for 2026/27: our own by the night, weekly ones Saturday to Saturday. See which are free and the price for your dates.",
-    listDescFrom: (low: string) => `Self-catered studios and apartments in Val Thorens for 2026/27, from ${low} a week for the whole apartment. The price of every week, which are free, and booking online.`,
+    listDescFrom: (low: string) => `Self-catered studios and apartments in Val Thorens for 2026/27, from ${low} a week for the whole apartment. Ours are ski-in/ski-out. See every week's price and book online.`,
     aptTitle: (name: string) => `${name}: apartment in Val Thorens | SkiShare`,
     ownTitle: (name: string, studio: boolean, guests: number) => `${name}: ski-in/ski-out ${studio ? "studio" : "apartment"} for ${guests}, Val Thorens | SkiShare`,
     ownDesc: (name: string, inside: string, size: string) => fitDescription([`${name}, Val Thorens: ${[size, inside].filter(Boolean).join(", ")}.`, "Choose your own dates and book online."]),
@@ -496,7 +496,7 @@ const fr: Dict = {
   },
   list: {
     title: "Location d'appartements à Val Thorens",
-    intro: "SkiShare est une entreprise israélienne qui loue des appartements à Val Thorens, en Savoie : nos propres appartements, réservables à la nuit pour les dates de votre choix, et d'autres appartements loués à la semaine complète, du samedi au samedi. Chaque appartement indique pour combien de personnes il est prévu, sa surface et le prix pour l'appartement entier.",
+    intro: "SkiShare est une entreprise israélienne qui loue des appartements à Val Thorens, en Savoie : nos propres appartements, tous skis aux pieds, réservables à la nuit pour les dates de votre choix, et d'autres appartements loués à la semaine complète, du samedi au samedi. Chaque appartement indique pour combien de personnes il est prévu, sa surface et le prix pour l'appartement entier.",
     countAll: (n: number) => `${n === 1 ? "1 appartement" : `${n} appartements`}. Choisissez vos dates pour voir le prix exact.`,
     countFor: (n: number, range: string, guests: string) =>
       `${n === 1 ? "1 appartement libre" : `${n} appartements libres`} · ${range} · ${guests}`,
@@ -632,7 +632,7 @@ const fr: Dict = {
     homeDesc: "Location d'appartements de ski à Val Thorens 2026/2027, le plus haut village-station d'Europe (2 300 m). Prix réel pour vos dates, paiement en ligne.",
     listTitle: "Location appartement Val Thorens : prix à la semaine | SkiShare",
     listDesc: "Location d'appartements à Val Thorens pour 2026/2027 : les nôtres à la nuit, les autres à la semaine, du samedi au samedi. Disponibilités et prix réel pour vos dates.",
-    listDescFrom: (low: string) => `Location de studios et d'appartements à Val Thorens pour 2026/2027, dès ${low} la semaine, l'appartement entier. Le prix de chaque semaine, les disponibilités et la réservation en ligne.`,
+    listDescFrom: (low: string) => `Location de studios et d'appartements à Val Thorens pour 2026/2027, dès ${low} la semaine, l'appartement entier. Les nôtres sont skis aux pieds. Prix de chaque semaine et réservation en ligne.`,
     aptTitle: (name: string) => `${name} : appartement à Val Thorens | SkiShare`,
     ownTitle: (name: string, studio: boolean, guests: number) => `${name}${nb}: ${studio ? "studio" : "appartement"} ${guests} pers. skis aux pieds, Val Thorens | SkiShare`,
     ownDesc: (name: string, inside: string, size: string) => fitDescription([`${name}, Val Thorens${nb}: ${[size, inside].filter(Boolean).join(", ")}.`, "Dates au choix, réservation en ligne."]),
