@@ -245,6 +245,7 @@ export default function CardPaymentButton(p: Props) {
                 className="w-full inline-flex items-center justify-center gap-2 min-h-[52px] rounded-[14px] bg-accent hover:bg-accent-hover disabled:opacity-60 text-white font-display font-bold text-[17px] transition-colors">
                 <IconCreditCard size={20} /> {busy ? "עוברים לתשלום…" : "להמשך לתשלום מאובטח"}
               </button>
+              <p className="text-center text-[14px] font-bold text-body">הכרטיס מחויב רק אחרי שאנחנו מאשרים את ההזמנה. עד אז הסכום רק נשמר בכרטיס.</p>
               <p className="text-center text-[13px] text-muted">תשלום מאובטח ב-PayPlus. בהעברה בנקאית אין עמלה, ואפשר לסדר אותה מול נציג.</p>
             </div>
           </div>
