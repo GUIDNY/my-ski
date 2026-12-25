@@ -315,7 +315,7 @@ function OrderModal({ o, onClose }: { o: OrderView; onClose: () => void }) {
       on: o.ski_pass,
       detail: o.pass3v ? `${skiDays ? `${skiDays} ימי סקי, ` : ""}כל 3 העמקים: ואל טורנס, מריבל, קורשבל ועוד` : `${skiDays ? `${skiDays} ימי סקי, ` : ""}ואל טורנס ואורל` },
     { label: "הסעה מהשדה", on: o.transfer, detail: o.transfer_details || "הלוך וחזור, מהשדה עד הדירה" },
-    { label: "ציוד סקי או סנובורד", on: !!o.equipment, detail: `${skiDays ? `${skiDays} ימים, ` : ""}סקי או סנובורד, מגפיים וקסדה` },
+    { label: "ציוד סקי או סנובורד", on: !!o.equipment, detail: `${skiDays ? `${skiDays} ימים, ` : ""}סקי או סנובורד, נעליים ומקלות` },
   ];
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
