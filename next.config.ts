@@ -40,7 +40,17 @@ const nextConfig: NextConfig = {
   // would loop). The rest (old admin, payment and sales pages) stay 404.
   async redirects() {
     const FULL_GUIDE = "/guide/" + encodeURIComponent("המדריך-המלא-לואל-טורנס");
+    // Google shows people in Israel who search our name the English home page (Search Console,
+    // 1-23.12.2026: 28 of its clicks, more than any Hebrew page), and that site has no way to Hebrew.
+    // Someone whose browser reads Hebrew and who comes from a search engine gets the Hebrew page.
+    // Links inside the site, shared links and crawlers (no Accept-Language) are not touched.
+    const HEBREW_FROM_SEARCH = [
+      { type: "header" as const, key: "accept-language", value: String.raw`(?:.*[,\s])?(?:he|iw)(?:[-,;\s].*)?` },
+      { type: "header" as const, key: "referer", value: String.raw`(?:https?://(?:www\.)?(?:google\.[a-z.]+|bing\.com|duckduckgo\.com)|android-app://com\.google\.android\.googlequicksearchbox)(?:/.*)?` },
+    ];
     return [
+      { source: "/en", has: HEBREW_FROM_SEARCH, destination: "/", permanent: false },
+      ...["about", "apartments", "val-thorens-weather"].map(p => ({ source: `/en/${p}`, has: HEBREW_FROM_SEARCH, destination: `/${p}`, permanent: false })),
       // www.skisharebook.com is the same site: one address for search engines
       { source: "/:path*", has: [{ type: "host", value: "www.skisharebook.com" }], destination: "https://skisharebook.com/:path*", permanent: true },
       { source: "/home", destination: "/", permanent: true },
