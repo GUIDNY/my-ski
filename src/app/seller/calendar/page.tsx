@@ -401,8 +401,8 @@ function StaySheet({ bar, all, aptName, today, onClose }: { bar: Bar; all: Bar[]
           <span className="px-3 py-1 rounded-full text-sm font-bold bg-gray-100 text-gray-700">🌙 {nights} לילות</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-gray-50 p-3"><div className="text-xs text-gray-500 font-bold">צ׳ק-אין 15:00</div><div className="text-3xl font-black text-gray-900 mt-0.5">{dm(bar.start)}</div><div className="text-xs text-gray-500">{dayLine(bar.start)}</div></div>
-          <div className="rounded-2xl bg-gray-50 p-3"><div className="text-xs text-gray-500 font-bold">צ׳ק-אאוט 11:00</div><div className="text-3xl font-black text-gray-900 mt-0.5">{dm(bar.end)}</div><div className="text-xs text-gray-500">{dayLine(bar.end)}</div></div>
+          <div className="rounded-2xl bg-gray-50 p-3"><div className="text-xs text-gray-500 font-bold">צ׳ק-אין {bar.source === "site" ? "16:00" : "15:00"}</div><div className="text-3xl font-black text-gray-900 mt-0.5">{dm(bar.start)}</div><div className="text-xs text-gray-500">{dayLine(bar.start)}</div></div>
+          <div className="rounded-2xl bg-gray-50 p-3"><div className="text-xs text-gray-500 font-bold">צ׳ק-אאוט {bar.source === "site" ? "10:00" : "11:00"}</div><div className="text-3xl font-black text-gray-900 mt-0.5">{dm(bar.end)}</div><div className="text-xs text-gray-500">{dayLine(bar.end)}</div></div>
         </div>
         {progress !== null && (
           <div><div className="flex justify-between text-xs text-gray-500 font-bold mb-1"><span>לילה {diff(bar.start, today) + 1} מתוך {nights}</span><span>{progress}%</span></div>
