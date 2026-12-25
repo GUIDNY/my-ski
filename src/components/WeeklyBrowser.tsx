@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Apartment, SkiPass } from "@/types";
 import { hasDirectFlightBothWays } from "@/lib/direct-flight-days";
-import { weekPackageExtras, PASS_AREA_LABEL } from "@/lib/deal-pricing";
+import { weekPackageExtras, PASS_AREA_LABEL, TRANSFER_PRICE } from "@/lib/deal-pricing";
 import { useDirectFlight } from "@/lib/useFlightPrice";
 import { flightUnit, isGroupFlight } from "@/lib/flight-margin";
 import { aptDisplayName, aptShortName, aptParts, forWho } from "@/lib/apartment-display";
@@ -295,6 +295,7 @@ export default function WeeklyBrowser({
       <div className="bg-soft rounded-2xl px-4 py-3.5 md:px-5 text-[15px] leading-relaxed text-body">
         {full ? (
           <>המחיר לאדם כולל דירה לשבוע שלם (שבת עד שבת), סקי פס והסעה הלוך וחזור מהשדה, לפי מספר האנשים שבחרתם.
+          {guests <= 4 && ` ההסעה מחושבת לפי ${eur(TRANSFER_PRICE)} לאדם. ברכב פרטי לקבוצה קטנה היא עולה יותר, והמחיר המדויק מופיע בעמוד הדירה.`}{" "}
           טיסה לא כלולה במחיר: כשיש טיסה ישירה הלוך וחזור, השבוע מסומן במטוס ואת הטיסה מוסיפים בעמוד הדירה, במחיר האמיתי.</>
         ) : (
           <>המחיר הוא של הדירה בלבד, לשבוע שלם משבת עד שבת, מחולק לפי מספר האנשים. בדיל שלם המחיר לאדם כולל גם סקי פס והסעה.</>

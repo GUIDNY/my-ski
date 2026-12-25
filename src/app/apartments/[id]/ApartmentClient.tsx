@@ -547,6 +547,8 @@ function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Init
   const flexExtra       = cancel  === "flexible" ? CANCEL_FLEX * Math.max(guests || 1, 1) : 0;
   const noCancelDiscount = cancel === "none"     ? -CANCEL_NONE : 0;
   const aiDiscount      = service === "ai"       ? -AI_DISCOUNT : 0;
+  // the lists price the transfer at TRANSFER_PRICE a person; a private car for a small group costs more, so say why
+  const privateCarPp    = transfer && trPick?.kind === "private" && trPick.key !== "fixed" && trPick.perPerson > TRANSFER_PRICE ? trPick.perPerson : 0;
   const grandTotal      = aptTotal + skiTotal + trTotal + equipTotal + bookFlightTotal + baggageTotal + trolleyTotal + flexExtra + noCancelDiscount + aiDiscount;
   const transferDetails = transfer ? flightToString(flight) : "";
   // what the order says about the flight: both legs, the airline, the price
@@ -1034,6 +1036,12 @@ function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Init
                     <span className="font-display font-bold text-[20px] text-ink">{eur(grandTotal)}</span>
                   </div>
                   {guests > 1 && <PerPerson amount={eur(perPerson)} size="lg" />}
+                  {privateCarPp > 0 && (
+                    <p className="text-[14px] text-body bg-soft rounded-xl px-3.5 py-2.5 leading-relaxed">
+                      ההסעה כאן היא רכב פרטי רק לכם, {eur(privateCarPp)} לאדם. במחיר ההתחלתי שברשימות היא מחושבת לפי {eur(TRANSFER_PRICE)} לאדם. לחלק מהטיסות יש שאטל משותף, בדרך כלל זול יותר.{" "}
+                      <button type="button" onClick={() => setShowTransfer(true)} className="font-bold text-accent hover:underline">להוסיף מספר טיסה</button>
+                    </p>
+                  )}
                   <p className="text-[13px] text-muted">בתשלום בכרטיס נוספת עמלת סליקה של 1.9%.</p>
                 </div>
 
@@ -1137,7 +1145,7 @@ function ApartmentPage({ initialApt, initialRules, initialPasses, thumbs }: Init
           ) : guests > 1 ? (
             <>
               <div className="flex items-baseline gap-1"><span className="font-display font-extrabold text-[22px] text-ink">{eur(perPerson)}</span><span className="text-[13px] text-muted">לאדם</span></div>
-              <div className="text-[13px] text-muted">{eur(grandTotal)} לכל החבורה</div>
+              <div className="text-[13px] text-muted">{eur(grandTotal)} לכל החבורה{privateCarPp > 0 ? ", עם רכב פרטי" : ""}</div>
             </>
           ) : (
             <>

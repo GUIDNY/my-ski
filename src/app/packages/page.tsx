@@ -199,7 +199,7 @@ export default async function PackagesPage() {
           <CheckList className={p} items={[
             <span key="apt"><strong className="text-ink">דירה לשבוע בואל טורנס,</strong> משבת לשבת, לכל החבורה.</span>,
             <span key="pass"><strong className="text-ink">סקי פס ל-{passDays} ימים</strong> שמתאים לתאריכים: שלושת העמקים כשהם פתוחים, ואל טורנס ואורל בתחילת העונה ובסופה.</span>,
-            <span key="transfer"><strong className="text-ink">הסעה מהשדה, הלוך וחזור,</strong> מז&apos;נבה או מליון: {eur(TRANSFER_PRICE)} לאדם.</span>,
+            <span key="transfer"><strong className="text-ink">הסעה מהשדה, הלוך וחזור,</strong> מז&apos;נבה או מליון: מחושבת לפי {eur(TRANSFER_PRICE)} לאדם. ברכב פרטי לזוג או לקבוצה קטנה היא עולה יותר, והמחיר המדויק מופיע בעמוד הדירה לפני שמזמינים.</span>,
           ]} />
           <p className={p}>
             ואם רוצים, מוסיפים בעמוד הדירה: ציוד סקי ({eur(30)} ליום, {eur(equipWeek)} לשבוע), וטיסה ישירה כשיש.

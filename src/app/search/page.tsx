@@ -13,7 +13,7 @@ import { wrap, card, btn, badgeLight, badgeDark, Check, EmptyState, Skeleton } f
 import { getEffectivePrice, calcTotalForRange, matchingWeek } from "@/lib/pricing";
 import { nearbyWeeks } from "@/lib/nearby-weeks";
 import type { PricingRule } from "@/lib/pricing";
-import { packageExtras, PASS_AREA_LABEL, BAGGAGE_PRICE } from "@/lib/deal-pricing";
+import { packageExtras, PASS_AREA_LABEL, BAGGAGE_PRICE, TRANSFER_PRICE } from "@/lib/deal-pricing";
 import ManualFlight from "@/components/ManualFlight";
 import { useDirectFlight, type DirectFlightState } from "@/lib/useFlightPrice";
 import { flightUnit, isGroupFlight } from "@/lib/flight-margin";
@@ -643,6 +643,7 @@ function SearchPage() {
                     {shown.length === 1 ? "אפשרות אחת פנויה" : `${shown.length} אפשרויות פנויות`}{hasDates ? " לתאריכים האלה" : ""}.
                     {minPrice !== null && <> החל מ-{eur(minPrice)} ללילה{nights > 0 ? " בממוצע" : ""} בדירות שלנו.</>}
                     {full && (withFlight && flight.status === "found" ? " המחיר לאדם כולל דירה, סקי פס, הסעה וטיסה ישירה." : " המחיר לאדם כולל דירה, סקי פס והסעה.")}
+                    {full && guests <= 4 && ` ההסעה מחושבת לפי ${eur(TRANSFER_PRICE)} לאדם. ברכב פרטי לקבוצה קטנה היא עולה יותר, והמחיר המדויק מופיע בעמוד הדירה.`}
                     {full && hasDates && flight.status === "none" && " אין טיסה ישירה בתאריכים האלה."}
                   </>}
             </p>
