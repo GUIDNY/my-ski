@@ -152,7 +152,7 @@ const en = {
   },
   list: {
     title: "Val Thorens apartments to rent",
-    intro: "SkiShare is an Israeli company renting apartments in Val Thorens, France: our own apartments, all ski-in/ski-out, booked by the night for the dates you choose, and more apartments rented by the full week, Saturday to Saturday. Every apartment shows how many people it sleeps, its size and the price for the whole apartment.",
+    intro: "SkiShare is an Israeli company renting self-catered ski apartments in Val Thorens, France: our own apartments, all ski-in/ski-out, booked by the night for the dates you choose, and more apartments rented by the full week, Saturday to Saturday. Every apartment shows how many people it sleeps, its size and the price for the whole apartment.",
     countAll: (n: number) => `${n === 1 ? "1 apartment" : `${n} apartments`}. Pick your dates to see the exact price.`,
     countFor: (n: number, range: string, guests: string) =>
       `${n === 1 ? "1 apartment" : `${n} apartments`} free for ${range} · ${guests}`,
@@ -330,6 +330,7 @@ const en = {
     aptsFaq: [
       { q: "Who rents these apartments?", a: "SkiShare, an Israeli company renting apartments in Val Thorens. Some apartments are our own and we manage them ourselves, so you choose your dates. The others are rented by the full week, Saturday to Saturday. You book and pay on this site." },
       { q: "Why are most apartments Saturday to Saturday?", a: "That is how most agencies in Val Thorens work: Saturday is changeover day, and that is where most of the apartments are. In our own apartments you can choose other dates." },
+      { q: "Are these self-catered apartments?", a: "Yes. Every studio and apartment on this page is a self-catered holiday rental in Val Thorens: you rent the whole apartment, no meals or hotel service are included, and the price shown is for the apartment, not per person. Each apartment's page lists what it has and what is included." },
       { q: "Are the apartments ski-in/ski-out?", a: "All of SkiShare's own apartments are ski-in/ski-out, for example in the residences Les Névés, Dôme de Polset, Les Olympiades, Les Glaciers and Le Sérac. For the weekly apartments, open the apartment's page and check the residence on the map." },
       { q: "How many people fit in an apartment?", a: "Each apartment says \"up to X guests\", and that is the maximum. Read the description to see how the beds are arranged, and in a big group check how many bathrooms there are." },
       { q: "What is included in the price?", a: "The apartment for your whole stay. Every line is shown before you pay: the nights and, where it applies, the cleaning fee. In most weekly apartments, bed linen, towels and the final cleaning are not included: the description of each apartment says what is." },
