@@ -22,7 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
     ? `מזג האוויר בואל טורנס ב-${Number(day)}.${Number(m)}: בין ${deg(d.min)} ${to(d.max)} מעלות בכפר, ${deg(d.topMin)} בראש ההר, ${Math.round(f.snow7) >= 1 ? `וכ-${Math.round(f.snow7)} ס"מ שלג צפויים בשבוע הקרוב` : "ולא צפוי שלג חדש בשבוע הקרוב"}. `
     : "מזג האוויר בואל טורנס עכשיו: טמפרטורה בכפר ובראש ההר וכמה שלג צפוי. ";
   return pageMeta({
-    title: "מזג אוויר ואל טורנס: תחזית ל-10 ימים, שלג ומצלמות | SkiShare",
+    // today's numbers in the title: the query sits at position 7–8 with almost no clicks next to the weather sites
+    title: f && d && m && day
+      ? `מזג אוויר ואל טורנס היום, ${Number(day)}.${Number(m)}: ${deg(d.min)} עד ${deg(d.max)} מעלות, ${Math.round(f.snow7) >= 1 ? `${Math.round(f.snow7)} ס"מ שלג בדרך` : "תחזית ל-10 ימים"} | SkiShare`
+      : "מזג אוויר ואל טורנס: תחזית ל-10 ימים, שלג ומצלמות | SkiShare",
     description: live + REST,
     path: "/val-thorens-weather",
     languages: alternatesFor("/val-thorens-weather"),
