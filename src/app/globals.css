@@ -42,6 +42,10 @@ html {
   scroll-behavior: smooth;
   /* the Heebo files, one per character range (src/app/heebo.ts); Latin last, its fallback covers everything */
   --font-heebo: var(--font-heebo-he), var(--font-heebo-latin-ext), var(--font-heebo-math), var(--font-heebo-symbols), var(--font-heebo-latin);
+  /* Montserrat, Inter and Rubik, also from our own files (src/app/site-fonts.ts) */
+  --font-montserrat: var(--font-montserrat-latin-ext), var(--font-montserrat-latin);
+  --font-inter: var(--font-inter-latin-ext), var(--font-inter-latin);
+  --font-rubik: var(--font-rubik-latin), var(--font-rubik-latin-ext), var(--font-rubik-he);
   /* the site header is sticky: in-page anchors land below it */
   scroll-padding-top: 88px;
 }

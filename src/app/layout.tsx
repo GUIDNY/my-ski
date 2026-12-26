@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Montserrat, Inter, Rubik } from "next/font/google";
 import { heeboVariables } from "./heebo";
+import { siteFontVariables } from "./site-fonts";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import Footer from "@/components/Footer";
@@ -17,26 +17,6 @@ import GoogleAdsTag from "@/components/GoogleAdsTag";
 import ClarityTag from "@/components/ClarityTag";
 import Attribution from "@/components/Attribution";
 import { SITE_LD, ldJson } from "@/lib/site";
-
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "900"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-// Hebrew glyphs: Montserrat and Inter have none, so Hebrew text used to fall
-// back to whatever the device had. Heebo for body text (./heebo), Rubik for headings.
-const rubik = Rubik({
-  variable: "--font-rubik",
-  subsets: ["hebrew", "latin"],
-  weight: ["600", "700", "800"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://skisharebook.com"),
@@ -94,7 +74,7 @@ export default function RootLayout({
       lang="he"
       dir="rtl"
       suppressHydrationWarning
-      className={`${montserrat.variable} ${inter.variable} ${heeboVariables} ${rubik.variable} h-full antialiased`}
+      className={`${siteFontVariables} ${heeboVariables} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* points AI tools at the facts file (React moves this link into <head>) */}
