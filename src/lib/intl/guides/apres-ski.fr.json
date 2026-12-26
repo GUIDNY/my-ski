@@ -16,7 +16,7 @@
   ],
   "emoji": "🍻",
   "published": "2026-10-23",
-  "updated": "2026-10-23",
+  "updated": "2026-12-26",
   "intro": "À Val Thorens, l'après-ski se vit en deux temps : l'après-midi sur les pistes, à La Folie Douce, au sommet du télésiège Plein Sud (2 600 m), avec de la musique live chaque jour jusqu'à la fermeture des pistes, puis le soir au village, qui se traverse à pied en une vingtaine de minutes selon Les 3 Vallées. Côté table : des restaurants d'altitude jusqu'au Caron 3200 (3 200 m), Les Explorateurs, une étoile au guide Michelin (30 couverts, réservation indispensable), ou une raclette à l'appartement grâce au Sherpa. Les horaires ne sont donnés ici que si une page officielle les publie pour l'hiver 2026/27 (remontées ouvertes du 21 novembre 2026 au 2 mai 2027).",
   "sections": [
     {
@@ -58,7 +58,8 @@
       "paragraphs": [
         "La Folie Douce se trouve sur les pistes, au sommet du télésiège Plein Sud, à 2 600 m selon son site, environ 300 m au-dessus du village. Elle promet « un vrai concert live proposé chaque jour », de l'électro au rock, sur une terrasse « souvent baignée de soleil », et l'espace VIP, plus proche des artistes, se réserve.",
         "**À table :** cuisine semi-gastronomique à La Fruitière (réservable), self à La Petite Cuisine, burgers, hot-dogs et bagels au Folie Food Ratrack.",
-        "**Horaires :** son site en affiche, mais les menus en ligne sont encore ceux de l'hiver 2025/26. Vérifiez les horaires de cet hiver sur [sa page après-ski](https://www.lafoliedouce.com/fr/val-thorens-apres-ski-clubbing.html).",
+        "**Horaires :** sur son site (consulté le 26 décembre 2026), l'après-ski a lieu tous les jours de 12 h à 16 h 30 et l'espace VIP de 14 h à 16 h 30. La Fruitière et La Petite Cuisine servent de 12 h à 15 h, le Folie Food Ratrack de 12 h à 16 h. La page ne donne pas les dates de la saison : vérifiez sur [sa page après-ski](https://www.lafoliedouce.com/fr/val-thorens-apres-ski-clubbing.html) avant d'y aller.",
+        "**Prix :** sur la [carte du bar](https://www.lafoliedouce.com/images/Destinations/val-thorens/restauration/menus-pdf/FDVT-BarInterieurExt-2627.pdf) mise en ligne pour 2026/27, la bière pression coûte à partir de 8,50 € les 25 cl et de 11,50 € les 40 cl, la bière en bouteille 13,50 €, un soda 7,50 € (40 cl), l'eau 6 € (50 cl), un Aperol Spritz 14 €, un vin chaud 7,50 € et un chocolat chaud 8 €. La bouteille de rosé maison (75 cl) est à 50 € et le Moët & Chandon Impérial Brut à 135 € au bar, 195 € sur la carte VIP. Le site n'indique pas de prix d'entrée.",
         "**Pour redescendre :** à skis, tant que les pistes sont ouvertes. Prévoyez cette descente avant le dernier verre. La SETAM, qui exploite les remontées, rappelle sur son [plan débutants 2026/27](https://ski.valthorens.com/wp-content/uploads/2026/10/PlanEasyRider-2027-MockUp-Web-ValTho_compressed.pdf) que « skier en dehors des heures d'ouverture du domaine skiable constitue un danger », les dameuses entretenant les pistes ; Les 3 Vallées conseillent de vérifier les horaires de fermeture des remontées sur leur [page en direct](https://www.les3vallees.com/fr/live/ouverture-des-pistes-et-remontees/val-thorens).",
         "**Sans skis ?** Le télésiège Plein Sud ne figure pas parmi les remontées que la SETAM ouvre aux piétons : demandez à La Folie Douce comment s'y rendre."
       ]
@@ -251,8 +252,12 @@
       "a": "Sur les pistes, au sommet du télésiège Plein Sud, à 2 600 m selon son site, environ 300 m au-dessus du village. On redescend à skis avant la fermeture des pistes."
     },
     {
-      "q": "Quels sont les horaires de La Folie Douce Val Thorens ?",
-      "a": "Selon La Folie Douce, on y danse sur les tables jusqu'à la fermeture des pistes. Son site affiche des horaires, mais en octobre 2026 il présentait encore les menus 2025/26 : vérifiez les horaires de 2026/27 avant d'y aller."
+      "q": "Quels sont les horaires de La Folie Douce Val Thorens ?",
+      "a": "Tous les jours de 12 h à 16 h 30, selon son site au 26 décembre 2026 ; l'espace VIP ouvre de 14 h à 16 h 30, et l'on y danse sur les tables jusqu'à la fermeture des pistes. Le site ne donne pas les dates de la saison : vérifiez avant d'y aller."
+    },
+    {
+      "q": "Combien coûte un verre à La Folie Douce Val Thorens ?",
+      "a": "Sur la carte du bar mise en ligne pour 2026/27 : bière pression à partir de 8,50 € (25 cl) ou 11,50 € (40 cl), bière en bouteille 13,50 €, sodas 7,50 €, eau 6 €, Aperol Spritz 14 €, vin chaud 7,50 €. La bouteille de rosé maison (75 cl) coûte 50 € et le Moët & Chandon Impérial Brut 135 €."
     },
     {
       "q": "Quelles sont les boîtes de nuit de Val Thorens ?",
@@ -295,6 +300,10 @@
     {
       "title": "La Folie Douce Val Thorens : les trois restaurants",
       "url": "https://www.lafoliedouce.com/fr/restaurant-val-thorens.html"
+    },
+    {
+      "title": "La Folie Douce Val Thorens : carte du bar 2026/27 (prix des boissons, consultée le 26 décembre 2026)",
+      "url": "https://www.lafoliedouce.com/images/Destinations/val-thorens/restauration/menus-pdf/FDVT-BarInterieurExt-2627.pdf"
     },
     {
       "title": "Hôtel Pashmina : restaurants et bar (Les Explorateurs, réservation)",

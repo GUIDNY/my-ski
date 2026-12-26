@@ -15,7 +15,7 @@
   ],
   "emoji": "🍻",
   "published": "2026-10-23",
-  "updated": "2026-10-23",
+  "updated": "2026-12-26",
   "intro": "Après-ski in Val Thorens has two stages: the afternoon on the slopes at La Folie Douce, at the top of the Plein Sud chairlift (2,600 m), with live music every day until the pistes close, then the evening in the village, which Les 3 Vallées says you can cross on foot in about twenty minutes. To eat, there are mountain restaurants up to Caron 3200 at 3,200 m, village restaurants such as the Michelin-starred Les Explorateurs (30 seats, booking essential) and the Sherpa supermarket for a raclette at home. We give times only where an official page publishes them for winter 2026/27; the lifts run from 21 November 2026 to 2 May 2027.",
   "sections": [
     {
@@ -57,7 +57,8 @@
       "paragraphs": [
         "La Folie Douce is on the pistes at the top of the Plein Sud chairlift, at 2,600 m according to its own site, about 300 m above the village. It promises 'great live music every day', from electro and funk to house and rock, on a terrace 'often bathed in sunshine', and a VIP terrace closer to the artists can be booked.",
         "**Food:** La Fruitière is the sit-down restaurant ('semi-gastronomic', it says) and takes bookings, La Petite Cuisine is the self-service, and the Folie Food Ratrack sells burgers, hot dogs and bagels.",
-        "**Opening times:** its site shows daily times, but the menus posted there are still last winter's (2025/26), so check [its après-ski page](https://www.lafoliedouce.com/en/val-thorens-apres-ski-clubbing.html) for this winter.",
+        "**Opening times:** on its site (read on 26 December 2026) the après-ski runs every day from 12pm to 4.30pm and the VIP terrace from 2pm to 4.30pm. La Fruitière and La Petite Cuisine serve from 12pm to 3pm and the Folie Food Ratrack from 12pm to 4pm. The page gives no season dates, so check [its après-ski page](https://www.lafoliedouce.com/en/val-thorens-apres-ski-clubbing.html) before you go.",
+        "**Prices:** on the [bar menu](https://www.lafoliedouce.com/images/Destinations/val-thorens/restauration/menus-pdf/FDVT-BarInterieurExt-2627.pdf) posted for 2026/27, a draught beer costs from €8.50 for 25 cl and from €11.50 for 40 cl, a bottled beer €13.50, a soft drink €7.50 (40 cl), water €6 (50 cl), an Aperol Spritz €14, a vin chaud €7.50 and a hot chocolate €8. A 75 cl bottle of the house rosé is €50 and Moët & Chandon Impérial Brut €135 at the bar, or €195 on the VIP menu. Entry prices are not shown on the site.",
         "**Getting back:** ski down while the pistes are open, and plan that run before the last drink. SETAM, the lift company, warns on its [2026/27 beginners' map](https://ski.valthorens.com/wp-content/uploads/2026/10/PlanEasyRider-2027-MockUp-Web-ValTho_compressed.pdf) that 'the slopes are not for après-ski' because 'piste groomers are at work', and Les 3 Vallées advises checking the lift closing times on its [live page](https://www.les3vallees.com/en/live/lifts-and-trails-opening/val-thorens) before your last run.",
         "**Not skiing?** The Plein Sud chairlift is not among the lifts SETAM opens to pedestrians, so ask La Folie Douce how a non-skier can reach it."
       ]
@@ -251,7 +252,11 @@
     },
     {
       "q": "What time is après-ski at La Folie Douce Val Thorens?",
-      "a": "According to La Folie Douce, you dance on the tables until the slopes close. Its site shows daily times, but in October 2026 it still carried last winter's menus, so check its 2026/27 times before you go."
+      "a": "Every day from 12pm to 4.30pm, according to its site on 26 December 2026; the VIP terrace is open from 2pm to 4.30pm, and you dance on the tables 'until the closing of the slopes'. The site gives no season dates, so check before you go."
+    },
+    {
+      "q": "How much is a drink at La Folie Douce Val Thorens?",
+      "a": "On the bar menu posted for 2026/27: draught beer from €8.50 (25 cl) or €11.50 (40 cl), bottled beer €13.50, soft drinks €7.50, water €6, Aperol Spritz €14, vin chaud €7.50. A 75 cl bottle of house rosé costs €50 and Moët & Chandon Impérial Brut €135."
     },
     {
       "q": "What clubs are there in Val Thorens?",
@@ -294,6 +299,10 @@
     {
       "title": "La Folie Douce Val Thorens: the three restaurants",
       "url": "https://www.lafoliedouce.com/en/val-thorens-restaurant.html"
+    },
+    {
+      "title": "La Folie Douce Val Thorens: bar menu 2026/27 (drink prices, read on 26 December 2026)",
+      "url": "https://www.lafoliedouce.com/images/Destinations/val-thorens/restauration/menus-pdf/FDVT-BarInterieurExt-2627.pdf"
     },
     {
       "title": "Hôtel Pashmina: restaurants and bar (Les Explorateurs, booking advice)",
