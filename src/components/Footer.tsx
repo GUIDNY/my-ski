@@ -96,6 +96,8 @@ export default function Footer() {
             <FooterLangLinks />
           </span>
         </div>
+        {/* site credit, a plain followed link (Idan, 27.12.2026) */}
+        <p className="mt-2 text-[13px] text-muted">בניית האתר: <a href="https://aviageo.com" target="_blank" rel="noopener" className="hover:text-ink transition-colors">Avia Geo</a></p>
       </div>
     </footer>
   );

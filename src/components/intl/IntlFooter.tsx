@@ -68,6 +68,8 @@ export default function IntlFooter({ lang }: { lang: Lang }) {
           <span>{t.footer.rights}</span>
           <span>{t.footer.countries}</span>
         </div>
+        {/* site credit, a plain followed link (Idan, 27.12.2026) */}
+        <p className="mt-2 text-[13px] text-muted">{lang === "fr" ? "Création du site\u00a0: " : "Website by "}<a href="https://aviageo.com" target="_blank" rel="noopener" className="hover:text-ink transition-colors">Avia Geo</a></p>
       </div>
     </footer>
   );
