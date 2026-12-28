@@ -25,6 +25,7 @@ function guideText(g: Guide): string {
       out.push("", t.head.map(plainText).join(" | "), ...t.rows.map(r => r.map(plainText).join(" | ")));
     }
     if (s.liveWeeks) out.push("", `(A live table of open weeks and prices is on the page: ${SITE}/guide/${encodeURIComponent(g.slug)})`);
+    if (s.packageTable) out.push("", `(The price table of this section is live. Today's package prices per person, week by week, with and without a flight, are at the top of this file and on ${SITE}/packages)`);
     for (const p of s.after ?? []) out.push("", plainText(p));
   }
   if (g.faqs.length) {
