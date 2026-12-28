@@ -62,6 +62,10 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
+const TRANSLATE_GUARD = `(function(){var N=window.Node&&Node.prototype;if(N&&!N.__gt){N.__gt=1;var r=N.removeChild,i=N.insertBefore;`
+  + `N.removeChild=function(c){return c&&c.parentNode!==this?c:r.apply(this,arguments)};`
+  + `N.insertBefore=function(n,f){return f&&f.parentNode!==this?n:i.apply(this,arguments)}}})()`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -77,6 +81,11 @@ export default function RootLayout({
       className={`${siteFontVariables} ${heeboVariables} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        {/* A browser's page translation (Chrome's Google Translate) moves the text into its own <font>
+            elements, and React crashed the page when it later removed or inserted next to them
+            (28.12.2026: a customer opened his quote translated to English and got "This page couldn't load").
+            Ignore those two calls instead of throwing; the same guard as components/intl/IntlShell.tsx. */}
+        <script dangerouslySetInnerHTML={{ __html: TRANSLATE_GUARD }} />
         {/* points AI tools at the facts file (React moves this link into <head>) */}
         <link rel="alternate" type="text/markdown" href="/llms.txt" title="SkiShare facts for AI assistants" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(SITE_LD) }} />
