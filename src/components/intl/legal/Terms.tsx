@@ -63,7 +63,8 @@ function TermsEn() {
         <p>In a security emergency, war, closure of the airspace or widespread flight cancellations, the company&apos;s extended cancellation policy, &quot;Emergencies, war and force majeure&quot;, also applies. The policy sets out what happens with flights, apartments and ski passes, what happens if you are already on holiday, and how it works with cancellation insurance. The policy is part of these terms.</p>
         <p className="flex flex-wrap gap-x-5">
           <a href="#emergency" className={boxLink}>Its apartment part, below&nbsp;<span aria-hidden="true">↓</span></a>
-          <a href="/emergency-policy" hrefLang="he" className={boxLink}>The full policy, in Hebrew&nbsp;<span aria-hidden="true">→</span></a>
+          <Link href="/en/emergency-policy" className={boxLink}>The full policy&nbsp;<span aria-hidden="true">→</span></Link>
+          <Link href="/en/cancellation-policy" className={boxLink}>Cancellation policy&nbsp;<span aria-hidden="true">→</span></Link>
         </p>
       </div>
 
