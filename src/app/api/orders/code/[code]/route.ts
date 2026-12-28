@@ -1,6 +1,7 @@
 import { createServerClient } from "@/lib/supabase-server";
 import { NextRequest, NextResponse } from "next/server";
 import { guestView } from "@/lib/checkin";
+import { orderApartments } from "@/lib/order-apartments";
 
 // Public lookup of an order by its personal-area code.
 export async function GET(_: NextRequest, { params }: { params: Promise<{ code: string }> }) {
@@ -12,9 +13,8 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ code: 
     .eq("code", code.toLowerCase())
     .single();
   if (error || !data) return NextResponse.json({ error: "not found" }, { status: 404 });
-  const ids = [data.apartment_id, data.extra_apartment_id].filter(Boolean) as string[];
-  const { data: apts } = ids.length ? await db.from("apartments").select("id, images").in("id", ids) : { data: [] as { id: string; images: string[] | null }[] };
-  const images = ids.flatMap(id => (apts ?? []).find(a => a.id === id)?.images ?? []).slice(0, 12);
+  const apartments = (await orderApartments(db, [data]))[data.code] ?? [];
+  const images = apartments.flatMap(a => a.images).slice(0, 12);
   // split-payment progress, so a guest who opens the personal area by code sees
   // how many friends paid and gets the payment link to send them
   let group: { code: string; shares_total: number; shares_paid: number } | null = null;
@@ -27,5 +27,5 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ code: 
   }
   const { ops, apartment_id: _a, extra_apartment_id: _b, group_id: _g, ...rest } = data;
   void _a; void _b; void _g;
-  return NextResponse.json({ ...rest, ...guestView(ops), apartment: { images }, group });
+  return NextResponse.json({ ...rest, ...guestView(ops), apartment: { images }, apartments, group });
 }

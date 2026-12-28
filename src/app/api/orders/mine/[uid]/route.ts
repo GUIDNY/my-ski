@@ -2,6 +2,7 @@ import { createServerClient } from "@/lib/supabase-server";
 import { sessionUser } from "@/lib/api-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { guestView } from "@/lib/checkin";
+import { orderApartments } from "@/lib/order-apartments";
 
 // Returns the signed-in user's orders. Also auto-links any orders whose
 // customer_email matches the user's verified login email. The user and the
@@ -23,13 +24,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
     .order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  // attach apartment images via a separate query (no FK relationship to join on)
-  const ids = Array.from(new Set((data ?? []).flatMap(o => [o.apartment_id, o.extra_apartment_id]).filter(Boolean)));
-  let imgMap: Record<string, string[]> = {};
-  if (ids.length) {
-    const { data: apts } = await db.from("apartments").select("id, images").in("id", ids);
-    imgMap = Object.fromEntries((apts ?? []).map(a => [a.id, a.images || []]));
-  }
+  // attach the apartments and their images via separate queries (no FK relationship to join on)
+  const aptMap = await orderApartments(db, data ?? []);
 
   // attach split-group progress for orders that belong to a group
   const groupIds = Array.from(new Set((data ?? []).map(o => o.group_id).filter(Boolean)));
@@ -49,7 +45,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
     ...o,
     // the ski pass area the admin set (orders.ops.x_pass3v); the rest of ops is our internal checklist
     ...guestView(ops),
-    apartment: { images: [...(imgMap[o.apartment_id] || []), ...(o.extra_apartment_id ? imgMap[o.extra_apartment_id] || [] : [])].slice(0, 12) },
+    apartment: { images: (aptMap[o.code] ?? []).flatMap(a => a.images).slice(0, 12) },
+    apartments: aptMap[o.code] ?? [],
     group: o.group_id ? groupMap[o.group_id] ?? null : null,
   }));
   return NextResponse.json(enriched);

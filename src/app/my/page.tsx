@@ -10,6 +10,7 @@ import { buildWaHref } from "@/lib/whatsapp";
 import { authFetch } from "@/lib/auth-fetch";
 import { isAdminEmail } from "@/lib/admins";
 import OpenChatButton from "@/components/OpenChatButton";
+import type { OrderApt } from "@/lib/order-apartments";
 import { PageTop, EmptyState, btn, card, field, fieldLabel, h3, wrap, Check, badgeLight, badgeDark } from "@/components/ui";
 
 type OrderView = {
@@ -23,6 +24,7 @@ type OrderView = {
   flightCheckin?: { airline: string; pnr: string; url: string; out: FLeg; ret: FLeg } | null;
   proposalId?: string | null;
   apartment?: { images?: string[] } | null;
+  apartments?: OrderApt[];
   share_amount?: number | null; shares_total?: number | null;
   group?: { code: string; shares_total: number; shares_paid: number } | null;
 };
@@ -94,27 +96,56 @@ function Countdown({ checkin }: { checkin: string | null }) {
   return <span className={badgeDark}>{d === 0 ? "היום!" : d === 1 ? "מחר" : `בעוד ${d} ימים`}</span>;
 }
 
-function OrderCard({ o: initial, onMore }: { o: OrderView; onMore?: (o: OrderView) => void }) {
+/** all the apartments of an order; an order can hold two or more (a group in one building) */
+const aptsOf = (o: OrderView): OrderApt[] => o.apartments?.length ? o.apartments : [{ name: o.apartment_name, type: "", sqm: 0, images: o.apartment?.images ?? [] }];
+const aptNames = (o: OrderView) => aptsOf(o).map(a => a.name).join(", ");
+const aptsTitle = (n: number) => `${n === 2 ? "שתי" : n === 3 ? "שלוש" : n === 4 ? "ארבע" : n} הדירות שלכם`;
+const aptLine = (a: OrderApt) => [a.type, a.sqm ? `${a.sqm} מ״ר` : ""].filter(Boolean).join(" · ");
+
+function OrderCard({ o: initial, onMore }: { o: OrderView; onMore?: (o: OrderView, apt?: number) => void }) {
   const [o, setO] = useState(initial);
   const img = o.apartment?.images?.[0] ?? "/view.jpg";
+  const apts = aptsOf(o), many = apts.length > 1;
   const approved = o.status === "approved";
-  const wa = buildWaHref({ intro: "היי, יש לי שאלה על ההזמנה שלי", lines: [`קוד הזמנה: ${o.code}`, `${o.apartment_name}, ${fmtRange(o.checkin, o.checkout)}`] });
+  const wa = buildWaHref({ intro: "היי, יש לי שאלה על ההזמנה שלי", lines: [`קוד הזמנה: ${o.code}`, `${aptNames(o)}, ${fmtRange(o.checkin, o.checkout)}`] });
   const included = [o.flight && "טיסה", o.ski_pass && (o.pass3v ? "סקי פס שלושת העמקים" : "סקי פס"), o.transfer && "הסעה מהשדה", o.equipment && "ציוד סקי"].filter(Boolean) as string[];
   return (
-    <article className={`${card} overflow-hidden flex flex-col sm:flex-row`}>
+    <article className={`${card} overflow-hidden flex flex-col ${many ? "" : "sm:flex-row"}`}>
+      {many ? (
+        <div className="p-5 pb-0 md:p-6 md:pb-0 flex flex-col gap-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className={`${h3} me-auto`}>{aptsTitle(apts.length)}</h3>
+            <span className="rounded-full border border-line"><StatusBadge status={o.status} /></span>
+            <Countdown checkin={o.checkin} />
+          </div>
+          <div className={`grid gap-2.5 md:gap-4 ${apts.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {apts.map((a, i) => (
+              <button key={a.name + i} type="button" onClick={() => onMore?.(o, i)} aria-label={`תמונות ופרטים, ${a.name}`} className="group text-start min-w-0">
+                <span className="block h-[116px] sm:h-[170px] lg:h-[210px] rounded-2xl overflow-hidden bg-soft-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={a.images[0] ?? "/view.jpg"} alt={a.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                </span>
+                <span className="block mt-2 font-bold text-[15px] md:text-[17px] text-ink truncate">{a.name}</span>
+                {aptLine(a) && <span className="block text-[13px] md:text-[14px] text-muted">{aptLine(a)}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
       <div className="relative shrink-0 h-[190px] sm:h-auto sm:min-h-[230px] sm:w-[280px] lg:w-[300px] bg-soft-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={img} alt={o.apartment_name} className="absolute inset-0 w-full h-full object-cover" />
         <span className="absolute top-3.5 right-3.5"><StatusBadge status={o.status} /></span>
         <span className="absolute bottom-3.5 right-3.5"><Countdown checkin={o.checkin} /></span>
       </div>
+      )}
       <div className="flex-1 min-w-0 p-5 md:p-6 flex flex-col gap-3.5">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        {!many && (
           <div className="min-w-0">
             <h3 className={h3}>{o.apartment_name}</h3>
             {o.area && <div className="text-[15px] text-muted mt-0.5">{o.area}</div>}
           </div>
-        </div>
+        )}
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-[15px] text-body">
           <span className="flex items-center gap-2"><IcoCal />{fmtRange(o.checkin, o.checkout)}</span>
           <span className="flex items-center gap-2"><IcoPeople />{o.guests} אורחים · {o.nights} לילות</span>
@@ -196,7 +227,7 @@ function FlightCheckinBox({ f }: { f: NonNullable<OrderView["flightCheckin"]> })
       {f.url && (
         <a href={f.url} target="_blank" rel="noopener noreferrer" className={`${btn.primary} w-full min-h-[44px]`}>לצ׳ק-אין באתר {f.airline}</a>
       )}
-      <p className="text-[13px] text-muted">הצ׳ק-אין נפתח בדרך כלל 24 עד 30 שעות לפני הטיסה. נשלח לכם מייל תזכורת יום לפני כל טיסה.</p>
+      <p className="text-[13px] text-muted">הצ׳ק-אין נפתח בדרך כלל 24 עד 30 שעות לפני הטיסה. נשלח לכם תזכורת יום לפני כל טיסה.</p>
     </div>
   );
 }
@@ -217,7 +248,7 @@ function CheckinBox({ o, onDone }: { o: OrderView; onDone: (v: Partial<OrderView
   const [open, setOpen] = useState(false);
   const [names, setNames] = useState<string[]>(() => {
     // the order often carries all the guests' names ("ליהוא ידלין, שחר דול, יותם סופר"): one per field
-    const given = String(o.customer_name || "").split(/\s*[,+]\s*| ו-\s*/).map(x => x.trim()).filter(Boolean);
+    const given = String(o.customer_name || "").split(/\s*[,+]\s*| ו-\s*/).map(x => x.trim()).filter(x => x && !/^\d+$/.test(x)); // "דנה כהן + 3" is one name, not two
     return Array.from({ length: Math.max(1, o.guests || 1, given.length) }, (_, i) => given[i] || "");
   });
   const [arrival, setArrival] = useState("");
@@ -304,9 +335,11 @@ function CheckinBox({ o, onDone }: { o: OrderView; onDone: (v: Partial<OrderView
   );
 }
 
-function OrderModal({ o, onClose }: { o: OrderView; onClose: () => void }) {
+function OrderModal({ o, apt = 0, onClose }: { o: OrderView; apt?: number; onClose: () => void }) {
   const approved = o.status === "approved";
-  const imgs = o.apartment?.images?.length ? o.apartment.images : ["/view.jpg"];
+  const apts = aptsOf(o), many = apts.length > 1;
+  const [cur, setCur] = useState(apt);
+  const imgs = apts[cur]?.images.length ? apts[cur].images : ["/view.jpg"];
   const [pic, setPic] = useState(0);
   const skiDays = Math.max((o.nights || 0) - 1, 0);
   const addons: { label: string; on: boolean; detail?: string }[] = [
@@ -324,12 +357,12 @@ function OrderModal({ o, onClose }: { o: OrderView; onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[80] flex items-end md:items-center justify-center bg-ink/45 md:p-6" onClick={onClose} dir="rtl">
-      <div role="dialog" aria-modal="true" aria-label={`פרטי ההזמנה, ${o.apartment_name}`}
+      <div role="dialog" aria-modal="true" aria-label={`פרטי ההזמנה, ${aptNames(o)}`}
         className="bg-white w-full md:max-w-[520px] max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[24px] md:rounded-card shadow-pop"
         onClick={e => e.stopPropagation()}>
         <div className="relative h-56 md:h-64 bg-soft-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={imgs[pic] ?? imgs[0]} alt={o.apartment_name} className="w-full h-full object-cover md:rounded-t-card" />
+          <img src={imgs[pic] ?? imgs[0]} alt={apts[cur]?.name || o.apartment_name} className="w-full h-full object-cover md:rounded-t-card" />
           {imgs.length > 1 && (
             <>
               <button type="button" aria-label="התמונה הקודמת" onClick={() => setPic(p => (p - 1 + imgs.length) % imgs.length)}
@@ -344,9 +377,17 @@ function OrderModal({ o, onClose }: { o: OrderView; onClose: () => void }) {
           <span className="absolute bottom-3.5 right-3.5"><StatusBadge status={o.status} /></span>
         </div>
         <div className="p-5 md:p-6 flex flex-col gap-5" style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}>
+          {many && (
+            <div className={`grid gap-2 ${apts.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="group" aria-label="הדירות בהזמנה">
+              {apts.map((a, i) => (
+                <button key={a.name + i} type="button" aria-pressed={i === cur} onClick={() => { setCur(i); setPic(0); }}
+                  className={`min-h-[44px] rounded-xl border px-2 text-[15px] font-bold transition-colors ${i === cur ? "bg-ink border-ink text-white" : "bg-white border-line text-ink hover:border-ink"}`}>{a.name}</button>
+              ))}
+            </div>
+          )}
           <div>
-            <h2 className="font-display font-bold text-[24px] text-ink">{o.apartment_name}{o.extra_apartment_name ? ` + ${o.extra_apartment_name}` : ""}</h2>
-            {o.area && <p className="text-[15px] text-muted">{o.area}</p>}
+            <h2 className="font-display font-bold text-[24px] text-ink">{apts[cur]?.name || o.apartment_name}</h2>
+            {(o.area || aptLine(apts[cur])) && <p className="text-[15px] text-muted">{[aptLine(apts[cur]), o.area].filter(Boolean).join(" · ")}</p>}
           </div>
           {imgs.length > 1 && (
             <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
@@ -548,6 +589,8 @@ function MyOrder() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [modalOrder, setModalOrder] = useState<OrderView | null>(null);
+  const [modalApt, setModalApt] = useState(0);
+  const openOrder = (o: OrderView, apt = 0) => { setModalApt(apt); setModalOrder(o); };
   const initialTab = params.get("tab");
   const [tab, setTab] = useState<Tab>(initialTab === "saved" || initialTab === "account" ? initialTab : "orders");
 
@@ -637,9 +680,9 @@ function MyOrder() {
     return (
       <div className="flex-1 bg-white" dir="rtl">
         <PageTop soft crumbs={[{ label: "דף הבית", href: "/" }, { label: "ההזמנה שלכם" }]}
-          title="ההזמנה שלכם" sub={single.apartment_name} />
+          title="ההזמנה שלכם" sub={aptNames(single)} />
         <div className={`${wrap} py-8 md:py-10 flex flex-col gap-6`}>
-          <OrderCard o={single} onMore={setModalOrder} />
+          <OrderCard o={single} onMore={openOrder} />
           <ValThorensInfo />
           <div className={`${card} p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4 justify-between`}>
             <p className="text-[16px] text-ink">רוצים שההזמנה תחכה לכם תמיד כאן? התחברו עם המייל שהזמנתם איתו.</p>
@@ -648,7 +691,7 @@ function MyOrder() {
           <FAQBlock />
           <HelpCard wa={wa} />
         </div>
-        {modalOrder && <OrderModal o={modalOrder} onClose={() => setModalOrder(null)} />}
+        {modalOrder && <OrderModal o={modalOrder} apt={modalApt} onClose={() => setModalOrder(null)} />}
       </div>
     );
   }
@@ -689,7 +732,7 @@ function MyOrder() {
             {orders.length > 0 ? (
               <>
                 <div className="grid grid-cols-1 gap-5">
-                  {orders.map(o => <OrderCard key={o.code} o={o} onMore={setModalOrder} />)}
+                  {orders.map(o => <OrderCard key={o.code} o={o} onMore={openOrder} />)}
                 </div>
                 <ValThorensInfo />
               </>
@@ -765,7 +808,7 @@ function MyOrder() {
         )}
       </div>
 
-      {modalOrder && <OrderModal o={modalOrder} onClose={() => setModalOrder(null)} />}
+      {modalOrder && <OrderModal o={modalOrder} apt={modalApt} onClose={() => setModalOrder(null)} />}
     </div>
   );
 }
