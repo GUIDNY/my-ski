@@ -13,7 +13,7 @@
   ],
   "emoji": "🎿",
   "published": "2026-12-22",
-  "updated": "2026-12-22",
+  "updated": "2026-12-30",
   "intro": "En bref : à Val Thorens, les cours de ski se réservent directement auprès de l'école ; ils ne font pas partie d'une réservation d'appartement chez nous. À l'ESF, la plus grande école du village, une semaine de matinées en cours collectif débute à 270 € pour un adulte et à 245 € pour un enfant dès 5 ans, et une semaine de matinées en cours particulier débute à 1 100 € (prix « à partir de » du site de l'ESF, en octobre 2026). Le cours débutant adultes a lieu le matin, de 9 h à 11 h 30, et le matériel et le forfait ne sont pas compris. Ci-dessous : qui enseigne, collectif ou particulier, à partir de quel âge, et ce qu'il faut réserver avant de partir.",
   "sections": [
     {
@@ -67,7 +67,56 @@
         ]
       },
       "after": [
-        "L'ESF n'indique pas pour combien de personnes vaut le prix du cours particulier : posez la question avant de réserver. Chez Evolution 2, le prix du cours particulier vaut pour 1 à 3 personnes. Pour Evolution 2 et Audacius (ex-Prosneige), nous n'avons pas trouvé de tarifs marqués 2026/27 : consultez leurs sites."
+        "L'ESF n'indique pas pour combien de personnes vaut le prix du cours particulier : posez la question avant de réserver. Chez Evolution 2, le prix du cours particulier vaut pour 1 à 3 personnes. Les prix des cours particuliers des deux écoles sont dans la section suivante. Pour Audacius (ex-Prosneige), nous n'avons pas trouvé de tarifs marqués 2026/27 : consultez son site."
+      ]
+    },
+    {
+      "heading": "Combien coûte un cours particulier de ski à Val Thorens ?",
+      "paragraphs": [
+        "Une matinée en cours particulier débute à 220 € à l'ESF (2 h 45) et à 225 € chez Evolution 2 (2 h 30 ou plus, pour 1 à 3 personnes). Ce sont les prix « à partir de » affichés sur les sites des deux écoles le 30 décembre 2026. Aucune des deux pages ne précise à quelles dates s'applique le prix le plus bas : vérifiez votre semaine avant de réserver."
+      ],
+      "table": {
+        "caption": "Cours particuliers de ski, prix « à partir de » sur les sites des écoles (30 décembre 2026)",
+        "head": [
+          "École",
+          "Cours",
+          "Prix"
+        ],
+        "rows": [
+          [
+            "ESF",
+            "1 ou 2 matins le week-end, 2 h 45 chacun",
+            "dès 220 €"
+          ],
+          [
+            "ESF",
+            "5 ou 6 matins, 2 h 45 chacun",
+            "dès 1 100 €"
+          ],
+          [
+            "ESF",
+            "5 ou 6 midis ou après-midi, de 1 h 30 à 2 h 45 chacun",
+            "dès 540 €"
+          ],
+          [
+            "ESF",
+            "5 ou 6 journées",
+            "dès 2 750 €"
+          ],
+          [
+            "Evolution 2",
+            "Une matinée, 2 h 30 ou plus, 1 à 3 personnes",
+            "dès 225 €"
+          ],
+          [
+            "Evolution 2",
+            "Une journée, de 9 h à 16 h, 1 à 3 personnes",
+            "dès 600 €"
+          ]
+        ]
+      },
+      "after": [
+        "Chez Evolution 2, chaque personne en plus ajoute 15 €, les cours particuliers commencent à 4 ans et le rendez-vous est au bas du télésiège Les Pionniers. Les cours du midi et de l'après-midi y durent de 1 h 30 à 2 h 30 ; la page n'en affiche pas le prix. À l'ESF, le forfait et le matériel ne sont pas compris, et les cours particuliers n'ont lieu qu'à certains horaires."
       ]
     },
     {
@@ -156,6 +205,10 @@
       "a": "À l'ESF, une semaine de matinées en cours collectif débute à 270 € pour un adulte et à 245 € pour un enfant dès 5 ans, et une semaine de matinées en cours particulier débute à 1 100 €. Ce sont les prix « à partir de » du site de l'ESF, en octobre 2026."
     },
     {
+      "q": "Combien coûte un cours particulier de ski à Val Thorens ?",
+      "a": "Une matinée en cours particulier débute à 220 € à l'ESF (2 h 45, le week-end) et à 225 € chez Evolution 2 (2 h 30 ou plus, pour 1 à 3 personnes, plus 15 € par personne en plus). Une semaine de matinées en cours particulier à l'ESF débute à 1 100 €. Ce sont les prix « à partir de » des sites des écoles le 30 décembre 2026."
+    },
+    {
       "q": "Les cours sont-ils compris quand je réserve un appartement chez SkiShare ?",
       "a": "Non. Les cours se réservent directement auprès de l'école de ski. Chez nous, vous réservez l'appartement, et vous pouvez ajouter le matériel."
     },
@@ -178,7 +231,7 @@
       "url": "https://www.esf-valthorens.com/adultes-decouvrir-et-progresser/ski-alpin/decouverte/"
     },
     {
-      "title": "ESF Val Thorens : cours particuliers de ski (prix, progression plus rapide)",
+      "title": "ESF Val Thorens : cours particuliers de ski (prix « à partir de » : matins, après-midi, journées, matins du week-end ; progression plus rapide)",
       "url": "https://www.esf-valthorens.com/cours-prives/ski/"
     },
     {
@@ -198,7 +251,7 @@
       "url": "https://evolution2.com/val-thorens/cours-ski-collectif-adulte"
     },
     {
-      "title": "Evolution 2 Val Thorens : cours particuliers (prix pour 1 à 3 personnes)",
+      "title": "Evolution 2 Val Thorens : cours particuliers (prix pour 1 à 3 personnes, personne en plus, dès 4 ans, rendez-vous)",
       "url": "https://evolution2.com/val-thorens/cours-ski-prive"
     },
     {

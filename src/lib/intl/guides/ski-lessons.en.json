@@ -13,7 +13,7 @@
   ],
   "emoji": "🎿",
   "published": "2026-12-22",
-  "updated": "2026-12-22",
+  "updated": "2026-12-30",
   "intro": "In short: in Val Thorens you book ski lessons directly with the ski school; they are not part of an apartment booking with us. At ESF, the largest school in the village, a week of group mornings starts at €270 for an adult and €245 for a child from age 5, and a week of private mornings starts at €1,100 (\"from\" prices on the ESF website, as of October 2026). The adult beginner course runs in the mornings, 9:00 to 11:30, and equipment and the lift pass are not included. Below: who teaches, group or private, from what age, and what to book before you fly.",
   "sections": [
     {
@@ -67,7 +67,56 @@
         ]
       },
       "after": [
-        "ESF does not say how many people the private price covers, so ask before you book. At Evolution 2 the private price is for 1 to 3 people. For Evolution 2 and Audacius (formerly Prosneige) we did not find a price list marked 2026/27, so check their websites."
+        "ESF does not say how many people the private price covers, so ask before you book. At Evolution 2 the private price is for 1 to 3 people. Private lesson prices at both schools are in the next section. For Audacius (formerly Prosneige) we did not find a price list marked 2026/27, so check its website."
+      ]
+    },
+    {
+      "heading": "How much is a private ski lesson in Val Thorens?",
+      "paragraphs": [
+        "A private morning starts at €220 at ESF (2 hours 45) and at €225 at Evolution 2 (2 hours 30 or more, for 1 to 3 people). These are the \"from\" prices on the two schools' websites on 30 December 2026. Neither page says which dates the lowest price applies to, so check your own week before you book."
+      ],
+      "table": {
+        "caption": "Private ski lessons, \"from\" prices on the schools' websites (30 December 2026)",
+        "head": [
+          "School",
+          "Lesson",
+          "Price"
+        ],
+        "rows": [
+          [
+            "ESF",
+            "1 or 2 mornings at the weekend, 2 h 45 each",
+            "from €220"
+          ],
+          [
+            "ESF",
+            "5 or 6 mornings, 2 h 45 each",
+            "from €1,100"
+          ],
+          [
+            "ESF",
+            "5 or 6 lunchtimes or afternoons, 1 h 30 to 2 h 45 each",
+            "from €540"
+          ],
+          [
+            "ESF",
+            "5 or 6 full days",
+            "from €2,750"
+          ],
+          [
+            "Evolution 2",
+            "A morning, 2 h 30 or more, 1 to 3 people",
+            "from €225"
+          ],
+          [
+            "Evolution 2",
+            "A full day, 9:00 to 16:00, 1 to 3 people",
+            "from €600"
+          ]
+        ]
+      },
+      "after": [
+        "At Evolution 2 each extra person adds €15, private lessons start at age 4, and you meet at the bottom of the Les Pionniers chairlift. Lunchtime and afternoon lessons there last 1 h 30 to 2 h 30; the page shows no price for them. At ESF the lift pass and the equipment are not included, and private lessons run only at certain hours."
       ]
     },
     {
@@ -156,6 +205,10 @@
       "a": "At ESF, a week of group mornings starts at €270 for an adult and €245 for a child from age 5, and a week of private mornings starts at €1,100. These are \"from\" prices on the ESF website, as of October 2026."
     },
     {
+      "q": "How much is a private ski lesson in Val Thorens?",
+      "a": "A private morning starts at €220 at ESF (2 hours 45, at the weekend) and at €225 at Evolution 2 (2 hours 30 or more, for 1 to 3 people, plus €15 for each extra person). A week of private mornings at ESF starts at €1,100. These are \"from\" prices on the schools' websites on 30 December 2026."
+    },
+    {
       "q": "Are lessons included when I book an apartment with SkiShare?",
       "a": "No. You book lessons directly with the ski school. With us you book the apartment, and you can add equipment."
     },
@@ -182,7 +235,7 @@
       "url": "https://www.esf-valthorens.com/adultes-decouvrir-et-progresser/ski-alpin/decouverte/"
     },
     {
-      "title": "ESF Val Thorens: private ski lessons (price, faster progress)",
+      "title": "ESF Val Thorens: private ski lessons (\"from\" prices for mornings, afternoons, full days and weekend mornings; faster progress)",
       "url": "https://www.esf-valthorens.com/cours-prives/ski/"
     },
     {
@@ -202,7 +255,7 @@
       "url": "https://evolution2.com/val-thorens/cours-ski-collectif-adulte"
     },
     {
-      "title": "Evolution 2 Val Thorens: private lessons (price for 1 to 3 people)",
+      "title": "Evolution 2 Val Thorens: private lessons (price for 1 to 3 people, extra person, from age 4, meeting point)",
       "url": "https://evolution2.com/val-thorens/cours-ski-prive"
     },
     {
