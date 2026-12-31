@@ -1,4 +1,5 @@
-import { getQuote, type WinterideQuote } from "@/lib/winteride";
+import { getQuote, quoteTrip, type WinterideQuote } from "@/lib/winteride";
+import { parisIso } from "@/lib/order-transfer";
 
 /*
  * Every transfer we can offer for a trip, priced live by Winteride (no markup):
@@ -134,4 +135,32 @@ export async function transferOptions(p: {
   const best = options.find(o => o.fits && !o.onRequest) ?? options.find(o => !o.onRequest) ?? options.find(o => o.fits) ?? options[0] ?? null;
   const travel = legs.find(q => q.travel)?.travel;
   return { ok: options.length > 0, airport, options, best: best?.key ?? null, driveMinutes: travel?.drive_minutes ?? null, km: travel?.km ?? null, legs: { out, ret }, sharedReason };
+}
+
+/** "11:15 PM", "11:15 PM+1" or "23:15" → "23:15" */
+export function hm24(t?: string | null): string {
+  const m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})\s*([AP]M)?/i);
+  if (!m) return "";
+  const h = m[3] ? (Number(m[1]) % 12) + (/p/i.test(m[3]) ? 12 : 0) : Number(m[1]);
+  return h < 24 && Number(m[2]) < 60 ? `${String(h).padStart(2, "0")}:${m[2]}` : "";
+}
+
+/**
+ * A seat on the shared shuttle, both ways, priced by the hour of the flight instead of its number
+ * (the quote bots know the hour, not the number). Price only. Always sold "on request": the shuttle
+ * company answers within up to 48 hours. null when one of the ways has no shuttle price.
+ */
+export async function sharedOnRequest(p: { airport?: string; outDate?: string; retDate?: string; outTime?: string; retTime?: string; pax: number }): Promise<{ total: number; perPerson: number } | null> {
+  const pax = Math.round(Number(p.pax) || 0);
+  if (pax < 1 || pax > 8 || !ISO.test(p.outDate || "") || !ISO.test(p.retDate || "")) return null;
+  const ask = (date: string, direction: "arrival" | "departure", time: string) =>
+    quoteTrip({ airport_code: p.airport === "LYS" ? "LYS" : "GVA", resort_slug: "val-thorens", date, direction, pax, luggage: pax, ski: 0, flight_time: parisIso(date, time) }).catch(() => null);
+  const legs = await Promise.all([ask(p.outDate!, "arrival", hm24(p.outTime) || "14:00"), ask(p.retDate!, "departure", hm24(p.retTime) || "14:00")]);
+  let cents = 0;
+  for (const q of legs) {
+    if (!q?.shared?.available || !q.shared.price_cents) return null;
+    cents += q.shared.price_cents;
+  }
+  const total = Math.round(cents / 100);
+  return { total, perPerson: Math.round(total / pax) };
 }

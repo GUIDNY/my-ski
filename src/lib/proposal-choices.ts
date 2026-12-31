@@ -13,7 +13,7 @@ const eur = (n: number) => `€${Math.round(n).toLocaleString("en-US")}`;
 // the same rule as the website and the bots: 30 a day, at most 120 for 6 days, 20 for each day after
 const equipCost = (days: number) => (days <= 0 ? 0 : days <= 6 ? Math.min(30 * days, 120) : 120 + 20 * (days - 6));
 type Kind = "equipment" | "transfer" | "skipass" | "flight" | "bag" | null;
-const kindOf = (label: string): Kind =>
+export const kindOf = (label: string): Kind =>
   // a line that starts with "הסעה" is the transfer even when it says "עד הדירה"
   /^[^\u0590-\u05FFA-Za-z0-9]*הסעה/.test(label) ? "transfer"
     : /לינה|דירה/.test(label) ? null
@@ -22,6 +22,12 @@ const kindOf = (label: string): Kind =>
     : /סקי פס/.test(label) ? "skipass"
     : /כבודה|מזוודה/.test(label) ? "bag"
     : /טיס/.test(label) ? "flight" : null;
+
+/** the rows the "basic" price leaves out: the ski equipment and the checked bag */
+export function basicRows(data: ProposalData): number[] {
+  const table = data.sections.flatMap(s => s.blocks).find((b): b is Extract<ProposalBlock, { type: "table" }> => b.type === "table");
+  return (table?.rows ?? []).flatMap((r, i) => (["equipment", "bag"].includes(kindOf(r[0]) ?? "") && money(r[r.length - 1]) > 0 ? [i] : []));
+}
 
 export function encodeChoices(c: ProposalChoices): string {
   const qty = Object.entries(c.qty).map(([i, q]) => `${i}:${q}`).join(".");
@@ -60,7 +66,7 @@ export function applyChoices(data: ProposalData, c: ProposalChoices, pageUrl?: s
     const amount = money(r[r.length - 1]);
     const baseQty = Number(String(r[0]).match(/×\s*(\d+)/)?.[1]) || (four ? Number(String(r[1]).match(/^\d+$/)?.[0]) : 0) || 0;
     const perHead = !!kind && baseQty > 0 && (kind !== "transfer" || baseQty > 1);
-    if (c.off.includes(i) && kind && kind !== "flight" && kind !== "bag") { total -= amount; return; }
+    if (c.off.includes(i) && kind && kind !== "flight") { total -= amount; return; }
     if (perHead && c.qty[i] != null) {
       const q = clampQ(c.qty[i]);
       // a flight ticket costs more from 3 people, the same as on the page
@@ -91,7 +97,7 @@ export function applyChoices(data: ProposalData, c: ProposalChoices, pageUrl?: s
   const eqRow = rows.find(r => kindOf(r[0]) === "equipment");
   for (const s of d.sections) {
     // the payment links were made for the original total: in a changed quote, the page pays the new one
-    s.blocks = s.blocks.filter(b => b.type !== "payment");
+    s.blocks = s.blocks.filter(b => b.type !== "payment" && !(b.type === "note" && /^מחיר בסיסי/.test(b.text)));
     for (const b of s.blocks) {
       if (b.type === "summary") {
         const set = (key: string, val: string) => { const r = b.rows.find(x => x[0] === key); if (r) r[1] = val; else b.rows.push([key, val]); };

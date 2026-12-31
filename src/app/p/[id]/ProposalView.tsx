@@ -5,7 +5,7 @@ import CouponCorner from "@/components/CouponCorner";
 import { wrap, card, btn, h1, chip, Crumbs, Check } from "@/components/ui";
 import { GROUP_FLIGHT_NOTE, flightUnitAt, isGroupFlight } from "@/lib/flight-margin";
 import { PhotoGallery, Lightbox, mapLink } from "@/components/QuoteView";
-import { encodeChoices } from "@/lib/proposal-choices";
+import { basicRows, encodeChoices } from "@/lib/proposal-choices";
 import { heroOf } from "@/components/ProposalDocument";
 import { BANK } from "@/lib/bank";
 import type { ProposalBlock, ProposalData } from "@/types";
@@ -106,13 +106,14 @@ function BlockView({ b }: { b: ProposalBlock }) {
   }
 }
 
-export default function ProposalView({ id, data, number, clientName, pdfHref }: { id: string; data: ProposalData; number: string | null; clientName: string | null; pdfHref?: string }) {
+export default function ProposalView({ id, data, number, clientName, pdfHref, basic }: { id: string; data: ProposalData; number: string | null; clientName: string | null; pdfHref?: string; /** opened from the "basic price" link: no equipment, no checked bag */ basic?: boolean }) {
   const [imgIdx, setImgIdx] = useState(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
   // a quote for two apartments: a button per apartment opens that apartment's photos
   const [aptBox, setAptBox] = useState<{ g: number; idx: number | null }>({ g: 0, idx: null });
   const [showBank, setShowBank] = useState(false);
-  const [off, setOff] = useState<number[]>([]);          // rows taken out
+  const basicOff = basicRows(data);
+  const [off, setOff] = useState<number[]>(basic ? basicOff : []);          // rows taken out
   const [addEquip, setAddEquip] = useState(false);
   const [qty, setQty] = useState<Record<number, number>>({});   // how many people for each add-on
   const [equipQty, setEquipQty] = useState(0);
@@ -344,7 +345,7 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <span className={`text-[15px] md:text-[16px] font-bold tabular-nums ${isOff ? "text-muted line-through" : "text-ink"}`}>{l.perHead ? eur(unitOf(l) * q) : l.shown}</span>
-                {l.kind && l.kind !== "flight" && l.kind !== "bag" && <Switch on={!isOff} onClick={() => toggle(l.i)} label={`${KIND_LABEL[l.kind]}: ${isOff ? "להחזיר" : "להוריד"}`} />}
+                {l.kind && l.kind !== "flight" && l.amount > 0 && <Switch on={!isOff} onClick={() => toggle(l.i)} label={`${KIND_LABEL[l.kind]}: ${isOff ? "להחזיר" : "להוריד"}`} />}
               </div>
             </div>
             {open && <Qty value={q} max={guests} onChange={v => setQty(m => ({ ...m, [l.i]: v }))} />}
@@ -371,8 +372,27 @@ export default function ProposalView({ id, data, number, clientName, pdfHref }: 
     </div>
   );
 
+  // the two prices the bots quote: everything, or without the equipment and the checked bag
+  const isBasic = basicOff.length > 0 && !addEquip && basicOff.every(i => off.includes(i));
+  const isFull = !addEquip && basicOff.every(i => !off.includes(i));
+  const priceOf = (skip: number[]) => (total + lines.filter(l => basicOff.includes(l.i)).reduce((sum, l) => sum - nowOf(l) + (skip.includes(l.i) ? 0 : unitOf(l) * (l.perHead ? qtyOf(l) : 1)), 0)) / guests;
+  const basicWhat = lines.filter(l => basicOff.includes(l.i)).map(l => KIND_LABEL[l.kind || ""]).join(" ו");
+  const twoPrices = basicOff.length > 0 && !addEquip && (
+    <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="איזה מחיר להציג">
+      {([["הכול כלול", `עם ${basicWhat}`, isFull, off.filter(i => !basicOff.includes(i)), priceOf([])], ["בסיסי", `בלי ${basicWhat}`, isBasic, [...new Set([...off, ...basicOff])], priceOf(basicOff)]] as [string, string, boolean, number[], number][]).map(([name, note, on, next, price]) => (
+        <button key={name} type="button" aria-pressed={on} onClick={() => setOff(next)}
+          className={`rounded-2xl border p-3 text-right flex flex-col gap-0.5 transition-colors ${on ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong bg-white"}`}>
+          <span className="text-[15px] font-bold text-ink">{name}</span>
+          <span className="font-display font-extrabold text-[20px] text-ink tabular-nums">{eur(price)}</span>
+          <span className="text-[13px] text-muted leading-snug">{note}</span>
+        </button>
+      ))}
+    </div>
+  );
+
   const payPanel = (
     <div className="flex flex-col gap-4">
+      {twoPrices}
       <div className="flex flex-col gap-1">
         <span className="text-[15px] text-muted">{uneven ? "המחיר לאדם, בממוצע" : "המחיר לאדם"}</span>
         <span className="font-display font-extrabold text-[40px] leading-none text-ink tabular-nums">{eur(perPerson)}</span>

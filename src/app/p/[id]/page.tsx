@@ -30,10 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ v?: string | string[] }> };
 
-export default async function ProposalPage({ params }: Props) {
+export default async function ProposalPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const { v } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const db = createServerClient();
   const { data: row } = await db.from("proposals").select("id, data, proposal_number, client_name").eq("id", id).maybeSingle();
@@ -42,7 +43,7 @@ export default async function ProposalPage({ params }: Props) {
   const data = withoutBedCount(row.data as ProposalData, (own ?? []).map(a => String(a.name ?? "")));
   return (
     <>
-      <ProposalView id={id} data={data} number={row.proposal_number ?? null} clientName={row.client_name ?? null} />
+      <ProposalView id={id} data={data} number={row.proposal_number ?? null} clientName={row.client_name ?? null} basic={v === "basic"} />
       <AdminProfit id={id} />
     </>
   );
